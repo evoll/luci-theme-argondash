@@ -137,8 +137,6 @@ def main():
                             page.screenshot(path=str(args.out / filename), full_page=True)
                             print(f"checked {view}/{mode}/{label}; saved {args.out / filename}")
                             page.close()
-            finally:
-                browser.close()
                 for first in ("2g", "5g"):
                     for mode in ("light", "dark"):
                         page = browser.new_page(viewport={"width": 1440, "height": 900}, device_scale_factor=1)
@@ -190,6 +188,8 @@ def main():
                         page.screenshot(path=str(args.out / f"channel-analysis-{first}-{mode}-switched.png"), full_page=True)
                         print(f"checked channel-analysis/{first}/{mode}; verified both radio tabs")
                         page.close()
+            finally:
+                browser.close()
         if errors:
             visual_failures.append("browser page errors: " + "; ".join(errors))
         if visual_failures:
