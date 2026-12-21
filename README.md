@@ -102,7 +102,7 @@ make -j$(nproc) package/luci-theme-argondash/compile V=s
 
 ```bash
 wget -O /tmp/luci-theme-argondash.ipk \
-  https://github.com/evoll/luci-theme-argondash/releases/latest/download/luci-theme-argondash_1.0.3-23.05.x_r20261221.ipk
+  https://github.com/evoll/luci-theme-argondash/releases/latest/download/luci-theme-argondash_1.0.4-23.05.x_r2026122102.ipk
 opkg install /tmp/luci-theme-argondash.ipk
 ```
 
@@ -110,13 +110,18 @@ opkg install /tmp/luci-theme-argondash.ipk
 
 ```bash
 wget -O /tmp/luci-theme-argondash.apk \
-  https://github.com/evoll/luci-theme-argondash/releases/latest/download/luci-theme-argondash-1.0.3-25.12.x_r20261221.apk
+  https://github.com/evoll/luci-theme-argondash/releases/latest/download/luci-theme-argondash-1.0.4-25.12.x_r2026122102.apk
 apk add --allow-untrusted /tmp/luci-theme-argondash.apk
 ```
 
 ### Optional: settings plugin
 
 Install [luci-app-argondash-config][config-link] to configure colors, blur radius, and background source from the LuCI web interface.
+
+### Optional Russian translation
+
+The theme's English text is built into the source templates. To translate ArgonDash-specific login and warning messages into Russian, install the matching `luci-i18n-argondash-ru` package from the same v1.0.4 release (`.ipk` for OpenWrt 23.05/24.10, `.apk` for OpenWrt 25.12/snapshot). General LuCI translations are provided by the corresponding OpenWrt LuCI language packages.
+
 
 ## Build from source
 
