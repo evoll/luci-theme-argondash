@@ -76,6 +76,7 @@ def main():
                                 viewport: document.documentElement.clientWidth,
                                 content: document.documentElement.scrollWidth,
                                 panel: getComputedStyle(document.querySelector('.login-form')).backgroundColor,
+                                footer: getComputedStyle(document.querySelector('.login-form footer a')).color,
                                 mode: document.body.dataset.mode
                             })""")
                             if dimensions["content"] > dimensions["viewport"]:
@@ -85,6 +86,11 @@ def main():
                             if dimensions["panel"] in ("transparent", "rgba(0, 0, 0, 0)"):
                                 visual_failures.append(
                                     f"login panel has no visible background on {mode}: {dimensions}"
+                                )
+                            expected_footer = "rgb(154, 168, 187)" if mode == "dark" else "rgb(52, 64, 84)"
+                            if dimensions["footer"] != expected_footer:
+                                visual_failures.append(
+                                    f"unexpected {mode} login footer color on {label}: {dimensions}"
                                 )
                             filename = f"{view}-{mode}-{label}.png"
                             page.screenshot(path=str(args.out / filename), full_page=True)
