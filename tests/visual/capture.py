@@ -188,6 +188,44 @@ def main():
                         page.screenshot(path=str(args.out / f"channel-analysis-{first}-{mode}-switched.png"), full_page=True)
                         print(f"checked channel-analysis/{first}/{mode}; verified both radio tabs")
                         page.close()
+
+                page = browser.new_page(viewport={"width": 1440, "height": 1000}, device_scale_factor=1)
+                page.on("pageerror", lambda error: errors.append(str(error)))
+                page.goto(f"http://127.0.0.1:{port}/tests/visual/dark-controls.html", wait_until="networkidle")
+                page.locator("#dark-theme").wait_for(state="attached")
+                dark_audit = page.evaluate("""() => {
+                    const get = (selector, property) => getComputedStyle(document.querySelector(selector)).getPropertyValue(property).trim();
+                    return {
+                        chart: get("#channel_graph", "background-color"),
+                        monitor: get(".monitor-graph", "background-color"),
+                        iface: get(".ifacebox", "background-color"),
+                        textarea: get("textarea", "background-color"),
+                        textareaText: get("textarea", "color"),
+                        terminate: get(".cbi-button-negative", "background-color"),
+                        restart: get(".cbi-button-action", "background-color"),
+                        enable: get(".cbi-button-positive", "background-color"),
+                        stop: get(".cbi-button-warning", "background-color"),
+                        graphText: get("#channel_graph svg text", "fill")
+                    };
+                }""")
+                expected_dark = {
+                    "chart": "rgb(21, 21, 37)",
+                    "monitor": "rgb(21, 21, 37)",
+                    "iface": "rgb(32, 32, 52)",
+                    "textarea": "rgb(21, 21, 37)",
+                    "textareaText": "rgb(211, 219, 234)",
+                    "terminate": "rgb(217, 54, 85)",
+                    "restart": "rgb(94, 114, 228)",
+                    "enable": "rgb(22, 135, 90)",
+                    "stop": "rgb(201, 79, 49)",
+                    "graphText": "rgb(200, 211, 224)",
+                }
+                for name, expected in expected_dark.items():
+                    if dark_audit[name] != expected:
+                        visual_failures.append(f"dark {name} has unexpected computed style: {dark_audit}")
+                page.screenshot(path=str(args.out / "dark-controls-surfaces-buttons.png"), full_page=True)
+                print(f"checked dark controls, chart surfaces, and text contrast: {dark_audit}")
+                page.close()
             finally:
                 browser.close()
         if errors:
