@@ -1023,3 +1023,15 @@ div[style*="display:grid;grid-template-columns:repeat"] {
     position: static;
     transform: none;
 }
+
+
+// Status - Channel Analysis: keep inactive tabs measurable for LuCI's SVG chart layout.
+[data-page="admin-status-channel_analysis"] [data-tab-title]:not([data-tab-active="true"]) {
+    display: block !important;
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    visibility: hidden;
+    pointer-events: none;
+}
