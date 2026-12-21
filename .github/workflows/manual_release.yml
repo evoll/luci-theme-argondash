@@ -259,15 +259,7 @@ jobs:
             [ -d "$po_dir" ] || continue
             locale=${po_dir##*/}
             [ "$locale" = "templates" ] && continue
-            case "$locale" in
-              bn_BD) package_locale=bn ;;
-              nb_NO) package_locale=no ;;
-              pt_BR) package_locale=pt-br ;;
-              zh_Hans) package_locale=zh-cn ;;
-              zh_Hant) package_locale=zh-tw ;;
-              *) package_locale="$locale" ;;
-            esac
-            echo "CONFIG_PACKAGE_luci-i18n-argondash-${package_locale}=m" >> .config
+            echo "CONFIG_LUCI_LANG_${locale}=m" >> .config
           done
           make defconfig
 
@@ -277,7 +269,7 @@ jobs:
           cd sdk
           # Разделяем clean и compile — brace expansion надёжнее как две цели
           make package/luci-theme-argondash/clean   -j$(nproc) V=s
-          make package/luci-theme-argondash/compile -j$(nproc) V=s BUILD_LOG=1
+          make package/compile -j$(nproc) V=s BUILD_LOG=1
 
           mkdir -p ../output
           # Читаем ревизию из исходного Makefile текущего коммита.
