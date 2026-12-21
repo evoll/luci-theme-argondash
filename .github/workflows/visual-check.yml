@@ -13,6 +13,7 @@ on:
       - "tests/test_wallpaper_query.sh"
       - "tests/test_package_version.sh"
       - "tests/test_rpcd_scripts.sh"
+      - "tests/test_dashboard_styles.sh"
       - ".github/workflows/visual-check.yml"
   pull_request:
     paths:
@@ -25,6 +26,7 @@ on:
       - "tests/test_wallpaper_query.sh"
       - "tests/test_package_version.sh"
       - "tests/test_rpcd_scripts.sh"
+      - "tests/test_dashboard_styles.sh"
       - ".github/workflows/visual-check.yml"
   workflow_dispatch:
 
@@ -54,6 +56,8 @@ jobs:
         run: sh tests/test_package_version.sh
       - name: Validate rpcd script permissions
         run: sh tests/test_rpcd_scripts.sh
+      - name: Validate Dashboard and wireless chart styles
+        run: sh tests/test_dashboard_styles.sh
       - name: Upload screenshots
         if: always()
         uses: actions/upload-artifact@v4
