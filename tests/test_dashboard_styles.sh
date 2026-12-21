@@ -39,3 +39,31 @@ grep -Fq 'body .main-right > #maincontent .Dashboard' "$less_dir/dark.less"
 grep -Fq 'body .main-right > #maincontent .Dashboard' "$css_dir/dark.css"
 
 echo "dashboard and wireless chart theme rules are present"
+
+for path in \
+	"$less_dir/page-fix.less" \
+	"$css_dir/cascade.css"; do
+	grep -Fq '[data-page="admin-status-channel_analysis"] [data-tab-title]:not([data-tab-active="true"])' "$path" || {
+		echo "inactive channel-analysis tabs are not kept measurable in $path" >&2
+		exit 1
+	}
+	grep -Fq 'display: block !important' "$path" || {
+		echo "hidden channel-analysis tabs remain display:none in $path" >&2
+		exit 1
+	}
+done
+
+for path in \
+	"$less_dir/layout.less" \
+	"$css_dir/cascade.css"; do
+	grep -Fq 'white-space: nowrap' "$path" || {
+		echo "sidebar submenu labels can wrap in $path" >&2
+		exit 1
+	}
+	grep -Fq 'word-break: normal' "$path" || {
+		echo "sidebar submenu labels can break inside words in $path" >&2
+		exit 1
+	}
+done
+
+echo "channel analysis tabs and sidebar label rules are present"
