@@ -253,6 +253,7 @@ jobs:
             echo "CONFIG_ALL_KMODS=n"
             echo "CONFIG_ALL=n"
             echo "CONFIG_AUTOREMOVE=n"
+            echo "CONFIG_PACKAGE_luci-base=m"
             echo "CONFIG_PACKAGE_luci-theme-argondash=m"
           } > .config
           for po_dir in package/luci-theme-argondash/po/*; do
