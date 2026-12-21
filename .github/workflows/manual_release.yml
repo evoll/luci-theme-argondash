@@ -271,7 +271,7 @@ jobs:
           cd sdk
           # Разделяем clean и compile — brace expansion надёжнее как две цели
           make package/luci-theme-argondash/clean   -j$(nproc) V=s
-          make package/compile -j$(nproc) V=s BUILD_LOG=1
+          make package/luci-theme-argondash/compile -j$(nproc) V=s BUILD_LOG=1
 
           mkdir -p ../output
           # Читаем ревизию из исходного Makefile текущего коммита.
@@ -284,9 +284,9 @@ jobs:
           # Переименовываем: вставляем метку версии OpenWrt в имя файла
           # С ревизией:    _1.0.3-r20261221_all.ipk → _1.0.3-24.10.x_r20261221.ipk
           # Без ревизии в имени SDK: _1.0.3_all.ipk → _1.0.3-23.05.x_r20261221.ipk
-          for pkg in $(find bin/packages/ -type f \\
-            \\( -name 'luci-theme-argondash*.${{ matrix.pkg_ext }}' \\
-               -o -name 'luci-i18n-argondash-*.${{ matrix.pkg_ext }}' \\)); do
+          find bin/packages/ -type f -name 'luci-theme-argondash*.${{ matrix.pkg_ext }}' -exec cp {} ../output/ \\;
+          find bin/packages/ -type f -name 'luci-i18n-argondash-*.${{ matrix.pkg_ext }}' -exec cp {} ../output/ \\;
+          for pkg in ../output/*.${{ matrix.pkg_ext }}; do
             [ -f "${pkg}" ] || continue
             base=$(basename "${pkg}")
             if echo "$base" | grep -q '\-r[0-9]'; then
@@ -298,7 +298,7 @@ jobs:
                 -e 's/_all\././' \
                 -e "s/\.\(ipk\|apk\)\$/-${{ matrix.version_label }}_r${PKG_REL}.\1/")
             fi
-            cp "${pkg}" "../output/${newname}"
+            mv "${pkg}" "../output/${newname}"
           done
 
           echo "status=success" >> $GITHUB_OUTPUT
