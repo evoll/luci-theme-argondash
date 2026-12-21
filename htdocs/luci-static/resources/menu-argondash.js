@@ -142,6 +142,7 @@ return baseclass.extend({
 
 		this.initHeaderAutoHide();
 		this.initMobileSidebar();
+		this.initDashboardIconTheme();
 	},
 
 	initMobileSidebar: function () {
@@ -188,6 +189,46 @@ return baseclass.extend({
 				self.handleSidebarToggle();
 			}
 		}, { passive: true });
+	},
+
+
+	initDashboardIconTheme: function () {
+		function iconForContext(icon) {
+			var node = icon, label = '';
+			for (var depth = 0; node && depth < 7; depth++, node = node.parentElement) {
+				var heading = node.querySelector('h1, h2, h3, h4, [data-dashboard-title], .dashboard-card-title');
+				if (heading && heading !== icon) {
+					label = heading.textContent || '';
+					break;
+				}
+			}
+			if (!label) label = (icon.parentElement && icon.parentElement.textContent) || '';
+			label = label.toLowerCase().replace(/\\s+/g, ' ');
+
+			if (/wifi|wi-fi|wireless|беспровод/.test(label)) return 'wireless.svg';
+			if (/dhcp|device|client|устройств|клиент/.test(label)) return 'devices.svg';
+			if (/router|шлюз|маршрутизатор/.test(label)) return 'router.svg';
+			if (/internet|интернет| wan/.test(label))
+				return /offline|disconnected|нет связи|отключен|не подключ/.test(label) ? 'not-internet.svg' : 'internet.svg';
+			return null;
+		}
+
+		function apply(root) {
+			if (!root) return;
+			root.querySelectorAll('.Dashboard .dashboard-icon:not(.dashboard-kpi-icon)').forEach(function (icon) {
+				var asset = iconForContext(icon);
+				if (!asset || icon.dataset.argondashIcon === asset) return;
+				icon.dataset.argondashIcon = asset;
+				icon.classList.add('dashboard-icon-themed');
+				icon.style.setProperty('--dashboard-themed-icon', 'url("/luci-static/argondash/img/dashboard/' + asset + '")');
+			});
+		}
+
+		apply(document.body);
+		if (document.body && window.MutationObserver) {
+			var observer = new MutationObserver(function () { apply(document.body); });
+			observer.observe(document.body, { childList: true, subtree: true });
+		}
 	},
 
 	initHeaderAutoHide: function () {
