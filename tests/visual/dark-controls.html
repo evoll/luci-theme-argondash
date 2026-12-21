@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ArgonDash dark controls and surfaces</title>
+  <link rel="stylesheet" href="../../htdocs/luci-static/argondash/css/cascade.css">
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 2rem; }
+    .audit-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(240px,1fr)); gap: 1rem; }
+    .audit-card { padding: 1rem; border-radius: .5rem; }
+    .audit-buttons { display: flex; flex-wrap: wrap; gap: .5rem; }
+    #channel_graph, .monitor-graph { height: 170px; padding: .5rem; }
+    #channel_graph svg, .monitor-graph svg { width: 100%; height: 100%; }
+    .ifacebox { padding: 1rem; border-radius: .5rem; }
+    .ifacebox-body { padding: .75rem; }
+    textarea { min-height: 5rem; width: 100%; }
+  </style>
+</head>
+<body data-page="admin-status-channel_analysis" data-mode="dark">
+  <main class="audit-grid">
+    <section class="cbi-section audit-card">
+      <h2>Channel analysis</h2>
+      <div id="channel_graph"><svg viewBox="0 0 400 150"><text x="12" y="25">Channel 6</text><path d="M20 120 L100 45 L240 45 L320 120Z" fill="rgba(210,60,180,.3)" stroke="#d23cb4"/></svg></div>
+    </section>
+    <section class="cbi-section audit-card">
+      <h2>Monitoring</h2>
+      <div class="monitor-graph"><svg id="loadavg" viewBox="0 0 400 150"><text x="12" y="25">Load average</text><path d="M20 120 L100 80 L240 65 L320 35" fill="none" stroke="#f5365c" stroke-width="4"/></svg></div>
+    </section>
+    <section class="cbi-section audit-card">
+      <h2>Network status</h2>
+      <div class="ifacebox"><strong>WAN</strong><div class="ifacebox-body">Connected · 1 Gbit/s</div></div>
+    </section>
+    <section class="cbi-section audit-card">
+      <h2>Processes</h2>
+      <div class="audit-buttons"><button class="cbi-button cbi-button-action">Restart</button><button class="cbi-button cbi-button-negative">Terminate</button><button class="cbi-button cbi-button-negative">Force terminate</button></div>
+    </section>
+    <section class="cbi-section audit-card">
+      <h2>Startup</h2>
+      <div class="audit-buttons"><button class="cbi-button cbi-button-positive">Enable</button><button class="cbi-button cbi-button-action">Restart</button><button class="cbi-button cbi-button-warning">Stop</button></div>
+      <textarea>startup script</textarea>
+    </section>
+  </main>
+  <script>
+    fetch('../../htdocs/luci-static/argondash/css/dark.css')
+      .then(response => { if (!response.ok) throw new Error('dark.css could not be loaded'); return response.text(); })
+      .then(css => { const style = document.createElement('style'); style.id = 'dark-theme'; style.textContent = css; document.head.append(style); });
+  </script>
+</body>
+</html>
