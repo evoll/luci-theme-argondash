@@ -35,6 +35,15 @@
     .visual-login { display: none; }
     body[data-view="login"] .visual-admin { display: none; }
     body[data-view="login"] .visual-login { display: flex; }
+    body[data-view="dashboard"] .visual-config { display: none; }
+    body[data-view="dashboard"] .visual-dashboard { display: block; }
+    .visual-dashboard { display: none; }
+    .Dashboard.visual-dashboard { max-width: 980px; margin: 1.5rem auto; }
+    .Dashboard.visual-dashboard .visual-dashboard-card { padding: 1rem; }
+    .Dashboard.visual-dashboard .visual-kpi { display: flex; align-items: center; gap: .75rem; }
+    .Dashboard.visual-dashboard .dashboard-icon { width: 1.5rem; height: 1.5rem; }
+    .Dashboard.visual-dashboard .visual-chart { display: grid; gap: .75rem; }
+    .Dashboard.visual-dashboard .visual-chart svg { width: 100%; height: 110px; background: var(--dashboard-surface-alt); }
     body[data-view="login"] { background: #101426; }
     body[data-view="config"] .visual-content { max-width: 980px; }
     .visual-page-title { font-size: 1.25rem; font-weight: 700; }
@@ -63,6 +72,26 @@
         <h3>Uploaded backgrounds</h3>
         <table class="visual-table"><thead><tr><th>File</th><th>Size</th><th>Action</th></tr></thead><tbody><tr><td>lobby.jpg</td><td>1.8 MB</td><td><button class="cbi-button cbi-button-remove">Delete</button></td></tr></tbody></table>
       </section>
+      <section class="Dashboard visual-dashboard" aria-label="Dashboard visual test">
+        <h2>Dashboard</h2>
+        <section class="cbi-section visual-dashboard-card">
+          <div class="visual-kpi">
+            <span id="dashboard-icon" class="dashboard-icon" style="--dashboard-icon: url(&quot;data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2 3 21h18L12 2Z'/%3E%3C/svg%3E&quot;)"></span>
+            <strong>Wi-Fi clients</strong>
+          </div>
+          <hr id="dashboard-divider">
+          <div class="visual-chart" aria-label="Wireless signal charts">
+            <svg id="iwsvg" viewBox="0 0 320 110" role="img" aria-label="Signal level">
+              <path d="M0 85 H320 M0 55 H320 M0 25 H320" fill="none" stroke="var(--dashboard-border)" />
+              <polyline points="0,80 40,68 80,72 120,40 160,55 200,32 240,48 280,28 320,34" fill="none" stroke="var(--dashboard-primary)" stroke-width="3" />
+            </svg>
+            <svg id="iwsvg2" viewBox="0 0 320 110" role="img" aria-label="Signal quality">
+              <path d="M0 85 H320 M0 55 H320 M0 25 H320" fill="none" stroke="var(--dashboard-border)" />
+              <polyline points="0,78 40,60 80,67 120,48 160,40 200,52 240,30 280,44 320,25" fill="none" stroke="var(--dashboard-success)" stroke-width="3" />
+            </svg>
+          </div>
+        </section>
+      </section>
     </main>
     <footer>ArgonDash · LuCI</footer>
   </div>
@@ -83,9 +112,11 @@
   <script>
     const params = new URLSearchParams(location.search);
     const mode = params.get('mode') === 'dark' ? 'dark' : 'light';
-    const view = params.get('view') === 'login' ? 'login' : 'config';
+    const requestedView = params.get('view');
+    const view = ['login', 'dashboard'].includes(requestedView) ? requestedView : 'config';
     document.body.dataset.mode = mode;
     document.body.dataset.view = view;
+    document.body.dataset.page = view === 'dashboard' ? 'admin-dashboard' : 'visual-' + view;
     if (mode === 'dark') {
       fetch('../../htdocs/luci-static/argondash/css/dark.css')
         .then(response => { if (!response.ok) throw new Error('dark.css could not be loaded'); return response.text(); })
