@@ -120,7 +120,7 @@ Install [luci-app-argondash-config][config-link] to configure colors, blur radiu
 
 ### Optional Russian translation
 
-The theme's English text is built into the source templates. To translate ArgonDash-specific login and warning messages into Russian, install the matching `luci-i18n-argondash-ru` package from the same v1.0.4 release (`.ipk` for OpenWrt 23.05/24.10, `.apk` for OpenWrt 25.12/snapshot). General LuCI translations are provided by the corresponding OpenWrt LuCI language packages.
+The theme's English text is built into the source templates. To translate ArgonDash-specific login and warning messages into Russian, install the matching `luci-i18n-argondash-ru` package from the same v1.0.4 release (`.ipk` for OpenWrt 23.05/24.10, `.apk` for OpenWrt 25.12/snapshot). General LuCI translations are provided by the corresponding OpenWrt LuCI language packages. See [TRANSLATIONS.md](TRANSLATIONS.md) for adding and building more languages.
 
 
 ## Build from source
