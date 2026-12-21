@@ -141,7 +141,7 @@ CI/CD через GitHub Actions собирает все четыре вариа�
 
 | Ветка | Версия | Совместимость с LuCI |
 | ----- | ------ | -------------------- |
-| master | v1.x.x | OpenWrt 23.05 / 24.10 / 25.12 / snapshot |
+| main   | v1.x.x | OpenWrt 23.05 / 24.10 / 25.12 / snapshot |
 
 ## История версий
 
@@ -175,3 +175,7 @@ CI/CD через GitHub Actions собирает все четыре вариа�
 - [luci-theme-argon](https://github.com/jerrykuku/luci-theme-argon) by jerrykuku — оригинальная тема, форком которой является этот проект
 - [Argon Dashboard 2](https://www.creative-tim.com/product/argon-dashboard) by Creative Tim — визуальный дизайн
 - [luci-theme-material](https://github.com/LuttyYang/luci-theme-material/) by LuttyYang
+
+## Визуальная проверка
+
+GitHub Actions снимает экраны входа и настроек в светлой и тёмной темах на desktop и mobile. Архив `argondash-visual-screenshots` доступен в запуске workflow. Для локального запуска см. [`tests/visual/README.md`](tests/visual/README.md).

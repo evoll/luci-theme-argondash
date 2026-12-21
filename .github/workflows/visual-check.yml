@@ -1,0 +1,46 @@
+name: ArgonDash visual checks
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "htdocs/luci-static/argondash/css/**"
+      - "less/**"
+      - "ucode/template/themes/argondash/**"
+      - "tests/visual/**"
+      - ".github/workflows/visual-check.yml"
+  pull_request:
+    paths:
+      - "htdocs/luci-static/argondash/css/**"
+      - "less/**"
+      - "ucode/template/themes/argondash/**"
+      - "tests/visual/**"
+      - ".github/workflows/visual-check.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  screenshots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - name: Install Playwright
+        run: python -m pip install playwright
+      - name: Install Chromium
+        run: python -m playwright install --with-deps chromium
+      - name: Capture light and dark screenshots
+        run: python tests/visual/capture.py --out visual-artifacts
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: argondash-visual-screenshots
+          path: visual-artifacts/*.png
+          if-no-files-found: ignore
+          retention-days: 14

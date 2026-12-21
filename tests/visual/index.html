@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ArgonDash visual verification</title>
+  <link rel="stylesheet" href="../../htdocs/luci-static/argondash/css/cascade.css">
+  <style>
+    :root {
+      --primary: #5e72e4;
+      --dark-primary: #344675;
+      --header-color: #172b4d;
+      --blur-radius: 10px;
+      --blur-opacity: .88;
+      --sidebar-bg-from: #42424a;
+      --sidebar-bg-to: #191919;
+      --login-panel-rgb: 244,245,247;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; }
+    .visual-nav { display: flex; gap: .75rem; align-items: center; padding: 1rem; }
+    .visual-nav a { color: inherit; }
+    .visual-content { max-width: 1180px; margin: 1rem auto; padding: 0 1rem 2rem; }
+    .visual-note { margin: 1rem; padding: .8rem 1rem; border-radius: .5rem; background: rgba(94,114,228,.12); }
+    .visual-card { padding: 1.25rem; margin: 1rem 0; border-radius: var(--card-radius,12px); }
+    .visual-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(230px,1fr)); gap: 1rem; }
+    .visual-content h1, .visual-content h2 { margin: .4rem 0 1rem; }
+    .visual-config label { display: block; font-weight: 600; margin-bottom: .35rem; }
+    .visual-config input, .visual-config select { width: 100%; }
+    .visual-config .visual-row { margin: .8rem 0; }
+    .visual-config button { min-height: 2.5rem; padding: .4rem .8rem; }
+    .visual-table { width: 100%; border-collapse: collapse; }
+    .visual-table th, .visual-table td { padding: .7rem; text-align: left; border-top: 1px solid rgba(120,130,150,.25); }
+    .visual-login { display: none; }
+    body[data-view="login"] .visual-admin { display: none; }
+    body[data-view="login"] .visual-login { display: flex; }
+    body[data-view="login"] { background: #101426; }
+    body[data-view="config"] .visual-content { max-width: 980px; }
+    .visual-page-title { font-size: 1.25rem; font-weight: 700; }
+  </style>
+</head>
+<body data-view="config" data-mode="light">
+  <div class="visual-admin">
+    <header class="visual-nav"><strong>ArgonDash</strong><a href="#status">Status</a><a href="#config">Configuration</a><span style="margin-left:auto">admin · 02:15</span></header>
+    <div class="visual-note">Visual QA fixture — uses the checked-in theme CSS and representative LuCI markup.</div>
+    <main class="visual-content">
+      <div class="visual-page-title">ArgonDash overview</div>
+      <div class="visual-grid">
+        <section class="cbi-section visual-card"><h2>System</h2><p>Hostname: OpenWrt</p><p>Model: Visual test device</p><p>Uptime: 3 days, 04:28</p></section>
+        <section class="cbi-section visual-card"><h2>Memory</h2><p>Free: 418 MB</p><div class="cbi-progressbar" style="width:75%;height:1rem">75%</div></section>
+        <section class="cbi-section visual-card"><h2>Network</h2><p>WAN: connected</p><p>LAN: 192.168.1.1</p><button class="cbi-button">Refresh</button></section>
+      </div>
+      <section class="cbi-section visual-card visual-config" id="config">
+        <h2>ArgonDash Theme Configuration</h2>
+        <div class="visual-grid">
+          <div class="visual-row"><label for="mode">Color mode</label><select id="mode"><option>System</option><option>Light</option><option>Dark</option></select></div>
+          <div class="visual-row"><label for="blur">Login panel blur</label><input id="blur" value="10 px"></div>
+          <div class="visual-row"><label for="opacity">Panel transparency</label><input id="opacity" value="0.5"></div>
+        </div>
+        <p class="cbi-value-description">Frosted glass blur in pixels. 0 = no blur · 10 = default.</p>
+        <button class="cbi-button cbi-button-apply">Save &amp; apply</button>
+        <h3>Uploaded backgrounds</h3>
+        <table class="visual-table"><thead><tr><th>File</th><th>Size</th><th>Action</th></tr></thead><tbody><tr><td>lobby.jpg</td><td>1.8 MB</td><td><button class="cbi-button cbi-button-remove">Delete</button></td></tr></tbody></table>
+      </section>
+    </main>
+    <footer>ArgonDash · LuCI</footer>
+  </div>
+  <main class="login-page visual-login">
+    <div class="main-bg"></div>
+    <section class="login-container">
+      <div class="login-form">
+        <a class="brand" href="#"><span class="icon">A</span><span class="brand-text">ArgonDash</span></a>
+        <form class="form-login">
+          <div class="input-group user-icon"><input aria-label="Username" placeholder="Username" value="root"><span class="border"></span></div>
+          <div class="input-group pass-icon"><input aria-label="Password" type="password" placeholder="Password" value="secret"><span class="border"></span></div>
+          <button class="cbi-button-apply">LOGIN</button>
+        </form>
+        <footer><span>OpenWrt LuCI</span><a href="#">ArgonDash project</a></footer>
+      </div>
+    </section>
+  </main>
+  <script>
+    const params = new URLSearchParams(location.search);
+    const mode = params.get('mode') === 'dark' ? 'dark' : 'light';
+    const view = params.get('view') === 'login' ? 'login' : 'config';
+    document.body.dataset.mode = mode;
+    document.body.dataset.view = view;
+    if (mode === 'dark') {
+      fetch('../../htdocs/luci-static/argondash/css/dark.css')
+        .then(response => { if (!response.ok) throw new Error('dark.css could not be loaded'); return response.text(); })
+        .then(css => { const style = document.createElement('style'); style.id = 'argondash-dark-css'; style.textContent = css; document.head.append(style); });
+    }
+  </script>
+</body>
+</html>

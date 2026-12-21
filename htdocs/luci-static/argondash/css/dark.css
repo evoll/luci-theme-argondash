@@ -1,60 +1,58 @@
 /*
  * ArgonDash Theme — Dark mode overrides (Argon Dashboard 2 adaptation)
+ *
+ * luci-theme-argondash
+ *     Copyright 2026 evoll <evoll@qq.com>
+ *     Licensed to the public under the Apache License 2.0
+ *
+ * NOTE: This LESS file is the source for the compiled dark.css.
+ *       Edit this file, then regenerate dark.css with lessc.
+ *       Variables injected at runtime via :root {} in header.ut / sysauth.ut:
+ *         --primary, --dark-primary, --sidebar-bg-from, --sidebar-bg-to, etc.
+ *
  * Activated via:
  *   - @media (prefers-color-scheme: dark)  when mode == 'normal'
  *   - unconditionally                      when mode == 'dark'
  */
-
 :root {
   --primary: #5e72e4;
   --dark-primary: #344675;
   --header-color: #e2e8f0;
   --topbar-bg: rgba(26, 26, 46, 0.92);
   --menu-bg-color: #1a1a2e;
-  --menu-color: rgba(255,255,255,0.65);
+  --menu-color: rgba(255, 255, 255, 0.65);
   --main-menu-color: #e2e8f0;
   --sidebar-bg-from: #1a1a2e;
   --sidebar-bg-to: #0d0d1a;
   --page-banner-from: #0d0d1a;
   --page-banner-to: #16213e;
   --background-color: #0f0f1a;
-  --login-form-bg-color: rgba(255,255,255,0.08);
+  --login-form-bg-color: rgba(255, 255, 255, 0.08);
   --white: #1e1e2e;
+  --login-panel-rgb: 30, 30, 46;
   --gray-dark: #c8d3e0;
   --lighter: #2a2a3e;
   --light: #3a3a50;
-  --dropdown-arrow-icon: url("data:image/svg+xml;charset=utf-8;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMiIgaGVpZ2h0PSIzMiIgdmlld0JveD0iMCAwIDI0IDI0Ij48cGF0aCBmaWxsPSIjYThiMmM0IiBkPSJNNS4yOTMgOS4yOTNhMSAxIDAgMCAxIDEuNDE0IDBMMTIgMTQuNTg2bDUuMjkzLTUuMjkzYTEgMSAxIDEgMSAxLjQxNCAxLjQxNGwtNiA2YTEgMSAwIDAgMS0xLjQxNCAwbC02LTZhMSAxIDAgMCAxIDAtMS40MTQiLz48L3N2Zz4=");
+  --dropdown-arrow-icon: url("data:image/svg+xml;charset=utf-8;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMiIgaGVpZ2h0PSIzMiIgdmlld0JveD0iMCAwIDI0IDI0Ij48cGF0aCBmaWxsPSIjYThiMmM0IiBkPSJNNS4yOTMgOS4yOTNhMSAxIDAgMCAxIDEuNDE0IDBMMTIgMTQuNTg2bDUuMjkzLTUuMjkzYTEgMSAwIDEgMSAxLjQxNCAxLjQxNGwtNiA2YTEgMSAwIDAgMS0xLjQxNCAwbC02LTZhMSAxIDAgMCAxIDAtMS40MTQiLz48L3N2Zz4=");
 }
-
-/* === Body & page === */
 body {
   background-color: #0f0f1a;
   color: #c8d3e0;
 }
-
-/* === Topbar === */
 header {
   background: rgba(13, 13, 26, 0.92) !important;
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
-  box-shadow: 0 2px 16px rgba(0,0,0,.4);
+  box-shadow: 0 2px 16px rgba(0, 0, 0, 0.4);
   color: var(--header-color);
 }
 header .fill .status span {
   color: #c8d3e0;
 }
-
-/* FAB hamburger — dark mode: white lines on dark topbar */
-#sidebarFab.sidebar-fab span {
-  background: rgba(255,255,255,.85) !important;
-}
-
-/* === Page banner === */
+/* === Page banner (content-level, scrolls with content) === */
 .main-right > #maincontent::before {
   background: #4F62BC;
 }
-
-/* === Cards / sections === */
 .cbi-section,
 .cbi-section-error,
 #iptables,
@@ -66,26 +64,25 @@ header .fill .status span {
 [data-page^="admin-system-admin"]:not(.node-main-login) .cbi-map:not(#cbi-dropbear),
 [data-page="admin-system-opkg"] #maincontent > .container {
   background-color: #1a1a2e;
-  box-shadow: 0 4px 20px rgba(0,0,0,.3);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
 }
-
 h2 {
   background: #1a1a2e;
   color: #c8d3e0;
-  box-shadow: 0 4px 16px rgba(0,0,0,.2);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
 }
 h3 {
   background: #1a1a2e;
   color: #c8d3e0;
 }
-
-/* === Table === */
 div > table > tbody > tr:nth-of-type(2n),
 div > .table > .tr:nth-of-type(2n) {
   background-color: #161626;
 }
-tr > td, tr > th,
-.tr > .td, .tr > .th,
+tr > td,
+tr > th,
+.tr > .td,
+.tr > .th,
 .cbi-section-table-row::before {
   border-top-color: #2a2a3e;
 }
@@ -102,76 +99,99 @@ tr > td, tr > th,
 .cbi-section-table-row {
   background: #131323;
 }
-
-/* === Form inputs — exclude FAB from button dark override === */
-.btn, select, input, .cbi-dropdown,
+/* Exclude FAB from button dark override */
+.btn,
+select,
+input,
+.cbi-dropdown,
 button:not(#sidebarFab) {
   color: #a8b2c4;
   border-color: #2a2a3e;
   background-color: #1a1a2e;
 }
+/* FAB hamburger lines: white on dark topbar */
+#sidebarFab.sidebar-fab span {
+  background: rgba(255, 255, 255, 0.85) !important;
+}
 select {
   background-color: #1a1a2e;
   color: #a8b2c4;
 }
-
-/* === Tabs === */
 .tabs {
   background-color: #1a1a2e;
 }
-.tabs li { color: #7b8fa6; }
-.tabs li a { color: #7b8fa6; }
-
+.tabs li {
+  color: #7b8fa6;
+}
+.tabs li a {
+  color: #7b8fa6;
+}
 .cbi-tabmenu li {
   background: #131323;
   color: #7b8fa6;
 }
-.cbi-tabmenu li a { color: #7b8fa6; }
+.cbi-tabmenu li a {
+  color: #7b8fa6;
+}
 .cbi-tabmenu li[class~="cbi-tab"] {
   background: var(--primary);
   color: #fff;
 }
-
-/* === Buttons (non-FAB) === */
-.btn, .cbi-button, .item::after {
+.btn,
+.cbi-button,
+.item::after {
   background-color: #252540;
 }
-
-/* === Modal / alerts === */
-.alert, .alert-message, .modal {
+.alert,
+.alert-message,
+.modal {
   background-color: #1a1a2e;
   color: #c8d3e0;
 }
-.modal > h4 { color: #c8d3e0; }
-
-/* === Dropdowns === */
+.modal > h4 {
+  color: #c8d3e0;
+}
 .cbi-dropdown[open] > ul.dropdown {
   background: #1a1a2e;
   color: #c8d3e0;
-  box-shadow: 0 0 12px rgba(0,0,0,.5);
+  box-shadow: 0 0 12px rgba(0, 0, 0, 0.5);
 }
-.cbi-dropdown[open] > ul.dropdown > li { color: #c8d3e0; border-bottom-color: #2a2a3e; }
+.cbi-dropdown[open] > ul.dropdown > li {
+  color: #c8d3e0;
+  border-bottom-color: #2a2a3e;
+}
 .cbi-dropdown[open] > ul.dropdown > li[selected],
-.cbi-dropdown[open] > ul.dropdown > li.focus { background: #252540; }
-
-/* === Progress bar === */
+.cbi-dropdown[open] > ul.dropdown > li.focus {
+  background: #252540;
+}
 .cbi-progressbar {
   background-color: #252540;
 }
-
-/* === Footer === */
-footer { color: #6b7a90; }
-footer > a, footer a { color: #6b7a90; }
-footer a:hover { color: #c8d3e0; }
-
-/* === CBI value rows === */
-.cbi-value { color: #c8d3e0; }
-.cbi-value-description { color: #5a6a80; }
-.cbi-value-title { color: #8899aa; }
-.cbi-rowstyle-1 { background-color: #161626; }
-.cbi-rowstyle-2 { background-color: #131323; }
-
-/* === Dynlist items === */
+footer {
+  color: #9aa8bb;
+}
+footer > a,
+footer a {
+  color: #9aa8bb;
+}
+footer a:hover {
+  color: #c8d3e0;
+}
+.cbi-value {
+  color: #c8d3e0;
+}
+.cbi-value-description {
+  color: #9aa8bb;
+}
+.cbi-value-title {
+  color: #8899aa;
+}
+.cbi-rowstyle-1 {
+  background-color: #161626;
+}
+.cbi-rowstyle-2 {
+  background-color: #131323;
+}
 .cbi-dynlist > .item > span {
   border-color: #2a2a3e;
   background: #1a1a2e;
@@ -181,46 +201,125 @@ footer a:hover { color: #c8d3e0; }
   border-color: #2a2a3e;
   color: #a8b2c4;
 }
-
-/* === Scrollbars === */
-::-webkit-scrollbar-thumb { background: #2a2a3e; }
-::-webkit-scrollbar-track { background: #0f0f1a; }
-
-/* === Login page === */
+::-webkit-scrollbar-thumb {
+  background: #2a2a3e;
+}
+::-webkit-scrollbar-track {
+  background: #0f0f1a;
+}
 .login-page {
   background: linear-gradient(135deg, #07070f 0%, #0d0d1a 50%, #0a1628 100%);
 }
-.login-page .login-container footer { color: rgba(255,255,255,.5); }
-.login-page .login-container footer a { color: rgba(255,255,255,.5); }
-.login-page .login-container footer a:hover { color: rgba(255,255,255,.9); }
-
-/* === Alerts inline === */
-.container .alert, .container .alert-message {
+.login-page .login-container footer {
+  color: #9aa8bb;
+}
+.login-page .login-container footer a {
+  color: #9aa8bb;
+}
+.login-page .login-container footer a:hover {
+  color: #e2e8f0;
+}
+.login-page .login-container .brand,
+.login-page .login-container .input-group::before,
+.login-page .login-container .input-group input {
+  color: #e2e8f0;
+}
+.login-page .login-container .input-group input {
+  border-bottom-color: rgba(226, 232, 240, 0.35);
+}
+.login-page .login-container .cbi-button-apply {
+  color: #fff;
+}
+.login-page .login-container .login-form {
+  background-color: rgba(var(--login-panel-rgb, 30, 30, 46), var(--blur-opacity, 0.88));
+}
+.login-page .login-container .login-form .brand,
+.login-page .login-container .login-form .brand .brand-text,
+.login-page .login-container .login-form .form-login .input-group input {
+  color: #e2e8f0;
+}
+.login-page .login-container .login-form .form-login .input-group input {
+  background-color: rgba(15, 15, 26, 0.55);
+  border-color: rgba(226, 232, 240, 0.3);
+}
+.login-page .login-container .login-form .form-login .input-group input::placeholder,
+.login-page .login-container .login-form .form-login .input-group::before {
+  color: #aab7c8;
+}
+.container .alert,
+.container .alert-message {
   background-color: #1a1a2e;
   color: #c8d3e0;
 }
-
-/* === Network page — zone-color overrides === */
-[data-page="admin-network-network"] .ifacebox-head[style*="--zone-color-rgb: 144, 240, 144"] { background-color: rgb(73,126,73) !important; color: #c8d3e0 !important; }
-[data-page="admin-network-network"] .ifacebox-head[style*="--zone-color-rgb: 240, 144, 144;"] { background-color: rgb(156,79,79) !important; color: #c8d3e0 !important; }
-[data-page="admin-network-network"] .ifacebox-head[style*="--zone-color-rgb: 238, 238, 238;"] { background-color: #666 !important; }
-
-[data-page="admin-network-firewall-rules"] #cbi-firewall-rule .zonebadge[style*="--zone-color-rgb:240, 144, 144;"] { --zone-color-rgb: 156,79,79 !important; }
-[data-page="admin-network-firewall-rules"] #cbi-firewall-rule .zonebadge[style*="--zone-color-rgb:240, 144, 144;"] strong { color: #c8d3e0 !important; }
-[data-page="admin-network-firewall-rules"] #cbi-firewall-rule .zonebadge[style*="--zone-color-rgb:238, 238, 238;"] { --zone-color-rgb: 112,112,112 !important; }
-[data-page="admin-network-firewall-rules"] #cbi-firewall-rule .zonebadge[style*="--zone-color-rgb:238, 238, 238;"] em { color: #c8d3e0 !important; }
-
+/* === Page-specific overrides (zone-colors, plugins) === */
+[data-page^="admin-services-openclash"] .config-upload-content {
+  background: #1a1a2e !important;
+}
+[data-page^="admin-services-openclash"] .cbi-tabmenu::-webkit-scrollbar-thumb {
+  background-color: #5b5b5b;
+}
+[data-page^="admin-services-openclash"] .cbi-tabmenu::-webkit-scrollbar-track {
+  background-color: rgba(60, 60, 60, 0.75);
+}
+[data-page^="admin-services-openclash"] #tab {
+  border-color: #2a2a3e;
+}
+[data-page^="admin-services-openclash"] #diag-rc-output > pre,
+[data-page^="admin-services-openclash"] #dns-rc-output > pre {
+  color: #c8d3e0;
+  border: 1px solid #2a2a3e !important;
+  background-color: #1a1a2e;
+}
+[data-page="admin-network-network"] .ifacebox-head[style*="--zone-color-rgb: 144, 240, 144"] {
+  background-color: #497e49 !important;
+  color: #c8d3e0 !important;
+}
+[data-page="admin-network-network"] .ifacebox-head[style*="--zone-color-rgb: 240, 144, 144;"] {
+  background-color: #9c4f4f !important;
+  color: #c8d3e0 !important;
+}
+[data-page="admin-network-network"] .ifacebox-head[style*="--zone-color-rgb: 238, 238, 238;"] {
+  background-color: #666 !important;
+}
+[data-page="admin-network-firewall-rules"] #cbi-firewall-rule .zonebadge[style*="--zone-color-rgb:240, 144, 144;"] {
+  --zone-color-rgb: 156, 79, 79 !important;
+}
+[data-page="admin-network-firewall-rules"] #cbi-firewall-rule .zonebadge[style*="--zone-color-rgb:240, 144, 144;"] strong {
+  color: #c8d3e0 !important;
+}
+[data-page="admin-network-firewall-rules"] #cbi-firewall-rule .zonebadge[style*="--zone-color-rgb:238, 238, 238;"] {
+  --zone-color-rgb: 112, 112, 112 !important;
+}
+[data-page="admin-network-firewall-rules"] #cbi-firewall-rule .zonebadge[style*="--zone-color-rgb:238, 238, 238;"] em {
+  color: #c8d3e0 !important;
+}
 [data-page="admin-network-network"] .cbi-dropdown .zonebadge[style*="--zone-color-rgb:240, 144, 144;"],
-[data-page="admin-network-firewall-rules"] .cbi-dropdown .zonebadge[style*="--zone-color-rgb:240, 144, 144;"] { --zone-color-rgb: 156,79,79 !important; color: #c8d3e0 !important; }
+[data-page="admin-network-firewall-rules"] .cbi-dropdown .zonebadge[style*="--zone-color-rgb:240, 144, 144;"] {
+  --zone-color-rgb: 156, 79, 79 !important;
+  color: #c8d3e0 !important;
+}
 [data-page="admin-network-network"] .cbi-dropdown .zonebadge[style*="--zone-color-rgb:240, 144, 144;"] strong,
-[data-page="admin-network-firewall-rules"] .cbi-dropdown .zonebadge[style*="--zone-color-rgb:240, 144, 144;"] strong { color: #c8d3e0 !important; }
-
+[data-page="admin-network-firewall-rules"] .cbi-dropdown .zonebadge[style*="--zone-color-rgb:240, 144, 144;"] strong {
+  color: #c8d3e0 !important;
+}
 [data-page="admin-network-network"] .cbi-dropdown .zonebadge[style*="--zone-color-rgb:144, 240, 144;"],
-[data-page="admin-network-firewall-rules"] .cbi-dropdown .zonebadge[style*="--zone-color-rgb:144, 240, 144;"] { --zone-color-rgb: 73,126,73 !important; color: #c8d3e0 !important; }
+[data-page="admin-network-firewall-rules"] .cbi-dropdown .zonebadge[style*="--zone-color-rgb:144, 240, 144;"] {
+  --zone-color-rgb: 73, 126, 73 !important;
+  color: #c8d3e0 !important;
+}
 [data-page="admin-network-network"] .cbi-dropdown .zonebadge[style*="--zone-color-rgb:144, 240, 144;"] strong,
-[data-page="admin-network-firewall-rules"] .cbi-dropdown .zonebadge[style*="--zone-color-rgb:144, 240, 144;"] strong { color: #c8d3e0 !important; }
-
+[data-page="admin-network-firewall-rules"] .cbi-dropdown .zonebadge[style*="--zone-color-rgb:144, 240, 144;"] strong {
+  color: #c8d3e0 !important;
+}
 [data-page="admin-network-network"] .cbi-dropdown .zonebadge[style*="--zone-color-rgb:238, 238, 238;"],
-[data-page="admin-network-firewall-rules"] .cbi-dropdown .zonebadge[style*="--zone-color-rgb:238, 238, 238;"] { --zone-color-rgb: 112,112,112 !important; }
+[data-page="admin-network-firewall-rules"] .cbi-dropdown .zonebadge[style*="--zone-color-rgb:238, 238, 238;"] {
+  --zone-color-rgb: 112, 112, 112 !important;
+}
 [data-page="admin-network-network"] .cbi-dropdown .zonebadge[style*="--zone-color-rgb:238, 238, 238;"] strong,
-[data-page="admin-network-firewall-rules"] .cbi-dropdown .zonebadge[style*="--zone-color-rgb:238, 238, 238;"] strong { color: #c8d3e0 !important; }
+[data-page="admin-network-firewall-rules"] .cbi-dropdown .zonebadge[style*="--zone-color-rgb:238, 238, 238;"] strong {
+  color: #c8d3e0 !important;
+}
+[data-page="admin-network-network"] .cbi-dropdown .zonebadge[style*="--zone-color-rgb:238, 238, 238;"] strong + span,
+[data-page="admin-network-firewall-rules"] .cbi-dropdown .zonebadge[style*="--zone-color-rgb:238, 238, 238;"] strong + span {
+  color: #c8d3e0 !important;
+}

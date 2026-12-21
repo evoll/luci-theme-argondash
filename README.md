@@ -142,7 +142,7 @@ CI/CD via GitHub Actions builds all four variants on every release tag (see `.gi
 
 | Branch | Version | LuCI compatibility |
 | ------ | ------- | ------------------ |
-| master | v1.x.x  | OpenWrt 23.05 / 24.10 / 25.12 / snapshot |
+| main   | v1.x.x  | OpenWrt 23.05 / 24.10 / 25.12 / snapshot |
 
 ## Version History
 
@@ -176,3 +176,7 @@ Made with [contrib.rocks](https://contrib.rocks).
 - [luci-theme-argon](https://github.com/jerrykuku/luci-theme-argon) by jerrykuku — original theme this fork is based on
 - [Argon Dashboard 2](https://www.creative-tim.com/product/argon-dashboard) by Creative Tim — visual design language
 - [luci-theme-material](https://github.com/LuttyYang/luci-theme-material/) by LuttyYang
+
+## Visual regression checks
+
+The GitHub Actions workflow captures the login and configuration previews in light and dark modes at desktop and mobile sizes. Download the `argondash-visual-screenshots` artifact from a workflow run. To capture locally, see [`tests/visual/README.md`](tests/visual/README.md).
