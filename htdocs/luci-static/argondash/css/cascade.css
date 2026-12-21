@@ -4864,3 +4864,31 @@ h2 {
   text-shadow: 0 1px 2px #000, 0 0 3px #000;
 }
 
+
+
+/* Sidebar labels may wrap to two lines instead of being clipped. */
+.main-left .slide-menu li a {
+  white-space: normal !important;
+  word-break: normal;
+  overflow: visible;
+  text-overflow: clip;
+  line-height: 1.35;
+}
+
+/* Keep dashboard RSSI and package storage labels legible without harsh outlines. */
+.main-right > #maincontent .Dashboard .cbi-progressbar::after,
+[data-page="admin-system-packages"] .cbi-progressbar::after {
+  top: 50%;
+  right: auto;
+  bottom: auto;
+  left: 50%;
+  width: max-content;
+  max-width: calc(100% - 0.5rem);
+  padding: 0 0.35rem;
+  transform: translate(-50%, -50%);
+  border-radius: 999px;
+  color: #344767;
+  background: rgba(248, 250, 253, 0.94);
+  text-shadow: none;
+  box-sizing: border-box;
+}
