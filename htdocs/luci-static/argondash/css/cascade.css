@@ -4859,9 +4859,9 @@ h2 {
 .main-right > #maincontent .Dashboard [role="progressbar"],
 .main-right > #maincontent .Dashboard .signalbar,
 .main-right > #maincontent .Dashboard .signal-bar {
-  color: #fff !important;
+  color: #344258 !important;
   font-weight: 600;
-  text-shadow: 0 1px 2px #000, 0 0 3px #000;
+  text-shadow: none !important;
 }
 
 
@@ -4890,9 +4890,11 @@ h2 {
   padding: 0 0.35rem;
   transform: translate(-50%, -50%);
   border-radius: 999px;
-  color: #344767;
-  background: rgba(248, 250, 253, 0.94);
-  text-shadow: none;
+  color: #35445c !important;
+  background: #e9edf4 !important;
+  box-shadow: 0 0 0 1px rgba(65, 82, 110, 0.10);
+  text-shadow: none !important;
+  font-weight: 600;
   box-sizing: border-box;
 }
 
