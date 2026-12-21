@@ -9,6 +9,8 @@ on:
       - "root/usr/libexec/rpcd/luci.argondash_wallpaper"
       - "ucode/template/themes/argondash/**"
       - "tests/visual/**"
+      - "tests/test_ucode_template_directives.sh"
+      - "tests/test_wallpaper_query.sh"
       - ".github/workflows/visual-check.yml"
   pull_request:
     paths:
@@ -17,6 +19,8 @@ on:
       - "root/usr/libexec/rpcd/luci.argondash_wallpaper"
       - "ucode/template/themes/argondash/**"
       - "tests/visual/**"
+      - "tests/test_ucode_template_directives.sh"
+      - "tests/test_wallpaper_query.sh"
       - ".github/workflows/visual-check.yml"
   workflow_dispatch:
 
