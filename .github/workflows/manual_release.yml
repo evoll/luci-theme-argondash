@@ -266,6 +266,7 @@ jobs:
           # Разделяем clean и compile — brace expansion надёжнее как две цели
           make package/luci-theme-argondash/clean   -j$(nproc) V=s
           make package/luci-theme-argondash/compile -j$(nproc) V=s BUILD_LOG=1
+          make package/luci-i18n-argondash-ru/compile -j$(nproc) V=s BUILD_LOG=1
 
           mkdir -p ../output
           # Читаем ревизию из исходного Makefile текущего коммита.
