@@ -1,5 +1,9 @@
 # Changelog — luci-theme-argondash
 
+## v1.0.4 [ 2026.12.21 ]
+
+- Fix stable SDK cache handling so release jobs always package the current repository commit instead of stale cached source.
+
 ## v1.0.3 [ 2026.12.21 ]
 
 - Install the rpcd wallpaper service as an executable so rpcd can register `luci.argondash_wallpaper`.
