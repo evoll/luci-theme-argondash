@@ -4809,3 +4809,13 @@ h2 {
 .login-page .login-container .login-form .cbi-button-apply {
   color: #fff !important;
 }
+.login-page .login-container .login-form footer {
+  color: #344054;
+}
+.login-page .login-container .login-form footer .luci-link,
+.login-page .login-container .login-form footer a {
+  color: #344054;
+}
+.login-page .login-container .login-form footer a:hover {
+  color: #172b4d;
+}
