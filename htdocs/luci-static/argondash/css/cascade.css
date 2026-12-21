@@ -4902,7 +4902,7 @@ h2 {
 /* Use the theme's full-color dashboard SVGs after the status cards are rendered. */
 .main-right > #maincontent .Dashboard .dashboard-icon.dashboard-icon-themed {
   background-color: transparent !important;
-  background-image: var(--dashboard-themed-icon) !important;
+  background-image: var(--dashboard-themed-icon-light) !important;
   background-position: center;
   background-repeat: no-repeat;
   background-size: contain;
