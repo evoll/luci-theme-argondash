@@ -234,13 +234,10 @@ jobs:
           ./scripts/feeds update -a
 
       - name: Install package
-        if: env.CACHE_KEY == '' || steps.cache-sdk.outputs.cache-hit != 'true'
         run: |
           cd sdk
-          git clone -b main \
-            https://github.com/${{ github.repository }}.git /tmp/argondash-theme-source
           rm -rf package/luci-theme-argondash
-          cp -r /tmp/argondash-theme-source package/luci-theme-argondash
+          cp -r "$GITHUB_WORKSPACE" package/luci-theme-argondash
           rm -rf package/luci-theme-argondash/.git \
                  package/luci-theme-argondash/.github
           test -f package/luci-theme-argondash/Makefile
@@ -268,11 +265,9 @@ jobs:
           make package/luci-theme-argondash/compile -j$(nproc) V=s BUILD_LOG=1
 
           mkdir -p ../output
-          # Читаем PKG_RELEASE из исходного клона. В SDK 23.05 пакетный
-          # Makefile может быть представлен через feeds/downloads, поэтому
-          # путь package/luci-theme-argondash/Makefile не всегда существует.
+          # Читаем ревизию из исходного Makefile текущего коммита.
           PKG_REL=$(sed -n 's/^PKG_RELEASE:=[[:space:]]*//p' \
-            /tmp/argondash-theme-source/Makefile | head -n 1 | tr -d '[:space:]')
+            "$GITHUB_WORKSPACE/Makefile" | head -n 1 | tr -d '[:space:]')
           if [ -z "${PKG_REL}" ]; then
             echo "ERROR: PKG_RELEASE is missing from theme Makefile"
             exit 1
