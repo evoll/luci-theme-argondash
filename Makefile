@@ -17,7 +17,7 @@ LUCI_TITLE:=ArgonDash Theme
 # Depend on wget explicitly; users on minimal images should install it manually or
 # adapt the script to use uclient-fetch syntax.
 # jsonfilter is part of libjson-c and is always available on OpenWrt.
-LUCI_DEPENDS:=+wget-ssl +jsonfilter
+LUCI_DEPENDS:=+wget-ssl +jsonfilter +ucode-mod-math
 PKG_VERSION:=1.0.1
 PKG_RELEASE:=20260428
 

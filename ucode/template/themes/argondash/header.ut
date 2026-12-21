@@ -16,7 +16,7 @@
 
 	/* Sanitization helpers — prevent CSS injection via UCI values */
 	function san_color(v, fallback) {
-		return (v && match(v, /^#[0-9a-fA-F]{3,8}$/)) ? v : fallback;
+		return (v && match(v, /^(#[0-9a-fA-F]{3}|#[0-9a-fA-F]{6})$/)) ? v : fallback;
 	}
 	function san_num(v, fallback) {
 		/* Sanitize blur radius: 0–100 px */
@@ -67,7 +67,12 @@
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 	<title>{{ striptags(`${hostname}${dispatched?.title ? ` | ${_(dispatched.title)}` : ''}`) }} - LuCI</title>
-	<meta name="theme-color" content="{{ bar_color }}">
+		{% if (mode == 'normal'): %}
+		<meta name="theme-color" content="{{ primary }}" media="(prefers-color-scheme: light)">
+		<meta name="theme-color" content="{{ dark_primary }}" media="(prefers-color-scheme: dark)">
+		{% else: %}
+		<meta name="theme-color" content="{{ bar_color }}">
+		{% endif %}
 	<link rel="icon" type="image/x-icon" href="{{ media }}/favicon.ico">
 	<link rel="manifest" href="{{ media }}/icon/manifest.json" crossorigin="use-credentials">
 	<link rel="stylesheet" href="{{ media }}/css/cascade.css">
@@ -118,7 +123,7 @@
 		<div class="darkMask"></div>
 		<div id="maincontent">
 			<div class="container">
-				{% if (getuid() == 0 && getspnam?.('root')?.pwdp === ''): %}
+				{% if (getuid() == 0 && type(getspnam) == 'function' && getspnam('root')?.pwdp === ''): %}
 				<div class="alert-message warning">
 					<h4>{{ _('No password set!') }}</h4>
 					<p>{{ _('There is no password set on this router. Please configure a root password to protect the web interface.') }}</p>

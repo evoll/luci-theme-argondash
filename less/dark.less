@@ -6,8 +6,8 @@
  *     Copyright 2026 evoll <evoll@qq.com>
  *     Licensed to the public under the Apache License 2.0
  *
- * NOTE: This LESS file is kept in sync with the compiled dark.css.
- *       Source of truth is dark.css — edit there, then update this file.
+ * NOTE: This LESS file is the source for the compiled dark.css.
+ *       Edit this file, then regenerate dark.css with lessc.
  *       Variables injected at runtime via :root {} in header.ut / sysauth.ut:
  *         --primary, --dark-primary, --sidebar-bg-from, --sidebar-bg-to, etc.
  *
@@ -31,6 +31,7 @@
   --background-color: #0f0f1a;
   --login-form-bg-color: rgba(255,255,255,0.08);
   --white: #1e1e2e;
+  --login-panel-rgb: 30,30,46;
   --gray-dark: #c8d3e0;
   --lighter: #2a2a3e;
   --light: #3a3a50;
@@ -47,6 +48,7 @@ header {
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   box-shadow: 0 2px 16px rgba(0,0,0,.4);
+  color: var(--header-color);
 
   .fill .status span { color: #c8d3e0; }
 }
@@ -133,10 +135,14 @@ select { background-color: #1a1a2e; color: #a8b2c4; }
 
 .cbi-progressbar { background-color: #252540; }
 
-footer { color: #4a5568; > a, a { color: #4a5568; } }
+footer {
+  color: #9aa8bb;
+  > a, a { color: #9aa8bb; }
+  a:hover { color: #c8d3e0; }
+}
 
 .cbi-value { color: #c8d3e0; }
-.cbi-value-description { color: #5a6a80; }
+.cbi-value-description { color: #9aa8bb; }
 .cbi-value-title { color: #8899aa; }
 .cbi-rowstyle-1 { background-color: #161626; }
 .cbi-rowstyle-2 { background-color: #131323; }
@@ -150,6 +156,27 @@ footer { color: #4a5568; > a, a { color: #4a5568; } }
 .login-page {
   background: linear-gradient(135deg, #07070f 0%, #0d0d1a 50%, #0a1628 100%);
 }
+.login-page .login-container .login-form footer { color: #9aa8bb; }
+.login-page .login-container .login-form footer a { color: #9aa8bb; }
+.login-page .login-container .login-form footer a:hover { color: #e2e8f0; }
+.login-page .login-container .brand,
+.login-page .login-container .input-group::before,
+.login-page .login-container .input-group input { color: #e2e8f0; }
+.login-page .login-container .input-group input { border-bottom-color: rgba(226,232,240,.35); }
+.login-page .login-container .cbi-button-apply { color: #fff; }
+.login-page .login-container .login-form {
+  background-color: rgba(var(--login-panel-rgb, 30,30,46), var(--blur-opacity, .88));
+}
+.login-page .login-container .login-form .brand,
+.login-page .login-container .login-form .brand .brand-text,
+.login-page .login-container .login-form .form-login .input-group input { color: #e2e8f0; }
+.login-page .login-container .login-form .form-login .input-group input {
+  background-color: rgba(15,15,26,.55);
+  border-color: rgba(226,232,240,.3);
+}
+.login-page .login-container .login-form .form-login .input-group input::placeholder,
+.login-page .login-container .login-form .form-login .input-group::before { color: #aab7c8; }
+.login-page .login-container .login-form footer .luci-link { color: #9aa8bb; }
 
 .container {
   .alert, .alert-message { background-color: #1a1a2e; color: #c8d3e0; }

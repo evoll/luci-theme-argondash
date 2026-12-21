@@ -1,0 +1,115 @@
+#!/usr/bin/env python3
+"""Capture light/dark ArgonDash previews using the real checked-in CSS."""
+
+import argparse
+import os
+import socket
+import subprocess
+import sys
+import threading
+from pathlib import Path
+
+from playwright.sync_api import sync_playwright
+
+
+ROOT = Path(__file__).resolve().parents[2]
+FIXTURE = "/tests/visual/index.html"
+
+
+def free_port():
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        return sock.getsockname()[1]
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--out", type=Path, default=Path("/tmp/argondash-visual"),
+                        help="directory for PNG screenshots (default: /tmp/argondash-visual)")
+    args = parser.parse_args()
+    args.out.mkdir(parents=True, exist_ok=True)
+
+    port = free_port()
+    server = subprocess.Popen(
+        [sys.executable, "-m", "http.server", str(port), "--bind", "127.0.0.1",
+         "--directory", str(ROOT)],
+        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+    )
+    errors = []
+    visual_failures = []
+    try:
+        # Wait until the local static server accepts connections.
+        for _ in range(50):
+            try:
+                with socket.create_connection(("127.0.0.1", port), timeout=.2):
+                    break
+            except OSError:
+                threading.Event().wait(.1)
+        else:
+            raise RuntimeError("local preview server did not start")
+
+        with sync_playwright() as playwright:
+            try:
+                browser = playwright.chromium.launch(
+                    args=["--no-sandbox"],
+                    **({"executable_path": os.environ["CHROMIUM"]} if os.environ.get("CHROMIUM") else {}),
+                )
+            except Exception as error:
+                raise RuntimeError(
+                    "Chromium could not start. Install it with `python3 -m playwright install chromium` "
+                    "or set CHROMIUM to a working browser binary."
+                ) from error
+            try:
+                for view in ("config", "login"):
+                    for mode in ("light", "dark"):
+                        for label, width, height in (("desktop", 1440, 1000), ("mobile", 390, 844)):
+                            page = browser.new_page(viewport={"width": width, "height": height},
+                                                    device_scale_factor=1)
+                            page.on("pageerror", lambda error: errors.append(str(error)))
+                            page.goto(f"http://127.0.0.1:{port}{FIXTURE}?view={view}&mode={mode}",
+                                      wait_until="networkidle")
+                            if mode == "dark":
+                                page.locator("#argondash-dark-css").wait_for(state="attached")
+                            selector = ".login-form" if view == "login" else ".visual-config"
+                            page.locator(selector).wait_for(state="visible")
+                            dimensions = page.evaluate("""() => ({
+                                viewport: document.documentElement.clientWidth,
+                                content: document.documentElement.scrollWidth,
+                                panel: getComputedStyle(document.querySelector('.login-form')).backgroundColor,
+                                footer: getComputedStyle(document.querySelector('.login-form footer a')).color,
+                                mode: document.body.dataset.mode
+                            })""")
+                            if dimensions["content"] > dimensions["viewport"]:
+                                visual_failures.append(
+                                    f"horizontal overflow on {view}/{mode}/{label}: {dimensions}"
+                                )
+                            if dimensions["panel"] in ("transparent", "rgba(0, 0, 0, 0)"):
+                                visual_failures.append(
+                                    f"login panel has no visible background on {mode}: {dimensions}"
+                                )
+                            expected_footer = "rgb(154, 168, 187)" if mode == "dark" else "rgb(52, 64, 84)"
+                            if dimensions["footer"] != expected_footer:
+                                visual_failures.append(
+                                    f"unexpected {mode} login footer color on {label}: {dimensions}"
+                                )
+                            filename = f"{view}-{mode}-{label}.png"
+                            page.screenshot(path=str(args.out / filename), full_page=True)
+                            print(f"checked {view}/{mode}/{label}; saved {args.out / filename}")
+                            page.close()
+            finally:
+                browser.close()
+        if errors:
+            visual_failures.append("browser page errors: " + "; ".join(errors))
+        if visual_failures:
+            raise RuntimeError("; ".join(visual_failures))
+    finally:
+        server.terminate()
+        server.wait(timeout=5)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except RuntimeError as error:
+        print(f"visual check failed: {error}", file=sys.stderr)
+        raise SystemExit(1)

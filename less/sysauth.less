@@ -84,6 +84,7 @@
         background-color: var(--white);
         backdrop-filter: blur(var(--blur-radius));
         background-color: rgba(244, 245, 247, var(--blur-opacity));
+        background-color: rgba(var(--login-panel-rgb, 244, 245, 247), var(--blur-opacity));
         box-shadow: rgba(0, 0, 0, 0.75) 0 0 35px -5px;
 
         // Login form
@@ -254,4 +255,37 @@
             }
         }
     }
+}
+
+/* Readable defaults for the current card-based login layout in cascade.css. */
+.login-page .login-container .login-form {
+    background-color: rgba(var(--login-panel-rgb, 244, 245, 247), var(--blur-opacity, .96));
+}
+.login-page .login-container .login-form .brand,
+.login-page .login-container .login-form .brand .brand-text,
+.login-page .login-container .login-form .form-login .input-group input {
+    color: #344054;
+}
+.login-page .login-container .login-form .form-login .input-group input {
+    background-color: rgba(255,255,255,.72);
+    border-color: rgba(52,64,84,.28);
+}
+.login-page .login-container .login-form .form-login .input-group input::placeholder {
+    color: #667085;
+}
+.login-page .login-container .login-form .form-login .input-group::before {
+    color: #667085;
+}
+.login-page .login-container .login-form .cbi-button-apply {
+    color: #fff !important;
+}
+.login-page .login-container .login-form footer {
+    color: #344054;
+}
+.login-page .login-container .login-form footer .luci-link,
+.login-page .login-container .login-form footer a {
+    color: #344054;
+}
+.login-page .login-container .login-form footer a:hover {
+    color: #172b4d;
 }

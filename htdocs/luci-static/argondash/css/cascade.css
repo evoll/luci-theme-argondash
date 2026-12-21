@@ -73,6 +73,7 @@
 
   /* Blur / login */
   --login-form-bg-color: rgba(255,255,255,0.12);
+  --login-panel-rgb: 244,245,247;
   --blur-radius: 10px;
   --blur-opacity: 0.5;
   --blur-radius-dark: 10px;
@@ -680,7 +681,7 @@ input,
   line-height: 1.5rem;
   height: 2.5rem;
   padding: 0.5rem 0.75rem;
-  color: #8898aa;
+  color: #5c6e84;
   border: 1px solid #dee2e6;
   border-radius: 0.25rem;
   outline: 0;
@@ -4787,3 +4788,34 @@ h2 {
    ============================================================ */
 
 /* ── Hidden on desktop ───────────────────────────────────── */
+
+/* Login controls use the configurator transparency in both color schemes. */
+.login-page .login-container .login-form {
+  background-color: rgba(var(--login-panel-rgb, 244,245,247), var(--blur-opacity, .96));
+}
+.login-page .login-container .login-form .brand,
+.login-page .login-container .login-form .brand .brand-text,
+.login-page .login-container .login-form .form-login .input-group input {
+  color: #344054;
+}
+.login-page .login-container .login-form .form-login .input-group input {
+  background-color: rgba(255,255,255,.72);
+  border-color: rgba(52,64,84,.28);
+}
+.login-page .login-container .login-form .form-login .input-group input::placeholder,
+.login-page .login-container .login-form .form-login .input-group::before {
+  color: #667085;
+}
+.login-page .login-container .login-form .cbi-button-apply {
+  color: #fff !important;
+}
+.login-page .login-container .login-form footer {
+  color: #344054;
+}
+.login-page .login-container .login-form footer .luci-link,
+.login-page .login-container .login-form footer a {
+  color: #344054;
+}
+.login-page .login-container .login-form footer a:hover {
+  color: #172b4d;
+}

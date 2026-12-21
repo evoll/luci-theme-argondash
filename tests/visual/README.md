@@ -1,0 +1,19 @@
+# ArgonDash visual checks
+
+This browser fixture loads the checked-in `cascade.css` and `dark.css` files and captures the login screen and configuration page in light/dark mode at desktop/mobile sizes. It is a fast regression check for CSS changes; it does not emulate rpcd, UCI, ucode templates, or the full LuCI application.
+
+## Run
+
+Requirements: Python 3, Playwright for Python, and Chromium. Install Playwright with `python3 -m pip install playwright` when it is not already available. Install a browser with `python3 -m playwright install chromium`, or set `CHROMIUM=/path/to/chromium`.
+
+From the theme repository:
+
+```sh
+python3 tests/visual/capture.py
+```
+
+The runner writes eight PNGs to `/tmp/argondash-visual` by default. Choose another destination with `--out`. It also fails on JavaScript page errors, missing preview elements, and horizontal overflow. Review the screenshots after changing CSS.
+
+## OpenWrt runtime check
+
+Before a release, repeat the same pages on an OpenWrt device with the built theme and configurator packages installed. Check the actual light/dark mode, login page, configuration form, upload list, and a narrow viewport. The fixture cannot catch missing runtime modules, LuCI template compilation errors, RPC failures, or device-specific CSS from installed plugins.

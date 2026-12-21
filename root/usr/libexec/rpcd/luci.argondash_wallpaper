@@ -69,8 +69,14 @@ fetch_pic_url() {
 		fi
 		;;
 	wallhaven)
+		local use_reso="atleast"
+		case "$EXACT_RESO" in
+		1) use_reso="resolutions" ;;
+		esac
+		local api_prefix=""
+		[ -z "$API_KEY" ] || api_prefix="apikey=$API_KEY&"
 		wget -T3 -qO- \
-			"https://wallhaven.cc/api/v1/search?resolutions=1920x1080&sorting=random" |
+			"https://wallhaven.cc/api/v1/search?${api_prefix}${use_reso}=1920x1080&sorting=random" |
 			jsonfilter -qe "@.data[0].path"
 		;;
 	wallhaven_*)

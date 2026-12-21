@@ -6,7 +6,7 @@
 {%
 	import { readfile, access } from 'fs';
 	import * as fs from 'fs';
-	import { rand } from 'math';
+	import { rand, isnan } from 'math';
 
 	const boardinfo = ubus.call('system', 'board');
 	const hostname  = striptags(boardinfo?.hostname ?? '?');
@@ -15,15 +15,27 @@
 
 	/* Sanitization helpers — prevent CSS injection via UCI values */
 	function san_color(v, fallback) {
-		return (v && match(v, /^#[0-9a-fA-F]{3,8}$/)) ? v : fallback;
+		return (v && match(v, /^(#[0-9a-fA-F]{3}|#[0-9a-fA-F]{6})$/)) ? v : fallback;
 	}
 	function san_mode(v) {
 		return (v === 'dark' || v === 'light') ? v : 'normal';
+	}
+	function san_num(v, fallback) {
+		const n = +v;
+		return (!isnan(n) && n >= 0 && n <= 100) ? sprintf('%.2f', n) : fallback;
+	}
+	function san_opacity(v, fallback) {
+		const n = +v;
+		return (!isnan(n) && n >= 0 && n <= 1) ? sprintf('%.2f', n) : fallback;
 	}
 
 	let mode         = 'normal';
 	let primary      = '#5e72e4';
 	let dark_primary = '#344675';
+	let blur_r       = '10';
+	let blur_r_dark  = '10';
+	let blur_op      = '0.5';
+	let blur_op_dark = '0.5';
 	let sb_from      = '#42424a';
 	let sb_to        = '#191919';
 	const dark_css   = readfile('/www/luci-static/argondash/css/dark.css') ?? '';
@@ -31,6 +43,10 @@
 	if (access('/etc/config/argondash')) {
 		primary      = san_color(uci.get('argondash', '@global[0]', 'primary'),      primary);
 		dark_primary = san_color(uci.get('argondash', '@global[0]', 'dark_primary'), dark_primary);
+		blur_r       = san_num(uci.get('argondash', '@global[0]', 'blur'), blur_r);
+		blur_r_dark  = san_num(uci.get('argondash', '@global[0]', 'blur_dark'), blur_r_dark);
+		blur_op      = san_opacity(uci.get('argondash', '@global[0]', 'transparency'), blur_op);
+		blur_op_dark = san_opacity(uci.get('argondash', '@global[0]', 'transparency_dark'), blur_op_dark);
 		mode         = san_mode( uci.get('argondash', '@global[0]', 'mode'));
 		sb_from      = san_color(uci.get('argondash', '@global[0]', 'sidebar_from'), sb_from);
 		sb_to        = san_color(uci.get('argondash', '@global[0]', 'sidebar_to'),   sb_to);
@@ -99,17 +115,34 @@
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 	<title>{{ striptags(hostname) }} - LuCI</title>
+	{% if (mode == 'normal'): %}
+	<meta name="theme-color" content="{{ primary }}" media="(prefers-color-scheme: light)">
+	<meta name="theme-color" content="{{ dark_primary }}" media="(prefers-color-scheme: dark)">
+	{% else: %}
 	<meta name="theme-color" content="{{ bar_color }}">
+	{% endif %}
 	<link rel="icon" type="image/x-icon" href="{{ media }}/favicon.ico">
 	<link rel="stylesheet" href="{{ media }}/css/cascade.css">
 	<style>
+		:root {
+			--blur-radius: {{ blur_r }}px;
+			--blur-opacity: {{ blur_op }};
+		}
 		{% if (mode == 'normal'): %}
 		@media (prefers-color-scheme: dark) {
 		{{ dark_css }}
+			:root {
+				--blur-radius: {{ blur_r_dark }}px;
+				--blur-opacity: {{ blur_op_dark }};
+			}
 		}
 		{% endif %}
 		{% if (mode == 'dark'): %}
 		{{ dark_css }}
+		:root {
+			--blur-radius: {{ blur_r_dark }}px;
+			--blur-opacity: {{ blur_op_dark }};
+		}
 		{% endif %}
 		:root {
 			--primary: {{ primary }};
