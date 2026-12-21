@@ -253,14 +253,14 @@ jobs:
             echo "CONFIG_ALL_KMODS=n"
             echo "CONFIG_ALL=n"
             echo "CONFIG_AUTOREMOVE=n"
-            echo "CONFIG_PACKAGE_luci-base=m"
+            echo "CONFIG_PACKAGE_luci-base=y"
             echo "CONFIG_PACKAGE_luci-theme-argondash=m"
           } > .config
           for po_dir in package/luci-theme-argondash/po/*; do
             [ -d "$po_dir" ] || continue
             locale=${po_dir##*/}
             [ "$locale" = "templates" ] && continue
-            echo "CONFIG_LUCI_LANG_${locale}=m" >> .config
+            echo "CONFIG_LUCI_LANG_${locale}=y" >> .config
             echo "CONFIG_PACKAGE_luci-i18n-argondash-${locale}=m" >> .config
           done
           make defconfig
