@@ -236,10 +236,12 @@ jobs:
       - name: Install package
         run: |
           cd sdk
-          rm -rf package/luci-theme-argondash
-          cp -r "$GITHUB_WORKSPACE" package/luci-theme-argondash
-          rm -rf package/luci-theme-argondash/.git \
-                 package/luci-theme-argondash/.github
+          mkdir -p package/luci-theme-argondash
+          rsync -a --delete \
+            --exclude='.git' \
+            --exclude='.github' \
+            --exclude='sdk' \
+            "$GITHUB_WORKSPACE/" package/luci-theme-argondash/
           test -f package/luci-theme-argondash/Makefile
 
       - name: Configure build
