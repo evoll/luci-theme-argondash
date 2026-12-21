@@ -1,0 +1,51 @@
+# ArgonDash theme Russian translation
+# Copyright (C) 2026 Evoll
+# Licensed under the Apache License 2.0
+msgid ""
+msgstr ""
+"Project-Id-Version: luci-theme-argondash 1.0.4\\n"
+"Language: ru\\n"
+"Language-Team: Russian\\n"
+"MIME-Version: 1.0\\n"
+"Content-Type: text/plain; charset=UTF-8\\n"
+"Content-Transfer-Encoding: 8bit\\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<12 || n%100>14) ? 1 : 2);\\n"
+
+msgid "No password set!"
+msgstr "Пароль не задан!"
+
+msgid "There is no password set on this router. Please configure a root password to protect the web interface."
+msgstr "На этом маршрутизаторе не задан пароль. Установите пароль root для защиты веб-интерфейса."
+
+msgid "Go to password configuration..."
+msgstr "Перейти к настройке пароля..."
+
+msgid "System running in recovery (initramfs) mode."
+msgstr "Система работает в режиме восстановления (initramfs)."
+
+msgid "No changes to settings will be stored and are lost after rebooting. This mode should only be used to install a firmware upgrade"
+msgstr "Изменения настроек не сохраняются и будут потеряны после перезагрузки. Этот режим следует использовать только для установки обновления прошивки."
+
+msgid "Go to firmware upgrade..."
+msgstr "Перейти к обновлению прошивки..."
+
+msgid "JavaScript required!"
+msgstr "Требуется JavaScript!"
+
+msgid "You must enable JavaScript in your browser or LuCI will not work properly."
+msgstr "Включите JavaScript в браузере, иначе LuCI не будет работать правильно."
+
+msgid "Lua compatibility mode active"
+msgstr "Активен режим совместимости с Lua"
+
+msgid "Log in"
+msgstr "Войти"
+
+msgid "Invalid username and/or password! Please try again."
+msgstr "Неверное имя пользователя или пароль. Попробуйте ещё раз."
+
+msgid "Authorization Required"
+msgstr "Требуется авторизация"
+
+msgid "Logging in…"
+msgstr "Вход…"
