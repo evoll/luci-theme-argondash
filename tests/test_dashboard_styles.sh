@@ -54,14 +54,14 @@ for path in \
 done
 
 for path in \
-	"$less_dir/layout.less" \
+	"$less_dir/cascade.less" \
 	"$css_dir/cascade.css"; do
-	grep -Fq 'white-space: nowrap' "$path" || {
-		echo "sidebar submenu labels can wrap in $path" >&2
+	grep -Fq 'white-space: normal !important' "$path" || {
+		echo "sidebar submenu labels do not wrap in $path" >&2
 		exit 1
 	}
-	grep -Fq 'word-break: normal' "$path" || {
-		echo "sidebar submenu labels can break inside words in $path" >&2
+	grep -Fq -- '-webkit-line-clamp: 2' "$path" || {
+		echo "sidebar submenu labels are not limited to two lines in $path" >&2
 		exit 1
 	}
 done
