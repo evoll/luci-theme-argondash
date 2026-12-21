@@ -253,7 +253,7 @@ jobs:
             echo "CONFIG_ALL_KMODS=n"
             echo "CONFIG_ALL=n"
             echo "CONFIG_AUTOREMOVE=n"
-            echo "CONFIG_LUCI_LANG_ru=m"
+            echo "CONFIG_LUCI_LANG_ru=y"
             echo "CONFIG_PACKAGE_luci-i18n-argondash-ru=m"
             echo "CONFIG_PACKAGE_luci-theme-argondash=m"
           } > .config
@@ -266,7 +266,6 @@ jobs:
           # Разделяем clean и compile — brace expansion надёжнее как две цели
           make package/luci-theme-argondash/clean   -j$(nproc) V=s
           make package/luci-theme-argondash/compile -j$(nproc) V=s BUILD_LOG=1
-          make package/luci-i18n-argondash-ru/compile -j$(nproc) V=s BUILD_LOG=1
 
           mkdir -p ../output
           # Читаем ревизию из исходного Makefile текущего коммита.
