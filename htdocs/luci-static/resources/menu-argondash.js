@@ -220,7 +220,8 @@ return baseclass.extend({
 				if (!asset || icon.dataset.argondashIcon === asset) return;
 				icon.dataset.argondashIcon = asset;
 				icon.classList.add('dashboard-icon-themed');
-				icon.style.setProperty('--dashboard-themed-icon', 'url("/luci-static/argondash/img/dashboard/' + asset + '")');
+				icon.style.setProperty('--dashboard-themed-icon-light', 'url("/luci-static/argondash/img/dashboard/' + asset + '")');
+				icon.style.setProperty('--dashboard-themed-icon-dark', 'url("/luci-static/argondash/img/dashboard/' + asset.replace(/\.svg$/, '-dark.svg') + '")');
 			});
 		}
 
