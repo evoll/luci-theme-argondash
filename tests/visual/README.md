@@ -1,6 +1,6 @@
 # ArgonDash visual checks
 
-This browser fixture loads the checked-in `cascade.css` and `dark.css` files and captures the login screen and configuration page in light/dark mode at desktop/mobile sizes. It is a fast regression check for CSS changes; it does not emulate rpcd, UCI, ucode templates, or the full LuCI application.
+This browser fixture loads the checked-in `cascade.css` and `dark.css` files and captures the login screen, configuration page, and a Dashboard/Wi-Fi chart fixture in light/dark mode at desktop/mobile sizes. It checks dashboard icon masks and dividers, and verifies that the two wireless SVG graph frames stay aligned and do not overlap. It does not emulate rpcd, UCI, ucode templates, or the full LuCI application.
 
 ## Run
 
@@ -12,7 +12,7 @@ From the theme repository:
 python3 tests/visual/capture.py
 ```
 
-The runner writes eight PNGs to `/tmp/argondash-visual` by default. Choose another destination with `--out`. It also fails on JavaScript page errors, missing preview elements, and horizontal overflow. Review the screenshots after changing CSS.
+The runner writes twelve PNGs to `/tmp/argondash-visual` by default. Choose another destination with `--out`. It also fails on JavaScript page errors, missing preview elements, and horizontal overflow. Review the screenshots after changing CSS.
 
 ## OpenWrt runtime check
 
