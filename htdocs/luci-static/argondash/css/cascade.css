@@ -4864,15 +4864,3 @@ h2 {
   text-shadow: 0 1px 2px #000, 0 0 3px #000;
 }
 
-/* Network diagnostics uses white inline panels in the stock LuCI view. */
-[data-page="admin-network-diagnostics"] .cbi-section,
-[data-page="admin-network-diagnostics"] .tr > .td {
-  color: #c8d3e0 !important;
-  background-color: #1a1a2e !important;
-  border-color: #2a2a3e !important;
-}
-[data-page="admin-network-diagnostics"] textarea {
-  color: #d3dbea !important;
-  background-color: #151525 !important;
-  border-color: #3a3a50 !important;
-}
