@@ -297,6 +297,31 @@ jobs:
 
           echo "status=success" >> $GITHUB_OUTPUT
 
+      - name: Remove previous packages for this OpenWrt target
+        if: steps.compile.outputs.status == 'success'
+        uses: actions/github-script@v7
+        env:
+          VERSION_LABEL: ${{ matrix.version_label }}
+        with:
+          script: |
+            const release = await github.rest.repos.getReleaseByTag({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              tag: '${{ needs.job_check.outputs.argon_version }}'
+            });
+            const prefixes = ['luci-theme-argondash', 'luci-i18n-argondash-'];
+            for (const asset of release.data.assets) {
+              if (asset.name.includes(process.env.VERSION_LABEL) &&
+                  prefixes.some(prefix => asset.name.startsWith(prefix))) {
+                await github.rest.repos.deleteReleaseAsset({
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  asset_id: asset.id
+                });
+                core.info(`Removed stale asset ${asset.name}`);
+              }
+            }
+
       - name: Upload packages to release
         if: steps.compile.outputs.status == 'success'
         uses: softprops/action-gh-release@v2
