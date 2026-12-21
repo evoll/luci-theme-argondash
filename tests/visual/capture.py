@@ -173,6 +173,7 @@ def main():
                                         scrollWidth: link.scrollWidth,
                                         whiteSpace: linkStyle.whiteSpace,
                                         wordBreak: linkStyle.wordBreak,
+                                        lineClamp: linkStyle.webkitLineClamp,
                                     },
                                 };
                             }""")
@@ -181,9 +182,9 @@ def main():
                                     visual_failures.append(
                                         f"channel graph collapsed on {first}/{mode}/{stage}: {result}"
                                     )
-                            if result["nav"]["whiteSpace"] != "nowrap" or result["nav"]["scrollWidth"] > result["nav"]["width"]:
+                            if result["nav"]["whiteSpace"] != "normal" or result["nav"]["lineClamp"] != "2" or result["nav"]["scrollWidth"] > result["nav"]["width"]:
                                 visual_failures.append(
-                                    f"sidebar administration label wraps or clips on {mode}: {result['nav']}"
+                                    f"sidebar administration label does not wrap to two lines on {mode}: {result['nav']}"
                                 )
 
                         check_channel_layout("initial")
