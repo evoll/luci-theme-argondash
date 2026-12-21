@@ -268,9 +268,15 @@ jobs:
           make package/luci-theme-argondash/compile -j$(nproc) V=s BUILD_LOG=1
 
           mkdir -p ../output
-          # Читаем PKG_RELEASE из Makefile пакета
-          PKG_REL=$(grep -oP 'PKG_RELEASE:=\K.*' \
-            package/luci-theme-argondash/Makefile 2>/dev/null || echo "1")
+          # Читаем PKG_RELEASE из исходного клона. В SDK 23.05 пакетный
+          # Makefile может быть представлен через feeds/downloads, поэтому
+          # путь package/luci-theme-argondash/Makefile не всегда существует.
+          PKG_REL=$(sed -n 's/^PKG_RELEASE:=[[:space:]]*//p' \
+            /tmp/argondash-theme-source/Makefile | head -n 1 | tr -d '[:space:]')
+          if [ -z "${PKG_REL}" ]; then
+            echo "ERROR: PKG_RELEASE is missing from theme Makefile"
+            exit 1
+          fi
           # Переименовываем: вставляем метку версии OpenWrt в имя файла
           # С ревизией:    _1.0.1-r20260314_all.ipk → _1.0.1-24.10.x_r20260314.ipk
           # Без ревизии:   _1.0.1_all.ipk           → _1.0.1-23.05.x_r1.ipk
