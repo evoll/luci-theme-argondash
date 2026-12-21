@@ -107,7 +107,9 @@ def main():
                                     const firstStyle = getComputedStyle(first);
                                     const secondStyle = getComputedStyle(second);
                                     return {
-                                        mask: iconStyle.maskImage || iconStyle.webkitMaskImage,
+                                        maskImage: iconStyle.maskImage,
+                                        webkitMaskImage: iconStyle.webkitMaskImage,
+                                        iconSource: iconStyle.getPropertyValue('--dashboard-icon'),
                                         iconWidth: icon.getBoundingClientRect().width,
                                         dividerColor: dividerStyle.borderTopColor,
                                         dividerWidth: divider.getBoundingClientRect().width,
@@ -120,7 +122,8 @@ def main():
                                         firstBorderBottom: firstStyle.borderBottomWidth
                                     };
                                 }""")
-                                if dashboard["mask"] == "none" or dashboard["iconWidth"] <= 0:
+                                masks = (dashboard["maskImage"], dashboard["webkitMaskImage"])
+                                if all(not value or value == "none" for value in masks) or dashboard["iconWidth"] <= 0:
                                     visual_failures.append(f"Dashboard icon is not painted on {mode}/{label}: {dashboard}")
                                 if dashboard["dividerWidth"] <= 0 or dashboard["dividerColor"] == "rgb(0, 0, 0)":
                                     visual_failures.append(f"Dashboard divider is not visible on {mode}/{label}: {dashboard}")
