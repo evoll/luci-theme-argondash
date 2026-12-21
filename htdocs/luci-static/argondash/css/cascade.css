@@ -1129,7 +1129,7 @@ select[multiple="multiple"] {
   background: none;
 }
 .main-left .nav li.slide .slide-menu {
-  margin: 0.1rem 0.5rem 0.1rem 3.2rem;
+  margin: 0.1rem 0.5rem 0.1rem 2.5rem;
   padding: 0 0.25rem;
 }
 .main-left .nav li.slide .slide-menu.active {
@@ -1143,12 +1143,13 @@ select[multiple="multiple"] {
   list-style: none;
 }
 .main-left .nav li.slide .slide-menu li a {
-  padding: 0.45rem 0.5rem;
+  padding: 0.45rem 0.25rem;
   font-size: 0.8rem;
   text-decoration: none;
-  white-space: normal;
-  overflow: visible;
-  word-break: break-word;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  word-break: normal;
   color: rgba(255,255,255,.5);
   border-radius: 6px;
   transition: all 0.15s;
@@ -4837,4 +4838,16 @@ h2 {
 }
 .login-page .login-container .login-form footer a:hover {
   color: #172b4d;
+}
+
+
+/* Keep inactive channel-analysis panes measurable when LuCI builds SVG grid coordinates. */
+[data-page="admin-status-channel_analysis"] [data-tab-title]:not([data-tab-active="true"]) {
+  display: block !important;
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  visibility: hidden;
+  pointer-events: none;
 }
