@@ -261,6 +261,7 @@ jobs:
             locale=${po_dir##*/}
             [ "$locale" = "templates" ] && continue
             echo "CONFIG_LUCI_LANG_${locale}=m" >> .config
+            echo "CONFIG_PACKAGE_luci-i18n-argondash-${locale}=m" >> .config
           done
           make defconfig
 
@@ -283,8 +284,9 @@ jobs:
           # Переименовываем: вставляем метку версии OpenWrt в имя файла
           # С ревизией:    _1.0.3-r20261221_all.ipk → _1.0.3-24.10.x_r20261221.ipk
           # Без ревизии в имени SDK: _1.0.3_all.ipk → _1.0.3-23.05.x_r20261221.ipk
-          for pkg in bin/packages/x86_64/base/luci-theme-argondash*.${{ matrix.pkg_ext }} \
-                      bin/packages/x86_64/base/luci-i18n-argondash-*.${{ matrix.pkg_ext }}; do
+          for pkg in $(find bin/packages/ -type f \\
+            \\( -name 'luci-theme-argondash*.${{ matrix.pkg_ext }}' \\
+               -o -name 'luci-i18n-argondash-*.${{ matrix.pkg_ext }}' \\)); do
             [ -f "${pkg}" ] || continue
             base=$(basename "${pkg}")
             if echo "$base" | grep -q '\-r[0-9]'; then
