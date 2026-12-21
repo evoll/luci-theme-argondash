@@ -426,3 +426,13 @@ button.cbi-button:disabled,
 [data-page="admin-system-startup"] .cbi-section-table-row button.cbi-button-action:nth-of-type(5) {
   color: #fff !important; background-color: #c94f31 !important; border-color: #c94f31 !important;
 }
+
+
+/* Dashboard and package progress labels use a muted dark chip in dark mode. */
+body .main-right > #maincontent .Dashboard .cbi-progressbar::after,
+body [data-page="admin-system-packages"] .cbi-progressbar::after {
+  color: #d3dbea !important;
+  background: rgba(32, 32, 52, 0.96) !important;
+  box-shadow: 0 0 0 1px rgba(200, 211, 224, 0.18);
+  text-shadow: none !important;
+}
