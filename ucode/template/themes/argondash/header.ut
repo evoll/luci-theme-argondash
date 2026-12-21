@@ -70,7 +70,7 @@
 		{% if (mode == 'normal'): %}
 		<meta name="theme-color" content="{{ primary }}" media="(prefers-color-scheme: light)">
 		<meta name="theme-color" content="{{ dark_primary }}" media="(prefers-color-scheme: dark)">
-		{% else: %}
+		{% else %}
 		<meta name="theme-color" content="{{ bar_color }}">
 		{% endif %}
 	<link rel="icon" type="image/x-icon" href="{{ media }}/favicon.ico">
