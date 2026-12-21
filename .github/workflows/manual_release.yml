@@ -231,22 +231,24 @@ jobs:
           printf 'src-git packages ${{ matrix.feeds_packages }}\n' >> feeds.conf
           printf 'src-git luci     ${{ matrix.feeds_luci }}\n'     >> feeds.conf
 
-          git clone -b main \
-            https://github.com/${{ github.repository }}.git \
-            package/downloads/luci-theme-argondash
-
           ./scripts/feeds update -a
-          echo "CONFIG_PACKAGE_luci-theme-argondash=m" > .config
-          ./scripts/feeds install -d n luci-theme-argondash
-          # Snapshot SDKs may not ship a generated package index. Create it
-          # before make download invokes prepare-tmpinfo.
-          make defconfig
-          make download -j8
+
+      - name: Install package
+        if: env.CACHE_KEY == '' || steps.cache-sdk.outputs.cache-hit != 'true'
+        run: |
+          cd sdk
+          git clone -b main \
+            https://github.com/${{ github.repository }}.git /tmp/argondash-theme-source
+          rm -rf package/luci-theme-argondash
+          cp -r /tmp/argondash-theme-source package/luci-theme-argondash
+          rm -rf package/luci-theme-argondash/.git \
+                 package/luci-theme-argondash/.github
+          test -f package/luci-theme-argondash/Makefile
 
       - name: Configure build
         run: |
           cd sdk
-          ./scripts/feeds install luci-theme-argondash
+          ./scripts/feeds install luci-base
           {
             echo "CONFIG_ALL_NONSHARED=n"
             echo "CONFIG_ALL_KMODS=n"
@@ -268,7 +270,7 @@ jobs:
           mkdir -p ../output
           # Читаем PKG_RELEASE из Makefile пакета
           PKG_REL=$(grep -oP 'PKG_RELEASE:=\K.*' \
-            package/downloads/luci-theme-argondash/Makefile 2>/dev/null || echo "1")
+            package/luci-theme-argondash/Makefile 2>/dev/null || echo "1")
           # Переименовываем: вставляем метку версии OpenWrt в имя файла
           # С ревизией:    _1.0.1-r20260314_all.ipk → _1.0.1-24.10.x_r20260314.ipk
           # Без ревизии:   _1.0.1_all.ipk           → _1.0.1-23.05.x_r1.ipk
