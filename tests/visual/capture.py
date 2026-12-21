@@ -60,7 +60,7 @@ def main():
                     "or set CHROMIUM to a working browser binary."
                 ) from error
             try:
-                for view in ("config", "login"):
+                for view in ("config", "login", "dashboard"):
                     for mode in ("light", "dark"):
                         for label, width, height in (("desktop", 1440, 1000), ("mobile", 390, 844)):
                             page = browser.new_page(viewport={"width": width, "height": height},
@@ -70,7 +70,11 @@ def main():
                                       wait_until="networkidle")
                             if mode == "dark":
                                 page.locator("#argondash-dark-css").wait_for(state="attached")
-                            selector = ".login-form" if view == "login" else ".visual-config"
+                            selector = {
+                                "login": ".login-form",
+                                "dashboard": ".visual-dashboard",
+                                "config": ".visual-config",
+                            }[view]
                             page.locator(selector).wait_for(state="visible")
                             dimensions = page.evaluate("""() => ({
                                 viewport: document.documentElement.clientWidth,
@@ -83,7 +87,7 @@ def main():
                                 visual_failures.append(
                                     f"horizontal overflow on {view}/{mode}/{label}: {dimensions}"
                                 )
-                            if dimensions["panel"] in ("transparent", "rgba(0, 0, 0, 0)"):
+                            if view == "login" and dimensions["panel"] in ("transparent", "rgba(0, 0, 0, 0)"):
                                 visual_failures.append(
                                     f"login panel has no visible background on {mode}: {dimensions}"
                                 )
@@ -92,6 +96,40 @@ def main():
                                 visual_failures.append(
                                     f"unexpected {mode} login footer color on {label}: {dimensions}"
                                 )
+                            if view == "dashboard":
+                                dashboard = page.evaluate("""() => {
+                                    const icon = document.querySelector('#dashboard-icon');
+                                    const divider = document.querySelector('#dashboard-divider');
+                                    const first = document.querySelector('#iwsvg');
+                                    const second = document.querySelector('#iwsvg2');
+                                    const iconStyle = getComputedStyle(icon);
+                                    const dividerStyle = getComputedStyle(divider);
+                                    const firstStyle = getComputedStyle(first);
+                                    const secondStyle = getComputedStyle(second);
+                                    return {
+                                        mask: iconStyle.maskImage || iconStyle.webkitMaskImage,
+                                        iconWidth: icon.getBoundingClientRect().width,
+                                        dividerColor: dividerStyle.borderTopColor,
+                                        dividerWidth: divider.getBoundingClientRect().width,
+                                        firstBox: firstStyle.boxSizing,
+                                        secondBox: secondStyle.boxSizing,
+                                        firstTop: first.getBoundingClientRect().top,
+                                        firstBottom: first.getBoundingClientRect().bottom,
+                                        secondTop: second.getBoundingClientRect().top,
+                                        firstBorderTop: firstStyle.borderTopWidth,
+                                        firstBorderBottom: firstStyle.borderBottomWidth
+                                    };
+                                }""")
+                                if dashboard["mask"] == "none" or dashboard["iconWidth"] <= 0:
+                                    visual_failures.append(f"Dashboard icon is not painted on {mode}/{label}: {dashboard}")
+                                if dashboard["dividerWidth"] <= 0 or dashboard["dividerColor"] == "rgb(0, 0, 0)":
+                                    visual_failures.append(f"Dashboard divider is not visible on {mode}/{label}: {dashboard}")
+                                if dashboard["firstBox"] != "border-box" or dashboard["secondBox"] != "border-box":
+                                    visual_failures.append(f"wireless SVG charts do not use aligned border boxes on {mode}/{label}: {dashboard}")
+                                if dashboard["firstBorderTop"] != dashboard["firstBorderBottom"]:
+                                    visual_failures.append(f"wireless SVG chart borders are asymmetric on {mode}/{label}: {dashboard}")
+                                if dashboard["secondTop"] < dashboard["firstBottom"]:
+                                    visual_failures.append(f"wireless SVG chart panels overlap on {mode}/{label}: {dashboard}")
                             filename = f"{view}-{mode}-{label}.png"
                             page.screenshot(path=str(args.out / filename), full_page=True)
                             print(f"checked {view}/{mode}/{label}; saved {args.out / filename}")
