@@ -197,7 +197,7 @@ def main():
                     const get = (selector, property) => getComputedStyle(document.querySelector(selector)).getPropertyValue(property).trim();
                     return {
                         chart: get("#channel_graph", "background-color"),
-                        monitor: get(".monitor-graph", "background-color"),
+                        monitor: get("svg#loadavg", "background-color"),
                         iface: get(".ifacebox", "background-color"),
                         textarea: get("textarea", "background-color"),
                         textareaText: get("textarea", "color"),
