@@ -6,6 +6,7 @@ on:
     paths:
       - "htdocs/luci-static/argondash/css/**"
       - "less/**"
+      - "root/usr/libexec/rpcd/luci.argondash_wallpaper"
       - "ucode/template/themes/argondash/**"
       - "tests/visual/**"
       - ".github/workflows/visual-check.yml"
@@ -13,6 +14,7 @@ on:
     paths:
       - "htdocs/luci-static/argondash/css/**"
       - "less/**"
+      - "root/usr/libexec/rpcd/luci.argondash_wallpaper"
       - "ucode/template/themes/argondash/**"
       - "tests/visual/**"
       - ".github/workflows/visual-check.yml"
@@ -36,6 +38,8 @@ jobs:
         run: python -m playwright install --with-deps chromium
       - name: Capture light and dark screenshots
         run: python tests/visual/capture.py --out visual-artifacts
+      - name: Test Wallhaven URL parameters
+        run: sh tests/test_wallpaper_query.sh
       - name: Upload screenshots
         if: always()
         uses: actions/upload-artifact@v4
