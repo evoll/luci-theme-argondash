@@ -24,7 +24,4 @@ if [ $changed = 1 ]; then
 	uci commit luci
 fi
 
-# Write theme version file so footer.ut and sysauth.ut can display it
-echo -n "1.0.1" > /www/luci-static/argondash/version
-
 exit 0

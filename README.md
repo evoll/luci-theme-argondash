@@ -102,7 +102,7 @@ make -j$(nproc) package/luci-theme-argondash/compile V=s
 
 ```bash
 wget -O /tmp/luci-theme-argondash.ipk \
-  https://github.com/evoll/luci-theme-argondash/releases/latest/download/luci-theme-argondash_1.0.1-23.05.x_r20260428_all.ipk
+  https://github.com/evoll/luci-theme-argondash/releases/latest/download/luci-theme-argondash_1.0.3-23.05.x_r20261221.ipk
 opkg install /tmp/luci-theme-argondash.ipk
 ```
 
@@ -110,7 +110,7 @@ opkg install /tmp/luci-theme-argondash.ipk
 
 ```bash
 wget -O /tmp/luci-theme-argondash.apk \
-  https://github.com/evoll/luci-theme-argondash/releases/latest/download/luci-theme-argondash_1.0.1-25.12.x_r20260428_all.apk
+  https://github.com/evoll/luci-theme-argondash/releases/latest/download/luci-theme-argondash-1.0.3-25.12.x_r20261221.apk
 apk add --allow-untrusted /tmp/luci-theme-argondash.apk
 ```
 

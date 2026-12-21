@@ -11,6 +11,8 @@ on:
       - "tests/visual/**"
       - "tests/test_ucode_template_directives.sh"
       - "tests/test_wallpaper_query.sh"
+      - "tests/test_package_version.sh"
+      - "tests/test_rpcd_scripts.sh"
       - ".github/workflows/visual-check.yml"
   pull_request:
     paths:
@@ -21,6 +23,8 @@ on:
       - "tests/visual/**"
       - "tests/test_ucode_template_directives.sh"
       - "tests/test_wallpaper_query.sh"
+      - "tests/test_package_version.sh"
+      - "tests/test_rpcd_scripts.sh"
       - ".github/workflows/visual-check.yml"
   workflow_dispatch:
 
@@ -46,6 +50,10 @@ jobs:
         run: sh tests/test_wallpaper_query.sh
       - name: Validate ucode template directives
         run: sh tests/test_ucode_template_directives.sh
+      - name: Validate packaged theme version
+        run: sh tests/test_package_version.sh
+      - name: Validate rpcd script permissions
+        run: sh tests/test_rpcd_scripts.sh
       - name: Upload screenshots
         if: always()
         uses: actions/upload-artifact@v4

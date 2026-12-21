@@ -278,8 +278,8 @@ jobs:
             exit 1
           fi
           # Переименовываем: вставляем метку версии OpenWrt в имя файла
-          # С ревизией:    _1.0.1-r20260314_all.ipk → _1.0.1-24.10.x_r20260314.ipk
-          # Без ревизии в имени SDK: _1.0.2_all.ipk → _1.0.2-23.05.x_r20261221.ipk
+          # С ревизией:    _1.0.3-r20261221_all.ipk → _1.0.3-24.10.x_r20261221.ipk
+          # Без ревизии в имени SDK: _1.0.3_all.ipk → _1.0.3-23.05.x_r20261221.ipk
           for pkg in bin/packages/x86_64/base/luci-theme*.${{ matrix.pkg_ext }}; do
             [ -f "${pkg}" ] || continue
             base=$(basename "${pkg}")

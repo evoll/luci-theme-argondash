@@ -1,5 +1,18 @@
 # Changelog — luci-theme-argondash
 
+## v1.0.3 [ 2026.12.21 ]
+
+- Install the rpcd wallpaper service as an executable so rpcd can register `luci.argondash_wallpaper`.
+- Ship the theme version as a package asset and keep it synchronized with `PKG_VERSION`, including package upgrades.
+- Correct Ucode template `else` syntax and make OpenWrt 23.05 release asset naming use the source `PKG_RELEASE` value.
+- Add runtime-oriented shell checks for rpcd script permissions and package version synchronization.
+
+## v1.0.2 [ 2026.12.21 ]
+
+- Add the `ucode-mod-math` dependency required by the login template.
+- Add Playwright checks for login and configuration layouts in light/dark mode at desktop/mobile sizes.
+- Validate wallpaper query construction and avoid creating malformed Wallhaven requests.
+
 ## v1.0.1 [ 2026.04.27 ]
 
 Fork of [luci-theme-argon](https://github.com/jerrykuku/luci-theme-argon) by jerrykuku.

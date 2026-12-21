@@ -23,7 +23,7 @@
 	const fp_dist_ver  = version.distversion ?? '';
 	const fp_dist_rev  = version.distrevision ?? '';
 	const fp_dist_url  = version.disturl     ?? 'https://openwrt.org';
-	const fp_theme_ver = trim(readfile('/www/luci-static/argondash/version') ?? '1.0.1');
+	const fp_theme_ver = trim(readfile('/www/luci-static/argondash/version') ?? 'unknown');
 %}
 			</div>
 		</div>

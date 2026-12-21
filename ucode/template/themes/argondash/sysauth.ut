@@ -68,7 +68,7 @@
 	const dist_name   = version.distname    ?? 'OpenWrt';
 	const dist_ver    = version.distversion ?? '';
 	const dist_url    = version.disturl     ?? 'https://openwrt.org';
-	const theme_ver   = trim(readfile('/www/luci-static/argondash/version') ?? '1.0.1');
+	const theme_ver   = trim(readfile('/www/luci-static/argondash/version') ?? 'unknown');
 
 	/* Background selection */
 	const imageTypes = ' jpg jpeg png gif webp ';
