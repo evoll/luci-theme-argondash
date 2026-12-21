@@ -337,3 +337,69 @@ footer a:hover {
 [data-page="admin-network-firewall-rules"] .cbi-dropdown .zonebadge[style*="--zone-color-rgb:238, 238, 238;"] strong + span {
   color: #c8d3e0 !important;
 }
+
+/* Dark-mode surfaces and semantic controls */
+.ifacebox,
+.ifacebox-body,
+.ifacebadge,
+.network-status,
+.network-card,
+.cbi-tooltip-container .cbi-tooltip {
+  background-color: #202034 !important;
+  color: #c8d3e0 !important;
+}
+textarea,
+.cbi-input-textarea,
+.CodeMirror,
+.cm-editor,
+[data-page="admin-system-startup"] textarea,
+[data-page="admin-system-crontab"] textarea,
+[data-page="admin-network-diagnostics"] textarea {
+  color: #d3dbea !important;
+  background-color: #151525 !important;
+  border-color: #3a3a50 !important;
+}
+textarea::placeholder,
+input::placeholder { color: #8997aa; opacity: 1; }
+#channel_graph,
+#channel_graph > svg,
+#loadavg,
+#traffic,
+#connections,
+#bandwidth,
+.cbi-graph,
+.cbi-graph > svg,
+svg#loadavg,
+svg#traffic,
+svg#connections,
+svg#bandwidth,
+svg[id$="svg"] { background-color: #151525 !important; }
+#channel_graph svg text,
+.cbi-graph svg text,
+svg#loadavg text,
+svg#traffic text,
+svg#connections text,
+svg#bandwidth text,
+svg[id$="svg"] text { fill: #c8d3e0 !important; }
+#channel_graph svg .axis path,
+#channel_graph svg .axis line,
+.cbi-graph svg .axis path,
+.cbi-graph svg .axis line { stroke: #596276 !important; }
+button.cbi-button-apply,
+button.cbi-button-action,
+.cbi-button.cbi-button-apply,
+.cbi-button.cbi-button-action { color: #fff !important; background-color: #5e72e4 !important; border-color: #5e72e4 !important; }
+button.cbi-button-positive,
+.cbi-button.cbi-button-positive,
+button.cbi-button-add,
+.cbi-button.cbi-button-add { color: #fff !important; background-color: #16875a !important; border-color: #16875a !important; }
+button.cbi-button-negative,
+.cbi-button.cbi-button-negative,
+button.cbi-button-remove,
+.cbi-button.cbi-button-remove { color: #fff !important; background-color: #d93655 !important; border-color: #d93655 !important; }
+button.cbi-button-warning,
+.cbi-button.cbi-button-warning { color: #fff !important; background-color: #c94f31 !important; border-color: #c94f31 !important; }
+button.cbi-button-neutral,
+.cbi-button.cbi-button-neutral { color: #d3dbea !important; background-color: #343449 !important; border-color: #55566b !important; }
+button.cbi-button:disabled,
+.cbi-button:disabled { opacity: .58; }
