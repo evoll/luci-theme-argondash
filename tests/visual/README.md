@@ -1,6 +1,6 @@
 # ArgonDash visual checks
 
-This browser fixture loads the checked-in `cascade.css` and `dark.css` files and captures the login screen, configuration page, and a Dashboard/Wi-Fi chart fixture in light/dark mode at desktop/mobile sizes. It checks dashboard icon masks and dividers, and verifies that the two wireless SVG graph frames stay aligned and do not overlap. It does not emulate rpcd, UCI, ucode templates, or the full LuCI application.
+This browser fixture loads the checked-in `cascade.css` and `dark.css` files and captures the login screen, configuration page, and a Dashboard/Wi-Fi chart fixture in light/dark mode at desktop/mobile sizes. It checks dashboard icon masks and dividers, keeps the two wireless SVG graph frames aligned, and exercises the Channel Analysis tabs in both initial radio orders. The channel fixture verifies that hidden-tab SVG labels retain their horizontal spread after either radio tab is activated, and that the Russian “Администрирование” sidebar entry stays on one line. It does not emulate rpcd, UCI, ucode templates, or the full LuCI application.
 
 ## Run
 
