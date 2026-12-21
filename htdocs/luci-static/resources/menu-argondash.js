@@ -203,7 +203,7 @@ return baseclass.extend({
 				}
 			}
 			if (!label) label = (icon.parentElement && icon.parentElement.textContent) || '';
-			label = label.toLowerCase().replace(/\\s+/g, ' ');
+			label = label.toLowerCase().replace(/\s+/g, ' ');
 
 			if (/wifi|wi-fi|wireless|беспровод/.test(label)) return 'wireless.svg';
 			if (/dhcp|device|client|устройств|клиент/.test(label)) return 'devices.svg';
