@@ -209,6 +209,11 @@ def main():
                         restart: get(".cbi-button-action", "background-color"),
                         enable: get(".cbi-button-positive", "background-color"),
                         stop: get(".cbi-button-warning", "background-color"),
+                        packagePlaceholder: get("#package-filter", "color"),
+                        startupStart: get('[data-page="admin-system-startup"] button:nth-of-type(2)', "background-color"),
+                        startupRestart: get('[data-page="admin-system-startup"] button:nth-of-type(3)', "background-color"),
+                        startupReload: get('[data-page="admin-system-startup"] button:nth-of-type(4)', "background-color"),
+                        startupStop: get('[data-page="admin-system-startup"] button:nth-of-type(5)', "background-color"),
                         graphText: get("#channel_graph svg text", "fill")
                     };
                 }""")
@@ -222,6 +227,11 @@ def main():
                     "restart": "rgb(94, 114, 228)",
                     "enable": "rgb(22, 135, 90)",
                     "stop": "rgb(201, 79, 49)",
+                    "startupStart": "rgb(22, 135, 90)",
+                    "startupRestart": "rgb(94, 114, 228)",
+                    "startupReload": "rgb(94, 114, 228)",
+                    "startupStop": "rgb(201, 79, 49)",
+                    "packagePlaceholder": "rgb(168, 178, 196)",
                     "graphText": "rgb(200, 211, 224)",
                 }
                 for name, expected in expected_dark.items():
