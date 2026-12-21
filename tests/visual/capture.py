@@ -119,7 +119,9 @@ def main():
                                         firstBottom: first.getBoundingClientRect().bottom,
                                         secondTop: second.getBoundingClientRect().top,
                                         firstBorderTop: firstStyle.borderTopWidth,
-                                        firstBorderBottom: firstStyle.borderBottomWidth
+                                        firstBorderBottom: firstStyle.borderBottomWidth,
+                                        signalColor: getComputedStyle(document.querySelector("#signal-label")).color,
+                                        signalShadow: getComputedStyle(document.querySelector("#signal-label")).textShadow
                                     };
                                 }""")
                                 masks = (dashboard["maskImage"], dashboard["webkitMaskImage"])
@@ -131,7 +133,9 @@ def main():
                                     visual_failures.append(f"wireless SVG charts do not use aligned border boxes on {mode}/{label}: {dashboard}")
                                 if dashboard["firstBorderTop"] != dashboard["firstBorderBottom"]:
                                     visual_failures.append(f"wireless SVG chart borders are asymmetric on {mode}/{label}: {dashboard}")
-                                if dashboard["secondTop"] < dashboard["firstBottom"]:
+
+                                if dashboard["signalColor"] != "rgb(255, 255, 255)" or dashboard["signalShadow"] == "none":
+                                    visual_failures.append(f"Dashboard signal labels lack contrast on {mode}/{label}: {dashboard}")                                if dashboard["secondTop"] < dashboard["firstBottom"]:
                                     visual_failures.append(f"wireless SVG chart panels overlap on {mode}/{label}: {dashboard}")
                             filename = f"{view}-{mode}-{label}.png"
                             page.screenshot(path=str(args.out / filename), full_page=True)
