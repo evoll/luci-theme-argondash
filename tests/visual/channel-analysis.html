@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ArgonDash channel analysis regression</title>
+  <link rel="stylesheet" href="../../htdocs/luci-static/argondash/css/cascade.css">
+  <style>
+    html, body { height: 100%; margin: 0; }
+    body { overflow: hidden; }
+    .main { height: 100vh; }
+    .main-right { flex: 1; min-width: 0; overflow: auto; }
+    #maincontent { padding: 1.5rem; }
+    .channel-tabs { position: relative; width: 100%; min-height: 360px; }
+    .channel-tab-panel { width: 100%; }
+    .channel-graph { width: 100%; height: 320px; border: 1px solid #000; background: #fff; }
+    .channel-graph svg { display: block; width: 100%; height: 100%; }
+    .channel-graph text { fill: #222; font: 14px sans-serif; }
+    .channel-tab-buttons { display: flex; gap: .75rem; margin-bottom: 1rem; }
+    .channel-tab-buttons button { padding: .65rem 1rem; border: 0; border-radius: .4rem; }
+  </style>
+</head>
+<body data-page="admin-status-channel_analysis" data-mode="light">
+  <div class="main">
+    <aside class="main-left">
+      <div class="sidenav-header"><div class="brand">EvoHome</div></div>
+      <ul class="nav">
+        <li class="slide">
+          <a class="menu active">Система</a>
+          <ul class="slide-menu active">
+            <li><a id="administration">Администрирование</a></li>
+            <li><a>Пакеты</a></li>
+          </ul>
+        </li>
+      </ul>
+    </aside>
+    <main class="main-right">
+      <div id="maincontent">
+        <h1>Анализ каналов</h1>
+        <div class="channel-tab-buttons">
+          <button id="select-2g" type="button">radio0 (2.4GHz)</button>
+          <button id="select-5g" type="button">radio1 (5GHz)</button>
+        </div>
+        <div id="view">
+          <div class="channel-tabs">
+            <section class="channel-tab-panel" data-tab-title="radio0" id="panel-2g">
+              <div id="graph-2g" class="channel-graph"><svg aria-label="2.4 GHz channels"></svg></div>
+            </section>
+            <section class="channel-tab-panel" data-tab-title="radio1" id="panel-5g">
+              <div id="graph-5g" class="channel-graph"><svg aria-label="5 GHz channels"></svg></div>
+            </section>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+  <script>
+    const params = new URLSearchParams(location.search);
+    const mode = params.get('mode') === 'dark' ? 'dark' : 'light';
+    const first = params.get('first') === '5g' ? '5g' : '2g';
+    document.body.dataset.mode = mode;
+    function setActive(key) {
+      for (const [id, pane] of [['2g', document.querySelector('#panel-2g')], ['5g', document.querySelector('#panel-5g')]]) {
+        if (id === key) pane.dataset.tabActive = 'true';
+        else delete pane.dataset.tabActive;
+      }
+    }
+    function draw(key, channels) {
+      const graph = document.querySelector('#graph-' + key);
+      const svg = graph.querySelector('svg');
+      const width = graph.offsetWidth;
+      svg.setAttribute('viewBox', '0 0 ' + Math.max(width, 1) + ' 320');
+      for (let i = 0; i < channels.length; i++) {
+        const label = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        label.setAttribute('x', 8 + (width - 16) * i / (channels.length - 1));
+        label.setAttribute('y', 22);
+        label.textContent = channels[i];
+        svg.appendChild(label);
+      }
+      graph.dataset.layoutWidth = width;
+    }
+    setActive(first);
+    requestAnimationFrame(() => {
+      draw('2g', [1, 3, 5, 7, 9, 11]);
+      draw('5g', [36, 40, 44, 48, 149, 153, 157, 161]);
+    });
+    document.querySelector('#select-2g').addEventListener('click', () => setActive('2g'));
+    document.querySelector('#select-5g').addEventListener('click', () => setActive('5g'));
+    if (mode === 'dark') {
+      fetch('../../htdocs/luci-static/argondash/css/dark.css')
+        .then(response => response.text())
+        .then(css => { const style = document.createElement('style'); style.id = 'dark-theme'; style.textContent = css; document.head.append(style); });
+    }
+  </script>
+</body>
+</html>
