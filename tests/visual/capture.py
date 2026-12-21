@@ -139,6 +139,57 @@ def main():
                             page.close()
             finally:
                 browser.close()
+                for first in ("2g", "5g"):
+                    for mode in ("light", "dark"):
+                        page = browser.new_page(viewport={"width": 1440, "height": 900}, device_scale_factor=1)
+                        page.on("pageerror", lambda error: errors.append(str(error)))
+                        page.goto(
+                            f"http://127.0.0.1:{port}/tests/visual/channel-analysis.html?first={first}&mode={mode}",
+                            wait_until="networkidle",
+                        )
+                        if mode == "dark":
+                            page.locator("#dark-theme").wait_for(state="attached")
+
+                        def check_channel_layout(stage):
+                            result = page.evaluate("""() => {
+                                const graphs = [...document.querySelectorAll('.channel-graph')].map(graph => {
+                                    const labels = [...graph.querySelectorAll('svg text')].map(node => Number(node.getAttribute('x')));
+                                    return {
+                                        id: graph.id,
+                                        width: graph.offsetWidth,
+                                        labels: labels,
+                                        spread: labels.length ? Math.max(...labels) - Math.min(...labels) : 0,
+                                    };
+                                });
+                                const link = document.querySelector('#administration');
+                                const linkStyle = getComputedStyle(link);
+                                return {
+                                    graphs,
+                                    nav: {
+                                        width: link.clientWidth,
+                                        scrollWidth: link.scrollWidth,
+                                        whiteSpace: linkStyle.whiteSpace,
+                                        wordBreak: linkStyle.wordBreak,
+                                    },
+                                };
+                            }""")
+                            for graph in result["graphs"]:
+                                if graph["width"] < 500 or graph["spread"] < graph["width"] * .5:
+                                    visual_failures.append(
+                                        f"channel graph collapsed on {first}/{mode}/{stage}: {result}"
+                                    )
+                            if result["nav"]["whiteSpace"] != "nowrap" or result["nav"]["scrollWidth"] > result["nav"]["width"]:
+                                visual_failures.append(
+                                    f"sidebar administration label wraps or clips on {mode}: {result['nav']}"
+                                )
+
+                        check_channel_layout("initial")
+                        page.screenshot(path=str(args.out / f"channel-analysis-{first}-{mode}-initial.png"), full_page=True)
+                        page.locator("#select-" + ("5g" if first == "2g" else "2g")).click()
+                        check_channel_layout("after-tab-switch")
+                        page.screenshot(path=str(args.out / f"channel-analysis-{first}-{mode}-switched.png"), full_page=True)
+                        print(f"checked channel-analysis/{first}/{mode}; verified both radio tabs")
+                        page.close()
         if errors:
             visual_failures.append("browser page errors: " + "; ".join(errors))
         if visual_failures:
