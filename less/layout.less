@@ -429,7 +429,15 @@
 
         // Dashboard Specific Styles
         .Dashboard {
-            color: var(--gray-dark) !important;
+            --dashboard-surface-alt: var(--lighter, #f2f4f7);
+            --dashboard-text: var(--gray-dark, #344767);
+            --dashboard-text-muted: var(--gray, #8898aa);
+            --dashboard-border: rgba(52, 71, 103, 0.18);
+            --dashboard-primary: var(--primary, #5e72e4);
+            --dashboard-success: var(--success, #2dce89);
+            --dashboard-warn: var(--warning, #fb6340);
+
+            color: var(--gray-dark);
 
             h3 {
                 color: var(--gray-dark);
@@ -441,11 +449,23 @@
             }
 
             hr {
-                border-top: 1px solid rgba(0, 0, 0, 1);
+                display: block;
+                height: 0;
+                border: 0;
+                border-top: 1px solid var(--dashboard-border);
+                opacity: 1;
             }
 
             .dashboard-bg {
-                background-color: #fff;
+                background-color: var(--white, #fff);
+            }
+
+            .dashboard-icon:not(.dashboard-kpi-icon) {
+                display: inline-block;
+                flex: 0 0 auto;
+                background-color: currentColor;
+                -webkit-mask: var(--dashboard-icon) center / contain no-repeat;
+                mask: var(--dashboard-icon) center / contain no-repeat;
             }
 
             .settings-info {
@@ -464,6 +484,7 @@
                 }
             }
         }
+
     }
 }
 
