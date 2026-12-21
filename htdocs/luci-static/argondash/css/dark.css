@@ -32,8 +32,19 @@
   --login-panel-rgb: 30, 30, 46;
   --gray-dark: #c8d3e0;
   --lighter: #2a2a3e;
+  --chart-frame-color: #3a3a50;
+  --chart-background: #1a1a2e;
   --light: #3a3a50;
   --dropdown-arrow-icon: url("data:image/svg+xml;charset=utf-8;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMiIgaGVpZ2h0PSIzMiIgdmlld0JveD0iMCAwIDI0IDI0Ij48cGF0aCBmaWxsPSIjYThiMmM0IiBkPSJNNS4yOTMgOS4yOTNhMSAxIDAgMCAxIDEuNDE0IDBMMTIgMTQuNTg2bDUuMjkzLTUuMjkzYTEgMSAwIDEgMSAxLjQxNCAxLjQxNGwtNiA2YTEgMSAwIDAgMS0xLjQxNCAwbC02LTZhMSAxIDAgMCAxIDAtMS40MTQiLz48L3N2Zz4=");
+}
+body .main-right > #maincontent .Dashboard {
+  --dashboard-surface-alt: var(--lighter, #2a2a3e);
+  --dashboard-text: var(--gray-dark, #c8d3e0);
+  --dashboard-text-muted: #9aa8bb;
+  --dashboard-border: rgba(200, 211, 224, 0.18);
+  --dashboard-primary: var(--primary, #5e72e4);
+  --dashboard-success: var(--success, #2dce89);
+  --dashboard-warn: var(--warning, #fb6340);
 }
 body {
   background-color: #0f0f1a;
