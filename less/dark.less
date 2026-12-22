@@ -544,7 +544,7 @@ body [data-page="admin-system-packages"] .cbi-progressbar::after {
 [data-page*="podkop"] #maincontent .cbi-map,
 [data-page*="podkop"] #maincontent .Dashboard {
   width: 100%;
-  max-width: 1400px;
+  max-width: 1120px;
   margin-left: auto;
   margin-right: auto;
 }
@@ -554,8 +554,98 @@ body [data-page="admin-system-packages"] .cbi-progressbar::after {
 .login-page .login-container .login-form footer a,
 .login-page .login-container .login-form footer .luci-link {
   color: #9aa8bb !important;
-  font-size: .875rem;
-  font-weight: 600;
+  font-size: .75rem;
+  font-weight: 400;
   line-height: 1.65;
   text-shadow: 0 1px 2px rgba(0,0,0,.75);
 }
+
+
+/* Stronger outlines distinguish inactive and disabled controls from dark surfaces. */
+body input:not([type="checkbox"]):not([type="radio"]),
+body select,
+body textarea,
+body .cbi-dropdown,
+body .cbi-input-text,
+body .cbi-input-select,
+body button:disabled,
+body input:disabled,
+body select:disabled,
+body textarea:disabled,
+body [aria-disabled="true"] {
+  border-color: #68738d !important;
+}
+body input:disabled,
+body select:disabled,
+body textarea:disabled,
+body [aria-disabled="true"] {
+  color: #b7c1d2 !important;
+  background-color: #202137 !important;
+  opacity: 1 !important;
+}
+
+/* Podkop's latency control and other service actions need a visible outline on dark cards. */
+[data-page*="podkop"] #maincontent button,
+[data-page*="podkop"] #maincontent .btn,
+[data-page*="podkop"] #maincontent input[type="button"] {
+  border: 1px solid #68738d !important;
+}
+[data-page*="podkop"] #maincontent button:not(:disabled):hover,
+[data-page*="podkop"] #maincontent .btn:not(:disabled):hover,
+[data-page*="podkop"] #maincontent input[type="button"]:not(:disabled):hover {
+  color: #fff !important;
+  background-color: #3d4c82 !important;
+  border-color: #8294ce !important;
+}
+
+/* Package operation dialogs use a distinct dark surface and high-contrast console text. */
+body .modal,
+body .cbi-modal {
+  color: #e2e8f0 !important;
+  background-color: #23243b !important;
+  border: 1px solid #66718a !important;
+  box-shadow: 0 18px 48px rgba(0,0,0,.62) !important;
+  opacity: 1 !important;
+}
+body .modal h1, body .modal h2, body .modal h3, body .modal h4,
+body .modal p, body .modal li, body .modal label,
+body .modal code, body .modal pre, body .modal .alert-message,
+body .cbi-modal h1, body .cbi-modal h2, body .cbi-modal h3,
+body .cbi-modal h4, body .cbi-modal p, body .cbi-modal li,
+body .cbi-modal label, body .cbi-modal code, body .cbi-modal pre {
+  color: #e2e8f0 !important;
+}
+body .modal pre, body .modal code, body .modal .code,
+body .cbi-modal pre, body .cbi-modal code {
+  background-color: #17182b !important;
+  border-color: #4a536b !important;
+}
+
+/* LuCI apply feedback uses dark text on its bright cyan notification background. */
+body #xhr_poll_status,
+body #xhr_poll_status *,
+body .alert-message.info,
+body .alert-message.notice {
+  color: #073b4c !important;
+  text-shadow: none !important;
+}
+
+/* Active tab hover remains blue on dark surfaces. */
+body .tabs > li.active:hover,
+body .cbi-tabmenu > li.cbi-tab:hover,
+body [role="tab"][aria-selected="true"]:hover {
+  color: #fff !important;
+  background: #4c60cf !important;
+  border-color: #4c60cf !important;
+}
+body .tabs > li.active:hover > a,
+body .cbi-tabmenu > li.cbi-tab:hover > a,
+body [role="tab"][aria-selected="true"]:hover > a { color:#fff!important; }
+
+/* Keep positive and destructive action colors consistent throughout the theme. */
+.cbi-button-positive,
+button.cbi-button-positive,
+input.cbi-button-positive { color:#fff!important; background:#16875a!important; border-color:#16875a!important; }
+.cbi-button-negative,
+button.cbi-button-negative,
+input.cbi-button-negative { color:#fff!important; background:#c94f31!important; border-color:#c94f31!important; }
