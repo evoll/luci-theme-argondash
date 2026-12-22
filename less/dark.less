@@ -808,3 +808,19 @@ body :is([data-page*="package"], [data-page*="status"]) .cbi-progressbar::after 
   text-shadow: 0 0 1px #5e72e4 !important;
   pointer-events: none;
 }
+
+/* Dashboard signal text: white with a blue outline matching the filled bar. */
+body .main-right > #maincontent .Dashboard .signalbar,
+body .main-right > #maincontent .Dashboard .signalbar::before,
+body .main-right > #maincontent .Dashboard .signalbar::after,
+body .main-right > #maincontent .Dashboard .signalbar *,
+body .main-right > #maincontent .Dashboard .signal-bar,
+body .main-right > #maincontent .Dashboard .signal-bar::before,
+body .main-right > #maincontent .Dashboard .signal-bar::after,
+body .main-right > #maincontent .Dashboard .signal-bar * {
+  color: #fff !important;
+  -webkit-text-fill-color: #fff !important;
+  -webkit-text-stroke: 1.25px #8294e8 !important;
+  paint-order: stroke fill;
+  text-shadow: 0 0 1px #8294e8 !important;
+}
