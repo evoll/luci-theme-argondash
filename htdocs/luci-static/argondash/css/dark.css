@@ -978,3 +978,50 @@ body .main .spinning {
   -webkit-text-fill-color: #344767 !important;
   text-shadow: none !important;
 }
+
+
+/* Keep the system clock actions inside their input width, with a clear gap. */
+body[data-page^="admin-system"] #maincontent #localtime + br {
+  display: none !important;
+}
+body[data-page^="admin-system"] #maincontent #localtime + br + .control-group {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: .4rem !important;
+  width: 18rem !important;
+  max-width: 100% !important;
+  margin: .5rem 0 0 !important;
+  padding: 0 !important;
+  box-sizing: border-box !important;
+}
+body[data-page^="admin-system"] #maincontent #localtime + br + .control-group > .cbi-button {
+  flex: 0 1 auto !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  margin: 0 !important;
+  padding-left: .5rem !important;
+  padding-right: .5rem !important;
+  box-sizing: border-box !important;
+  white-space: normal !important;
+}
+/* Give LuCI tooltips a visible edge in both themes. */
+body[data-page="admin-status-overview"] #maincontent .cbi-tooltip {
+  border: 1px solid #c5ceda !important;
+  border-radius: .35rem !important;
+  box-shadow: 0 8px 22px rgba(37, 52, 75, .24) !important;
+}
+
+
+/* Keep port status tooltips distinct from the dark port heading and retain zone swatches. */
+body[data-page="admin-status-overview"] #maincontent .ifacebox-head.cbi-tooltip-container > .cbi-tooltip {
+  color: #e2e8f0 !important;
+  -webkit-text-fill-color: #e2e8f0 !important;
+  background-color: #25263b !important;
+  border: 1px solid #67738c !important;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, .48) !important;
+}
+body[data-page="admin-status-overview"] #maincontent .ifacebox-head.cbi-tooltip-container > .cbi-tooltip .zonebadge[style*="--zone-color-rgb"] {
+  background-color: rgb(var(--zone-color-rgb)) !important;
+  border-radius: 2px !important;
+}
