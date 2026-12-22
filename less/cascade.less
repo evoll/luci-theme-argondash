@@ -2794,7 +2794,7 @@ body [data-page="admin-system-packages"] .cbi-progressbar::after {
   color: #fff !important;
   background: transparent !important;
   box-shadow: none !important;
-  mix-blend-mode: difference;
+  mix-blend-mode: normal;
   -webkit-text-stroke: 1px rgba(0,0,0,.68);
   paint-order: stroke fill;
   text-shadow: none !important;
@@ -2804,7 +2804,7 @@ body [data-page="admin-system-packages"] .cbi-progressbar::after {
 [data-page*="podkop"] #maincontent .cbi-map,
 [data-page*="podkop"] #maincontent .Dashboard {
   width: 100%;
-  max-width: 1400px;
+  max-width: 1120px;
   margin-left: auto;
   margin-right: auto;
 }
@@ -2814,12 +2814,63 @@ body [data-page="admin-system-packages"] .cbi-progressbar::after {
 .login-page .login-container .login-form footer a,
 .login-page .login-container .login-form footer .luci-link {
   color: #344054 !important;
-  font-size: .875rem;
-  font-weight: 600;
+  font-size: .75rem;
+  font-weight: 400;
   line-height: 1.65;
-  text-shadow: 0 1px 0 rgba(255,255,255,.65);
+  text-shadow: 0 1px 1px rgba(255,255,255,.82);
 }
 button.cbi-button-action[value="Перезапуск" i],
 input.cbi-button-action[value="Перезапуск" i] {
   color: #fff !important; background: #11a6c4 !important; border-color: #11a6c4 !important;
 }
+
+
+/* Light dashboard status badges keep the same semantic state colors as dark mode. */
+body .main-right > #maincontent .Dashboard .label-success {
+  color: #fff !important;
+  background-color: #16875a !important;
+}
+body .main-right > #maincontent .Dashboard .label-danger {
+  color: #fff !important;
+  background-color: #c94f31 !important;
+}
+
+/* A white label with a dark outline stays readable across the measured bar fill and track. */
+body .main-right > #maincontent .cbi-progressbar::after,
+body [data-page="admin-system-packages"] .cbi-progressbar::after {
+  color: #fff !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  mix-blend-mode: normal !important;
+  -webkit-text-stroke: 1px rgba(10,10,20,.9);
+  paint-order: stroke fill;
+  text-shadow: 0 0 2px rgba(10,10,20,.9) !important;
+}
+
+/* Active tabs retain their primary color on hover; only deepen the blue slightly. */
+body .tabs > li.active:hover,
+body .cbi-tabmenu > li.cbi-tab:hover,
+body [role="tab"][aria-selected="true"]:hover {
+  color: #fff !important;
+  background: #4c60cf !important;
+  border-color: #4c60cf !important;
+}
+body .tabs > li.active:hover > a,
+body .cbi-tabmenu > li.cbi-tab:hover > a,
+body [role="tab"][aria-selected="true"]:hover > a {
+  color: #fff !important;
+}
+
+/* Semantic action colors are shared across pages, including controls without translated values. */
+.cbi-button-positive,
+button.cbi-button-positive,
+input.cbi-button-positive { color:#fff!important; background:#16875a!important; border-color:#16875a!important; }
+.cbi-button-negative,
+button.cbi-button-negative,
+input.cbi-button-negative { color:#fff!important; background:#c94f31!important; border-color:#c94f31!important; }
+.cbi-button-action[value="Enable" i],
+.cbi-button-action[value="Включить" i],
+.cbi-button-action[value="Активировать" i] { color:#fff!important; background:#16875a!important; border-color:#16875a!important; }
+.cbi-button-action[value="Disable" i],
+.cbi-button-action[value="Отключить" i],
+.cbi-button-action[value="Удалить" i] { color:#fff!important; background:#c94f31!important; border-color:#c94f31!important; }
