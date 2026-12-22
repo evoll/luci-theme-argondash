@@ -12,6 +12,7 @@ rm -rf "$work_dir" "$out_dir"
 mkdir -p "$work_dir" "$out_dir/qemu" "$out_dir/openwrt"
 git clone --filter=blob:none https://github.com/ktock/qemu-wasm.git "$qemu_dir"
 git -C "$qemu_dir" checkout --detach "$QEMU_WASM_COMMIT"
+git -C "$qemu_dir" submodule update --init --recursive
 # zlib.net does not reliably serve the archived tarball to CI; use the upstream GitHub release.
 python3 - "$qemu_dir/Dockerfile" <<'PY'
 from pathlib import Path
