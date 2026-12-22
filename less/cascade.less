@@ -3413,3 +3413,48 @@ body[data-page="admin-status-overview"] .ifacebox-head.active {
 }
 body[data-page="admin-status-overview"] .ifacebox-body,
 body[data-page="admin-status-overview"] .ifacebox-body * { color: #26344b !important; }
+
+
+/* Keep destructive dashboard actions red and the system reboot action red in both themes. */
+body #maincontent .Dashboard .btn-danger,
+body #maincontent .Dashboard .btn.danger,
+body #maincontent .Dashboard .cbi-button-negative,
+body #maincontent .Dashboard .cbi-button-remove,
+body #maincontent .Dashboard button.cbi-button-action[value*="Disconnect" i],
+body #maincontent .Dashboard input.cbi-button-action[value*="Disconnect" i],
+body #maincontent .Dashboard button.cbi-button-action[value*="Отключить" i],
+body #maincontent .Dashboard input.cbi-button-action[value*="Отключить" i],
+body #maincontent button.cbi-button-action[value*="Disconnect" i],
+body #maincontent input.cbi-button-action[value*="Disconnect" i],
+body #maincontent button.cbi-button-action[value*="Отключить" i],
+body #maincontent input.cbi-button-action[value*="Отключить" i] {
+  color: #fff !important;
+  -webkit-text-fill-color: #fff !important;
+  background: #c94f31 !important;
+  border-color: #a63d27 !important;
+  box-shadow: 0 2px 7px rgba(166, 61, 39, .24) !important;
+}
+body[data-page="admin-system-reboot"] #maincontent button.cbi-button-action.important,
+body[data-page="admin-system-reboot"] #maincontent button.cbi-button-action[onclick*="reboot"],
+body[data-page="admin-system-reboot"] #maincontent .cbi-page-actions .cbi-button[onclick*="reboot"],
+body[data-page="admin-system-reboot"] #maincontent button.cbi-button[value*="reboot" i],
+body[data-page="admin-system-reboot"] #maincontent button.cbi-button[value*="перезагруз" i] {
+  color: #fff !important;
+  -webkit-text-fill-color: #fff !important;
+  background: #c94f31 !important;
+  border-color: #a63d27 !important;
+  box-shadow: 0 2px 7px rgba(166, 61, 39, .24) !important;
+}
+body[data-page="admin-system-reboot"] #maincontent button.cbi-button-action.important:not(:disabled):hover,
+body[data-page="admin-system-reboot"] #maincontent button.cbi-button-action[onclick*="reboot"]:not(:disabled):hover {
+  background: #ad4029 !important;
+  border-color: #8e3422 !important;
+}
+body[data-page="admin-status-overview"] .ifacebox-head,
+body[data-page="admin-status-overview"] .ifacebox-head *,
+body[data-page="admin-status-overview"] .ifacebox-head.active,
+body[data-page="admin-status-overview"] .ifacebox-head.active * {
+  color: #26344b !important;
+  -webkit-text-fill-color: #26344b !important;
+  text-shadow: none !important;
+}

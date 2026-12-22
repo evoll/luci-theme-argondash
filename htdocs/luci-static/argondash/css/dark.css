@@ -878,3 +878,49 @@ body .main > .loading > span {
   box-shadow: 0 4px 20px rgba(0,0,0,.4) !important;
   text-shadow: none !important;
 }
+
+
+/* Dark status overview: readable upstream/radio headings and distinct zone detail panels. */
+body[data-page="admin-status-overview"] .ifacebox-head,
+body[data-page="admin-status-overview"] .ifacebox-head *,
+body[data-page="admin-status-overview"] .ifacebox-head.active,
+body[data-page="admin-status-overview"] .ifacebox-head.active * {
+  color: #f3f5fa !important;
+  -webkit-text-fill-color: #f3f5fa !important;
+  background-color: #343449 !important;
+  border-color: #596276 !important;
+  text-shadow: none !important;
+}
+body[data-page="admin-status-overview"] .network-status-table .ifacebox-body > div:last-child {
+  box-sizing: border-box;
+  margin-top: .55rem !important;
+  padding: .55rem .7rem !important;
+  background: #292b43 !important;
+  border: 1px solid #4a536b !important;
+  border-left: 4px solid #c94f31 !important;
+  border-radius: 6px !important;
+}
+body[data-page="admin-status-overview"] .Dashboard .ifacebox-body .dashboard-net-fields {
+  box-sizing: border-box;
+  max-width: 100%;
+  margin-top: .5rem !important;
+  padding: .55rem .7rem !important;
+  color: #e2e8f0 !important;
+  background: #292b43 !important;
+  border: 1px solid #4a536b !important;
+  border-left: 4px solid #5e72e4 !important;
+  border-radius: 6px !important;
+}
+body[data-page="admin-status-overview"] .Dashboard .ifacebox-body .dashboard-net-fields * {
+  color: #e2e8f0 !important;
+  -webkit-text-fill-color: #e2e8f0 !important;
+}
+/* Loading keeps its existing white badge; use a deep blue label on that light surface. */
+body .main > .loading > span {
+  color: #344767 !important;
+  -webkit-text-fill-color: #344767 !important;
+  background: #fff !important;
+  border: 1px solid #dfe3eb !important;
+  box-shadow: 0 4px 20px rgba(0,0,0,.4) !important;
+  text-shadow: none !important;
+}
