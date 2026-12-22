@@ -1,0 +1,17 @@
+#!/bin/sh
+
+uci -q set network.lan.device='eth0'
+uci -q set network.lan.proto='static'
+uci -q set network.lan.ipaddr='192.168.1.1'
+uci -q set network.lan.netmask='255.255.255.0'
+uci -q commit network
+
+uci -q set luci.main.mediaurlbase='/luci-static/argondash'
+uci -q set luci.main.lang='auto'
+uci -q commit luci
+
+/etc/init.d/uhttpd enable
+/etc/init.d/uhttpd start
+
+rm -f /etc/uci-defaults/98-argondash-web-demo
+exit 0
