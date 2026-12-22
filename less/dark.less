@@ -1186,3 +1186,9 @@ body[data-page="admin-status-overview"] #maincontent .ifacebox-head.cbi-tooltip-
   background-color: rgb(var(--zone-color-rgb)) !important;
   border-radius: 2px !important;
 }
+
+
+/* Port status zone bars must retain the zone color despite dark header styling. */
+body[data-page="admin-status-overview"] #maincontent .ifacebox-head.cbi-tooltip-container > .zonebadge[style*="--zone-color-rgb"] {
+  background-color: rgb(var(--zone-color-rgb)) !important;
+}
