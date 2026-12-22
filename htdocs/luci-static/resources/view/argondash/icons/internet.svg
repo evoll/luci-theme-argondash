@@ -1,1 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" stroke="#2dce89" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="32" cy="32" r="25"/><path d="M7 32h50M32 7c8 7 12 16 12 25S40 50 32 57C24 50 20 41 20 32S24 14 32 7zM14 18h36M14 46h36"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+  <defs><radialGradient id="globe" cx="16" cy="12" r="34" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#93c5fd"/><stop offset="1" stop-color="#1e40af"/></radialGradient></defs>
+  <circle cx="24" cy="24" r="21" fill="url(#globe)"/>
+  <ellipse cx="16" cy="14" rx="9" ry="5" transform="rotate(-15 16 14)" fill="#fff" fill-opacity=".2"/>
+  <g fill="none" stroke="#fff" stroke-opacity=".72" stroke-width="1.7" stroke-linecap="round">
+    <circle cx="24" cy="24" r="21"/>
+    <path d="M3 24h42M24 3c7 6 11 13 11 21S31 39 24 45C17 39 13 32 13 24S17 9 24 3z"/>
+    <path d="M7 15q17 7 34 0M7 33q17-7 34 0"/>
+  </g>
+  <circle cx="40" cy="39" r="6" fill="#2dce89" stroke="#fff" stroke-width="1.5"/>
+  <path d="m37.5 39 1.7 1.7 3.5-3.7" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
