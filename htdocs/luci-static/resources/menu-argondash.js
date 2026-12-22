@@ -193,35 +193,19 @@ return baseclass.extend({
 
 
 	initDashboardIconTheme: function () {
-		function iconForContext(icon) {
-			var node = icon, label = '';
-			for (var depth = 0; node && depth < 7; depth++, node = node.parentElement) {
-				var heading = node.querySelector('h1, h2, h3, h4, [data-dashboard-title], .dashboard-card-title');
-				if (heading && heading !== icon) {
-					label = heading.textContent || '';
-					break;
-				}
-			}
-			if (!label) label = (icon.parentElement && icon.parentElement.textContent) || '';
-			label = label.toLowerCase().replace(/\s+/g, ' ');
-
-			if (/wifi|wi-fi|wireless|беспровод/.test(label)) return 'wireless.svg';
-			if (/dhcp|device|client|устройств|клиент/.test(label)) return 'devices.svg';
-			if (/router|шлюз|маршрутизатор/.test(label)) return 'router.svg';
-			if (/internet|интернет| wan/.test(label))
-				return /offline|disconnected|нет связи|отключен|не подключ/.test(label) ? 'not-internet.svg' : 'internet.svg';
-			return null;
-		}
-
 		function apply(root) {
 			if (!root) return;
-			root.querySelectorAll('.Dashboard .dashboard-icon:not(.dashboard-kpi-icon)').forEach(function (icon) {
-				var asset = iconForContext(icon);
-				if (!asset || icon.dataset.argondashIcon === asset) return;
-				icon.dataset.argondashIcon = asset;
-				icon.classList.add('dashboard-icon-themed');
-				icon.style.setProperty('--dashboard-themed-icon-light', 'url("/luci-static/argondash/img/dashboard/' + asset + '")');
-				icon.style.setProperty('--dashboard-themed-icon-dark', 'url("/luci-static/argondash/img/dashboard/' + asset.replace(/\.svg$/, '-dark.svg') + '")');
+			root.querySelectorAll('.Dashboard img[src*="/view/dashboard/icons/"]').forEach(function (icon) {
+				var url;
+				try { url = new URL(icon.getAttribute('src'), window.location.href); }
+				catch (e) { return; }
+				var match = url.pathname.match(/\/view\/dashboard\/icons\/(devices|internet|not-internet|router|wireless)\.svg$/);
+				if (!match) return;
+				var themePath = '/luci-static/resources/view/argondash/icons/' + match[1] + '.svg';
+				if (icon.getAttribute('data-argondash-icon') === themePath) return;
+				icon.setAttribute('data-argondash-icon', themePath);
+				icon.setAttribute('src', themePath);
+				icon.classList.add('argondash-dashboard-icon');
 			});
 		}
 
@@ -231,7 +215,6 @@ return baseclass.extend({
 			observer.observe(document.body, { childList: true, subtree: true });
 		}
 	},
-
 	initHeaderAutoHide: function () {
 		var header     = document.querySelector('header');
 		var scrollArea = document.querySelector('.main-right');
