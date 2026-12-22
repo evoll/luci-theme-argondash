@@ -5233,7 +5233,7 @@ body .main-right > #maincontent .cbi-progressbar::after,
 
 /* Final contrast overrides for LuCI's wireless signal bars and progress labels. */
 body .cbi-progressbar::after,body .cbi-progressbar>span,body .signalbar,body .signalbar::after,body .signalbar>span,body .signalbar>div,body .signal-bar,body .signal-bar::after,body .signal-bar>span {
- color:#fff!important;font-weight:700!important;background-color:transparent!important;box-shadow:none!important;mix-blend-mode:normal!important;-webkit-text-stroke:0!important;
+ color:#fff!important;font-weight:700!important;box-shadow:none!important;mix-blend-mode:normal!important;-webkit-text-stroke:0!important;
  text-shadow:-1px -1px 2px #172033,0 -1px 2px #172033,1px -1px 2px #172033,-1px 0 2px #172033,1px 0 2px #172033,-1px 1px 2px #172033,0 1px 2px #172033,1px 1px 2px #172033!important;
 }
 body .signalbar::after,body .signal-bar::after {background:transparent!important;border:0!important;padding:0 .2rem!important;}
@@ -5251,3 +5251,4 @@ body .modal button:disabled,body .modal input:disabled,body .cbi-modal button:di
 
 body[data-page*="package"] #maincontent button.cbi-button-neutral,body[data-page*="package"] #maincontent input.cbi-button-neutral,body[data-page*="package"] #maincontent .btn.cbi-button-neutral{color:#fff!important;background:#5e72e4!important;border-color:#4054b6!important;}
 body[data-page*="package"] #maincontent button.cbi-button-neutral:not(:disabled):hover,body[data-page*="package"] #maincontent input.cbi-button-neutral:not(:disabled):hover,body[data-page*="package"] #maincontent .btn.cbi-button-neutral:not(:disabled):hover{background:#485dcc!important;border-color:#3549a7!important;}
+body .cbi-progressbar::after,body .signalbar::after,body .signalbar>span,body .signal-bar::after,body .signal-bar>span {background:transparent!important;box-shadow:none!important;}
