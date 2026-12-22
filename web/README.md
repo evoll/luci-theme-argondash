@@ -8,6 +8,6 @@ The guest image is only useful as a LuCI demo when the browser can reach the gue
 
 The page has Russian and English controls. The selected language is sent as `Accept-Language` to LuCI, while the guest includes the ArgonDash English strings and the Russian translation packages. The terminal stays available for startup diagnostics.
 
-The browser bridge requires a secure context, SharedArrayBuffer/WebAssembly threads, and enough memory for the guest image. Its end-to-end startup and LuCI routes must be verified from the published Pages origin before replacing the current `demo/` deployment.
+The QEMU-Wasm build uses WebAssembly threads. The service worker adds the cross-origin isolation headers to navigations so the demo can request `SharedArrayBuffer` on static GitHub Pages; terminal dependencies are bundled with the generated emulator assets. The browser bridge requires a secure context and enough memory for the guest image. Its end-to-end startup and LuCI routes must be verified from the published Pages origin before replacing the current `demo/` deployment.
 
 `versions.env` pins the latest OpenWrt point release used for each selector and the QEMU-Wasm source revision. Generated emulator binaries and disk images belong in build output, not in this source directory.

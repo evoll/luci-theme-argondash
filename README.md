@@ -70,7 +70,7 @@ Frosted-glass topbar · dark gradient sidebar · glassmorphism login page · aut
 
 ## Browser demo
 
-The [ArgonDash demo](https://evoll.github.io/luci-theme-argondash/) previews the LuCI theme and configurator in a browser. Choose OpenWrt 23.05, 24.10, or 25.12 and switch between English and Russian. The demo shows assets and release tags from the latest built theme and configurator packages. It is a static UI preview: it does not boot firmware, connect to a router, or apply settings. See [`demo/README.md`](demo/README.md) for implementation details.
+The [ArgonDash demo](https://evoll.github.io/luci-theme-argondash/) is currently a static preview of the LuCI theme and configurator. The real OpenWrt browser emulator is being developed separately in [`web/`](web/README.md); it will replace the preview after the guest boots and LuCI routes are verified on GitHub Pages.
 
 ## Installation
 

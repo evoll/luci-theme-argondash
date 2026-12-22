@@ -78,7 +78,7 @@ function bridgeRequest(message,port){
   };
   poll();
 }
-navigator.serviceWorker.addEventListener('message',event=>{
+if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',event=>{
   if(event.data?.type==='argondash-request'&&event.ports[0])bridgeRequest(event.data,event.ports[0]);
 });
 
@@ -108,8 +108,8 @@ async function startDemo(){
     const kernel=new Uint8Array(await kernelResponse.arrayBuffer());
     if(!kernel.byteLength||!rootfs.byteLength)throw new Error('OpenWrt image is empty');
     byId('guest-title').textContent=`OpenWrt ${series}`;
-    await import('https://unpkg.com/xterm@5.3.0/lib/xterm.js');
-    await import('https://unpkg.com/xterm-pty@0.10.1/index.js');
+    await import(new URL('assets/vendor/xterm/lib/xterm.js',baseUrl));
+    await import(new URL('assets/vendor/xterm-pty/index.js',baseUrl));
     const Terminal=globalThis.Terminal;
     if(!Terminal||typeof globalThis.openpty!=='function')throw new Error('Terminal dependencies did not load');
     terminal=new Terminal({convertEol:true,cursorBlink:true,fontSize:13,theme:{background:'#0b0d13',foreground:'#e7edf9'}});
@@ -125,9 +125,17 @@ async function startDemo(){
         '-virtfs','local,path=/.wasmenv,mount_tag=wasm0,security_model=none,id=wasm0'],
       preRun:[mod=>{mod.FS.mkdir('/pack');mod.FS.mkdir('/.wasmenv');mod.FS.mkdir('/.wasmenv/argondash-bridge');mod.FS.writeFile('/pack/kernel.bin',kernel);mod.FS.writeFile('/pack/rootfs.ext4',rootfs);mod.FS.mkdir('/.wasmenv/argondash-bridge/requests');mod.FS.mkdir('/.wasmenv/argondash-bridge/responses')}]
     };
+    window.Module=Module;
     window.argondashModule=Module;
     const {default:initQemu}=await import(new URL('assets/qemu/qemu.js',baseUrl));
-    initQemu(Module);
+    initQemu(Module).then(()=>{
+      const pty=Module.pty;
+      const oldPoll=Module.TTY?.stream_ops?.poll;
+      if(oldPoll&&pty)Module.TTY.stream_ops.poll=function(stream,timeout){
+        if(!pty.readable)return (pty.writable?4:0);
+        return oldPoll.call(this,stream,timeout);
+      };
+    }).catch(error=>{console.error(error);byId('guest-state').textContent=tr('failed')});
     setTimeout(()=>{
       byId('luci').src=new URL('__luci__/cgi-bin/luci/',baseUrl).href;
       byId('luci').hidden=false;

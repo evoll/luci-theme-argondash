@@ -8,10 +8,28 @@ out_dir="${repo_root}/web/assets"
 qemu_dir="${work_dir}/qemu-wasm"
 builder_name="argondash-qemu-wasm-builder"
 
-rm -rf "$work_dir" "$out_dir"
-mkdir -p "$work_dir" "$out_dir/qemu" "$out_dir/openwrt"
-git clone --filter=blob:none https://github.com/ktock/qemu-wasm.git "$qemu_dir"
-git -C "$qemu_dir" checkout --detach "$QEMU_WASM_COMMIT"
+mkdir -p "$work_dir" "$out_dir"
+rm -rf "$out_dir/openwrt"
+mkdir -p "$out_dir/openwrt"
+qemu_ready=false
+if [[ -f "$out_dir/qemu/.complete" && -s "$out_dir/qemu/qemu.js" && -s "$out_dir/qemu/qemu-system-aarch64.wasm" && \
+      -s "$out_dir/qemu/qemu-system-aarch64.worker.js" && \
+      -s "$out_dir/vendor/xterm/lib/xterm.js" && -s "$out_dir/vendor/xterm/css/xterm.css" && \
+      -s "$out_dir/vendor/xterm-pty/index.js" ]]; then
+  qemu_ready=true
+  echo "Using cached QEMU-Wasm and terminal dependencies"
+fi
+
+if [[ "$qemu_ready" != true ]]; then
+  rm -rf "$out_dir/qemu" "$out_dir/vendor"
+  mkdir -p "$out_dir/qemu" "$out_dir/vendor"
+  if [[ -d "$qemu_dir/.git" ]]; then
+    git -C "$qemu_dir" fetch --filter=blob:none origin
+  else
+    git clone --filter=blob:none https://github.com/ktock/qemu-wasm.git "$qemu_dir"
+  fi
+  git -C "$qemu_dir" checkout --detach --force "$QEMU_WASM_COMMIT"
+  git -C "$qemu_dir" reset --hard "$QEMU_WASM_COMMIT"
 # zlib.net does not reliably serve the archived tarball to CI; use the upstream GitHub release.
 python3 - "$qemu_dir/Dockerfile" <<'PY'
 from pathlib import Path
@@ -23,6 +41,11 @@ old = "RUN curl -Ls https://zlib.net/zlib-$ZLIB_VERSION.tar.xz | tar xJC /zlib -
 new = "RUN curl -fsSL https://github.com/madler/zlib/releases/download/v$ZLIB_VERSION/zlib-$ZLIB_VERSION.tar.gz | tar xzC /zlib --strip-components=1"
 if old not in text:
     raise SystemExit("Pinned QEMU-Wasm Dockerfile no longer has the expected zlib download line")
+text = text.replace(old, new, 1)
+old = "RUN npm i xterm-pty@v0.10.1"
+new = "RUN npm i xterm-pty@v0.10.1 xterm@5.3.0"
+if old not in text:
+    raise SystemExit("Pinned QEMU-Wasm Dockerfile no longer has the expected xterm-pty install line")
 dockerfile.write_text(text.replace(old, new, 1))
 PY
 
@@ -44,12 +67,16 @@ docker exec -e EXTRA_CFLAGS="$extra_cflags" "$builder_name" sh -ec '
     --extra-ldflags="-sEXPORTED_RUNTIME_METHODS=getTempRet0,setTempRet0,addFunction,removeFunction,TTY,FS"
   emmake make -j2 qemu-system-aarch64
 '
-docker cp "$builder_name:/build/qemu-system-aarch64" "$out_dir/qemu/qemu.js"
-for suffix in wasm worker.js data; do
-  if docker cp "$builder_name:/build/qemu-system-aarch64.${suffix}" "$out_dir/qemu/qemu-system-aarch64.${suffix}" 2>/dev/null; then
-    :
-  fi
-done
+  docker cp "$builder_name:/build/qemu-system-aarch64" "$out_dir/qemu/qemu.js"
+  docker cp "$builder_name:/build/node_modules/xterm" "$out_dir/vendor/xterm"
+  docker cp "$builder_name:/build/node_modules/xterm-pty" "$out_dir/vendor/xterm-pty"
+  for suffix in wasm worker.js data; do
+    if docker cp "$builder_name:/build/qemu-system-aarch64.${suffix}" "$out_dir/qemu/qemu-system-aarch64.${suffix}" 2>/dev/null; then
+      :
+    fi
+  done
+  touch "$out_dir/qemu/.complete"
+fi
 
 get_latest_release_json() {
   curl --fail --silent --show-error --location \
@@ -85,6 +112,7 @@ build_release() {
   else
     archive='tar.zst'
   fi
+  rm -rf "$release_dir"
   mkdir -p "$release_dir"
   curl --fail --location --retry 4 --retry-all-errors "$imagebuilder_url" -o "$work_dir/imagebuilder.$archive"
   if [[ "$archive" == 'tar.xz' ]]; then
@@ -103,7 +131,7 @@ build_release() {
     curl --fail --location --retry 4 --retry-all-errors "$package_url" -o "$packages_dir/${package_url##*/}"
   done
 
-  make -C "$release_dir" image PROFILE=generic \
+  PATH="/usr/local/bin:/usr/bin:/bin:$PATH" make -C "$release_dir" image PROFILE=generic \
     PACKAGES="curl luci luci-ssl luci-i18n-base-ru luci-theme-argondash luci-app-argondash-config luci-i18n-argondash-ru luci-i18n-argondash-config-ru kmod-9pnet kmod-9pvirtio kmod-fs-9p" \
     FILES="$repo_root/web/files"
 

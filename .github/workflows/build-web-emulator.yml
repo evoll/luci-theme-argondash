@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   build-emulator:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 360
     steps:
       - name: Check out repository
@@ -29,8 +29,24 @@ jobs:
           sudo ln -sf /usr/bin/install /usr/local/bin/ginstall
       - name: Set up Docker build cache
         uses: docker/setup-buildx-action@v3
+      - name: Restore QEMU-Wasm build output
+        id: qemu-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            web/assets/qemu
+            web/assets/vendor
+          key: ${{ runner.os }}-qemu-wasm-${{ hashFiles('web/versions.env', 'web/build-emulator.sh') }}
       - name: Build QEMU-Wasm and the three OpenWrt guests
         run: bash web/build-emulator.sh
+      - name: Save QEMU-Wasm build output
+        if: always() && steps.qemu-cache.outputs.cache-hit != 'true' && hashFiles('web/assets/qemu/.complete') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            web/assets/qemu
+            web/assets/vendor
+          key: ${{ runner.os }}-qemu-wasm-${{ hashFiles('web/versions.env', 'web/build-emulator.sh') }}
       - name: Upload emulator and guest images
         uses: actions/upload-artifact@v4
         with:
