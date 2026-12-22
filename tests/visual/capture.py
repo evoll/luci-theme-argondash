@@ -134,8 +134,9 @@ def main():
                                 if dashboard["firstBorderTop"] != dashboard["firstBorderBottom"]:
                                     visual_failures.append(f"wireless SVG chart borders are asymmetric on {mode}/{label}: {dashboard}")
 
-                                if dashboard["signalColor"] != "rgb(255, 255, 255)" or dashboard["signalShadow"] == "none":
-                                    visual_failures.append(f"Dashboard signal labels lack contrast on {mode}/{label}: {dashboard}")
+                                expected_signal_color = "rgb(52, 66, 88)" if mode == "light" else "rgb(200, 211, 224)"
+                                if dashboard["signalColor"] != expected_signal_color or dashboard["signalShadow"] != "none":
+                                    visual_failures.append(f"Dashboard signal labels lack theme-appropriate contrast on {mode}/{label}: {dashboard}")
                                 if dashboard["secondTop"] < dashboard["firstBottom"]:
                                     visual_failures.append(f"wireless SVG chart panels overlap on {mode}/{label}: {dashboard}")
                             filename = f"{view}-{mode}-{label}.png"
