@@ -3401,3 +3401,15 @@ body .modal .right button.cbi-button-action.important:disabled {
   opacity: 1 !important;
   box-shadow: none !important;
 }
+
+
+/* Status overview port cards need clear labels in both themes. */
+body[data-page="admin-status-overview"] .ifacebox {
+  color: #26344b !important; background-color: #f4f6fb !important; border: 1px solid #aeb9ca !important;
+}
+body[data-page="admin-status-overview"] .ifacebox-head,
+body[data-page="admin-status-overview"] .ifacebox-head.active {
+  color: #1c2b43 !important; background-color: #e1e7f0 !important; border-color: #9eacbf !important; font-weight: 700 !important;
+}
+body[data-page="admin-status-overview"] .ifacebox-body,
+body[data-page="admin-status-overview"] .ifacebox-body * { color: #26344b !important; }
