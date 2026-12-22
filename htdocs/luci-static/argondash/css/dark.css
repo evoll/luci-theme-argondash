@@ -833,3 +833,48 @@ body[data-page="admin-status-overview"] .ifacebox-head.active {
 }
 body[data-page="admin-status-overview"] .ifacebox-body,
 body[data-page="admin-status-overview"] .ifacebox-body * { color: #e2e8f0 !important; }
+
+
+/* Restore the light-theme teal apply notice with white, high-contrast text. */
+body #xhr_poll_status,
+body #xhr_poll_status *,
+body .notice,
+body .alert-message.info,
+body .alert-message.notice {
+  color: #fff !important;
+  -webkit-text-fill-color: #fff !important;
+  text-shadow: none !important;
+}
+body #xhr_poll_status,
+body .notice,
+body .alert-message.info,
+body .alert-message.notice {
+  background-color: #11cdef !important;
+  border-color: #11cdef !important;
+}
+
+/* Use the ArgonDash accent for neutral network actions and system reboot. */
+body[data-page="admin-network-network"] #maincontent .cbi-button-neutral,
+body[data-page="admin-network-wireless"] #maincontent .cbi-button-neutral,
+body[data-page="admin-system-reboot"] #maincontent .cbi-button {
+  color: #fff !important;
+  background: linear-gradient(135deg, var(--primary), var(--dark-primary)) !important;
+  border-color: var(--primary) !important;
+}
+body[data-page="admin-network-network"] #maincontent .cbi-button-neutral:not(:disabled):hover,
+body[data-page="admin-network-wireless"] #maincontent .cbi-button-neutral:not(:disabled):hover,
+body[data-page="admin-system-reboot"] #maincontent .cbi-button:not(:disabled):hover {
+  color: #fff !important;
+  background: var(--primary) !important;
+  border-color: var(--primary) !important;
+}
+
+/* Dark loading badge: keep both its surface and label legible. */
+body .main > .loading > span {
+  color: #fff !important;
+  -webkit-text-fill-color: #fff !important;
+  background: #1a1a2e !important;
+  border: 1px solid #596276 !important;
+  box-shadow: 0 4px 20px rgba(0,0,0,.4) !important;
+  text-shadow: none !important;
+}
