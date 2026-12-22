@@ -137,39 +137,30 @@ build_release() {
   done
 
   if [[ "$suffix" == 'apk' ]]; then
-    python3 - "$packages_dir" <<'PYAPK'
-from pathlib import Path
-import sys
-import tarfile
-
-packages_dir = Path(sys.argv[1])
-for package in packages_dir.glob("*.apk"):
-    with tarfile.open(package, "r:*") as archive:
-        metadata_member = next(
-            (member for member in archive.getmembers()
-             if member.name.removeprefix("./") == ".PKGINFO"),
-            None,
-        )
-        if metadata_member is None:
-            raise SystemExit("APK package metadata missing: " + package.name)
-        metadata = archive.extractfile(metadata_member)
-        if metadata is None:
-            raise SystemExit("APK package metadata unreadable: " + package.name)
-        fields = {}
-        for line in metadata.read().decode("utf-8").splitlines():
-            key, separator, value = line.partition(" = ")
-            if separator and key in {"pkgname", "pkgver"}:
-                fields[key] = value
-    if not fields.get("pkgname") or not fields.get("pkgver"):
-        raise SystemExit("APK package name or version missing: " + package.name)
-    canonical_name = fields["pkgname"] + "-" + fields["pkgver"] + ".apk"
-    canonical_path = packages_dir / canonical_name
-    if canonical_path != package:
-        if canonical_path.exists():
-            raise SystemExit("Duplicate APK package target: " + canonical_name)
-        package.rename(canonical_path)
-        print("Renamed APK for ImageBuilder: " + package.name + " -> " + canonical_name)
-PYAPK
+    apk_tool="$release_dir/staging_dir/host/bin/apk"
+    [[ -x "$apk_tool" ]] || { echo "ImageBuilder APK tool missing: $apk_tool" >&2; return 1; }
+    for pkgfile in "$packages_dir"/*.apk; do
+      [[ -f "$pkgfile" ]] || continue
+      read -r package_name package_version < <(
+        "$apk_tool" adbdump "$pkgfile" | awk '
+          /^info:/ { in_info = 1; next }
+          /^[^[:space:]]/ { in_info = 0 }
+          in_info && $1 == "name:" { package_name = $2 }
+          in_info && $1 == "version:" { package_version = $2 }
+          END { print package_name, package_version }
+        '
+      )
+      [[ -n "$package_name" && -n "$package_version" ]] || {
+        echo "Could not read APK name/version: $pkgfile" >&2
+        return 1
+      }
+      canonical_path="$packages_dir/$package_name-$package_version.apk"
+      if [[ "$canonical_path" != "$pkgfile" ]]; then
+        [[ ! -e "$canonical_path" ]] || { echo "Duplicate APK package target: $canonical_path" >&2; return 1; }
+        mv "$pkgfile" "$canonical_path"
+        echo "Renamed APK for ImageBuilder: ${pkgfile##*/} -> ${canonical_path##*/}"
+      fi
+    done
   fi
 
   PATH="/usr/local/bin:/usr/bin:/bin:$PATH" make -C "$release_dir" image PROFILE=generic \
