@@ -78,10 +78,9 @@ jobs:
             | `*23.05*` | OpenWrt 23.05.x (latest) | opkg / `.ipk` |
             | `*24.10*` | OpenWrt 24.10.x (latest) | opkg / `.ipk` |
             | `*25.12*` | OpenWrt 25.12.x (latest) | apk / `.apk` |
-            | `*snapshot*` | OpenWrt snapshot | apk / `.apk` |
 
   # ────────────────────────────────────────────────────────
-  # 2. Matrix-сборка под 4 версии OpenWrt
+  # 2. Matrix-сборка под три поддерживаемые версии OpenWrt
   # ────────────────────────────────────────────────────────
   job_build:
     name: Build for OpenWrt ${{ matrix.openwrt_version }}
@@ -99,7 +98,6 @@ jobs:
           # ── 23.05.x ── стабильная, opkg/ipk ──────────
           - openwrt_version: "23.05"
             branch_prefix: "23.05"
-            is_snapshot: "false"
             pkg_ext: "ipk"
             version_label: "23.05.x"
             feeds_base:     "https://github.com/openwrt/openwrt.git;openwrt-23.05"
@@ -109,7 +107,6 @@ jobs:
           # ── 24.10.x ── стабильная, opkg/ipk ──────────
           - openwrt_version: "24.10"
             branch_prefix: "24.10"
-            is_snapshot: "false"
             pkg_ext: "ipk"
             version_label: "24.10.x"
             feeds_base:     "https://github.com/openwrt/openwrt.git;openwrt-24.10"
@@ -119,22 +116,11 @@ jobs:
           # ── 25.12.x ── стабильная, apk ────────────────
           - openwrt_version: "25.12"
             branch_prefix: "25.12"
-            is_snapshot: "false"
             pkg_ext: "apk"
             version_label: "25.12.x"
             feeds_base:     "https://github.com/openwrt/openwrt.git;openwrt-25.12"
             feeds_packages: "https://github.com/openwrt/packages.git;openwrt-25.12"
             feeds_luci:     "https://github.com/openwrt/luci.git;openwrt-25.12"
-
-          # ── snapshot ── нестабильная, apk, без кэша ───
-          - openwrt_version: "snapshot"
-            branch_prefix: ""
-            is_snapshot: "true"
-            pkg_ext: "apk"
-            version_label: "Snap"
-            feeds_base:     "https://github.com/openwrt/openwrt.git;main"
-            feeds_packages: "https://github.com/openwrt/packages.git;master"
-            feeds_luci:     "https://github.com/openwrt/luci.git;master"
 
     steps:
       - uses: actions/checkout@v4
@@ -155,31 +141,24 @@ jobs:
           sudo -E apt-get -qq clean
 
       # Динамически находим последний патч-релиз и точное имя файла SDK.
-      # Для snapshot просто сканируем директорию — имя файла там тоже меняется
-      # при обновлении тулчейна, поэтому хардкодить gcc-версию небезопасно.
       - name: Resolve SDK URL
         id: resolve-sdk
         run: |
           INDEX_BASE="https://downloads.openwrt.org"
 
-          if [ "${{ matrix.is_snapshot }}" = "true" ]; then
-            INDEX_URL="${INDEX_BASE}/snapshots/targets/x86/64/"
-            CACHE_KEY=""
-          else
-            # Ищем последний патч-релиз ветки (например, 23.05.6, 23.05.7...)
-            LATEST=$(wget -qO- "${INDEX_BASE}/releases/" \
-              | grep -oP 'href="\K${{ matrix.branch_prefix }}\.[0-9]+(?=/")' \
-              | sort -V | tail -1)
+          # Ищем последний патч-релиз поддерживаемой ветки.
+          LATEST=$(wget -qO- "${INDEX_BASE}/releases/" \
+            | grep -oP 'href="\K${{ matrix.branch_prefix }}\.[0-9]+(?=/")' \
+            | sort -V | tail -1)
 
-            if [ -z "${LATEST}" ]; then
-              echo "ERROR: не удалось найти релиз для ветки ${{ matrix.branch_prefix }}"
-              exit 1
-            fi
-
-            echo "Найден последний релиз: ${LATEST}"
-            INDEX_URL="${INDEX_BASE}/releases/${LATEST}/targets/x86/64/"
-            CACHE_KEY="sdk-${LATEST}-x86-64"
+          if [ -z "${LATEST}" ]; then
+            echo "ERROR: не удалось найти релиз для ветки ${{ matrix.branch_prefix }}"
+            exit 1
           fi
+
+          echo "Найден последний патч-релиз: ${LATEST}"
+          INDEX_URL="${INDEX_BASE}/releases/${LATEST}/targets/x86/64/"
+          CACHE_KEY="sdk-${LATEST}-x86-64"
 
           # Находим точное имя файла SDK в индексе директории
           SDK_FILE=$(wget -qO- "${INDEX_URL}" \
