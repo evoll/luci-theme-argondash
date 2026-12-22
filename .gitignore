@@ -1,3 +1,5 @@
 staff
 Screenshots
 .DS_Store
+demo/vendor/
+demo/build-info.json
