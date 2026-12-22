@@ -85,7 +85,7 @@
 	}
 
 	function interfaceBadge(name, mac = '02:00:00:00:00:02') {
-		return `<div class="ifacebadge"><span class="demo-port-icon">▣</span><span><b>${T.device}:</b> ${T.networkDevice}: &quot;${name}&quot;<br><small>MAC: ${mac}</small></span></div>`;
+		return `<div class="ifacebadge"><span class="demo-port-icon">▣</span><span><b>${tr('device')}:</b> ${tr('networkDevice')}: &quot;${name}&quot;<br><small>MAC: ${mac}</small></span></div>`;
 	}
 
 	function tableMarkup(headers, data) {
