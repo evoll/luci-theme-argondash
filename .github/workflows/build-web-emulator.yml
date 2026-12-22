@@ -1,0 +1,35 @@
+name: Build ARM OpenWrt browser emulator
+
+on:
+  push:
+    branches: [main, feat/openwrt-wasm-demo]
+    paths:
+      - 'web/**'
+      - '.github/workflows/build-web-emulator.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: openwrt-wasm-demo-build
+  cancel-in-progress: true
+
+jobs:
+  build-emulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Install image builder tools
+        run: sudo apt-get update && sudo apt-get install -y zstd jq
+      - name: Build QEMU-Wasm and the three OpenWrt guests
+        run: bash web/build-emulator.sh
+      - name: Upload emulator and guest images
+        uses: actions/upload-artifact@v4
+        with:
+          name: argondash-openwrt-arm-emulator
+          path: web/assets
+          if-no-files-found: error
+          retention-days: 7
