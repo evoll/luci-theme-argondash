@@ -2951,7 +2951,7 @@ body .signal-bar::after,
 body .signal-bar > span {
   color: #fff !important;
   font-weight: 700 !important;
-  background-color: transparent !important;
+  
   box-shadow: none !important;
   mix-blend-mode: normal !important;
   -webkit-text-stroke: 0 !important;
@@ -3043,3 +3043,5 @@ body[data-page*="package"] #maincontent .btn.cbi-button-neutral:not(:disabled):h
   background: #485dcc !important;
   border-color: #3549a7 !important;
 }
+
+body .cbi-progressbar::after,body .signalbar::after,body .signalbar>span,body .signal-bar::after,body .signal-bar>span {background:transparent!important;box-shadow:none!important;}
