@@ -3504,3 +3504,36 @@ body[data-page="admin-network-wireless"] #maincontent button.cbi-button-neutral.
   background: #116c47 !important;
   border-color: #0c5437 !important;
 }
+
+
+/* Keep the system clock actions inside their input width, with a clear gap. */
+body[data-page^="admin-system"] #maincontent #localtime + br {
+  display: none !important;
+}
+body[data-page^="admin-system"] #maincontent #localtime + br + .control-group {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: .4rem !important;
+  width: 18rem !important;
+  max-width: 100% !important;
+  margin: .5rem 0 0 !important;
+  padding: 0 !important;
+  box-sizing: border-box !important;
+}
+body[data-page^="admin-system"] #maincontent #localtime + br + .control-group > .cbi-button {
+  flex: 0 1 auto !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  margin: 0 !important;
+  padding-left: .5rem !important;
+  padding-right: .5rem !important;
+  box-sizing: border-box !important;
+  white-space: normal !important;
+}
+/* Give LuCI tooltips a visible edge in both themes. */
+body[data-page="admin-status-overview"] #maincontent .cbi-tooltip {
+  border: 1px solid #c5ceda !important;
+  border-radius: .35rem !important;
+  box-shadow: 0 8px 22px rgba(37, 52, 75, .24) !important;
+}
