@@ -66,7 +66,7 @@ Frosted-glass topbar · dark gradient sidebar · glassmorphism login page · aut
 - Customizable accent colors, sidebar gradient, and blur radius via [luci-app-argondash-config][config-link].
 - Mobile-responsive layout.
 - Security-hardened: all UCI values validated before CSS injection, background URLs escaped, wallpaper script path-traversal protection.
-- Full compatibility with OpenWrt **23.05**, **24.10**, **25.12** and snapshot.
+- Compatible with OpenWrt **23.05**, **24.10**, and **25.12**.
 
 ## Installation
 
@@ -98,21 +98,17 @@ make menuconfig   # LuCI → Themes → luci-theme-argondash
 make -j$(nproc) package/luci-theme-argondash/compile V=s
 ```
 
-### Method 3 — Install pre-built package (OpenWrt 23.05 / 24.10, opkg)
+### Method 3 — Install a pre-built package
 
-```bash
-wget -O /tmp/luci-theme-argondash.ipk \
-  https://github.com/evoll/luci-theme-argondash/releases/latest/download/luci-theme-argondash_1.0.4-23.05.x_r2026122102.ipk
-opkg install /tmp/luci-theme-argondash.ipk
+Download the theme package for your OpenWrt release and device architecture from the [v1.0.5 release](https://github.com/evoll/luci-theme-argondash/releases/tag/v1.0.5). OpenWrt 23.05 and 24.10 use `.ipk` with `opkg`; 25.12 uses `.apk` with `apk`. Then install the downloaded file:
+
+```sh
+opkg install ./luci-theme-argondash_*.ipk
+# or, on OpenWrt 25.12:
+apk add --allow-untrusted ./luci-theme-argondash-*.apk
 ```
 
-### Method 4 — Install pre-built package (OpenWrt 25.12 / snapshot, apk)
-
-```bash
-wget -O /tmp/luci-theme-argondash.apk \
-  https://github.com/evoll/luci-theme-argondash/releases/latest/download/luci-theme-argondash-1.0.4-25.12.x_r2026122102.apk
-apk add --allow-untrusted /tmp/luci-theme-argondash.apk
-```
+Snapshot packages are not published.
 
 ### Optional: settings plugin
 
@@ -120,7 +116,7 @@ Install [luci-app-argondash-config][config-link] to configure colors, blur radiu
 
 ### Optional Russian translation
 
-The theme's English text is built into the source templates. To translate ArgonDash-specific login and warning messages into Russian, install the matching `luci-i18n-argondash-ru` package from the same v1.0.4 release (`.ipk` for OpenWrt 23.05/24.10, `.apk` for OpenWrt 25.12/snapshot). General LuCI translations are provided by the corresponding OpenWrt LuCI language packages. See [TRANSLATIONS.md](TRANSLATIONS.md) for adding and building more languages.
+The theme's English text is built into the source templates. To translate ArgonDash-specific login and warning messages into Russian, install the matching `luci-i18n-argondash-ru` package from the same v1.0.5 release (`.ipk` for OpenWrt 23.05/24.10, `.apk` for OpenWrt 25.12). General LuCI translations are provided by the corresponding OpenWrt LuCI language packages. See [TRANSLATIONS.md](TRANSLATIONS.md) for adding and building more languages.
 
 
 ## Build from source
@@ -139,15 +135,15 @@ make package/luci-theme-argondash/compile V=s
 
 The Makefile uses `luci.mk` from the LuCI feed and produces:
 - `luci-theme-argondash_<ver>_all.ipk` (23.05 / 24.10)
-- `luci-theme-argondash_<ver>_all.apk` (25.12 / snapshot)
+- `luci-theme-argondash_<ver>_all.apk` (25.12)
 
-CI/CD via GitHub Actions builds all four variants on every release tag (see `.github/workflows/manual_release.yml`).
+CI/CD via GitHub Actions builds all three supported release targets (23.05, 24.10, and 25.12) (see `.github/workflows/manual_release.yml`).
 
 ## Branch Introduction
 
 | Branch | Version | LuCI compatibility |
 | ------ | ------- | ------------------ |
-| main   | v1.x.x  | OpenWrt 23.05 / 24.10 / 25.12 / snapshot |
+| main   | v1.x.x  | OpenWrt 23.05 / 24.10 / 25.12 |
 
 ## Version History
 
