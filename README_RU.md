@@ -65,7 +65,7 @@ ArgonDash — форк [luci-theme-argon](https://github.com/jerrykuku/luci-them
 - Настраиваемые акцентные цвета, градиент сайдбара и радиус размытия через [luci-app-argondash-config][config-link].
 - Адаптивный макет для мобильных устройств.
 - Улучшенная безопасность: все UCI-значения валидируются перед вставкой в CSS, URL фонов экранированы, скрипт обоев защищён от path traversal.
-- Полная совместимость с OpenWrt **23.05**, **24.10**, **25.12** и snapshot.
+- Совместима с OpenWrt **23.05**, **24.10** и **25.12**.
 
 ## Установка
 
@@ -97,21 +97,17 @@ make menuconfig   # LuCI → Themes → luci-theme-argondash
 make -j$(nproc) package/luci-theme-argondash/compile V=s
 ```
 
-### Способ 3 — Готовый пакет (OpenWrt 23.05 / 24.10, opkg)
+### Способ 3 — Готовый пакет
 
-```bash
-wget -O /tmp/luci-theme-argondash.ipk \
-  https://github.com/evoll/luci-theme-argondash/releases/latest/download/luci-theme-argondash_1.0.4-23.05.x_r2026122102.ipk
-opkg install /tmp/luci-theme-argondash.ipk
+Скачайте пакет темы для версии OpenWrt и архитектуры устройства со страницы [релиза v1.0.5](https://github.com/evoll/luci-theme-argondash/releases/tag/v1.0.5). В OpenWrt 23.05 и 24.10 используется `.ipk` и `opkg`; в 25.12 — `.apk` и `apk`. Установите скачанный файл:
+
+```sh
+opkg install ./luci-theme-argondash_*.ipk
+# или в OpenWrt 25.12:
+apk add --allow-untrusted ./luci-theme-argondash-*.apk
 ```
 
-### Способ 4 — Готовый пакет (OpenWrt 25.12 / snapshot, apk)
-
-```bash
-wget -O /tmp/luci-theme-argondash.apk \
-  https://github.com/evoll/luci-theme-argondash/releases/latest/download/luci-theme-argondash-1.0.4-25.12.x_r2026122102.apk
-apk add --allow-untrusted /tmp/luci-theme-argondash.apk
-```
+Пакеты для Snapshot не публикуются.
 
 ### Дополнительно: плагин настроек
 
@@ -119,7 +115,7 @@ apk add --allow-untrusted /tmp/luci-theme-argondash.apk
 
 ### Необязательный русский перевод
 
-Английские строки темы входят в исходные шаблоны. Для перевода собственных сообщений ArgonDash на русский установите пакет `luci-i18n-argondash-ru` из того же релиза v1.0.4 (`.ipk` для OpenWrt 23.05/24.10, `.apk` для OpenWrt 25.12/snapshot). Переводы общих компонентов LuCI устанавливаются отдельными языковыми пакетами OpenWrt. Инструкция по добавлению новых языков и сборке модулей: [TRANSLATIONS.md](TRANSLATIONS.md).
+Английские строки темы входят в исходные шаблоны. Для перевода собственных сообщений ArgonDash на русский установите пакет `luci-i18n-argondash-ru` из того же релиза v1.0.5 (`.ipk` для OpenWrt 23.05/24.10, `.apk` для OpenWrt 25.12). Переводы общих компонентов LuCI устанавливаются отдельными языковыми пакетами OpenWrt. Инструкция по добавлению новых языков и сборке модулей: [TRANSLATIONS.md](TRANSLATIONS.md).
 
 
 ## Сборка из исходников
@@ -138,15 +134,15 @@ make package/luci-theme-argondash/compile V=s
 
 Makefile использует `luci.mk` из LuCI feed и собирает:
 - `luci-theme-argondash_<ver>_all.ipk` (23.05 / 24.10)
-- `luci-theme-argondash_<ver>_all.apk` (25.12 / snapshot)
+- `luci-theme-argondash_<ver>_all.apk` (25.12)
 
-CI/CD через GitHub Actions собирает все четыре варианта при каждом теге релиза (см. `.github/workflows/manual_release.yml`).
+CI/CD через GitHub Actions собирает три поддерживаемые версии: 23.05, 24.10 и 25.12 (см. `.github/workflows/manual_release.yml`).
 
 ## Ветки
 
 | Ветка | Версия | Совместимость с LuCI |
 | ----- | ------ | -------------------- |
-| main   | v1.x.x | OpenWrt 23.05 / 24.10 / 25.12 / snapshot |
+| main   | v1.x.x | OpenWrt 23.05 / 24.10 / 25.12 |
 
 ## История версий
 
