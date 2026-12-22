@@ -2937,3 +2937,93 @@ body .main-right > #maincontent .cbi-progressbar::after,
   border-color: #66779f !important;
   opacity: .78 !important;
 }
+
+
+/* Final contrast overrides for LuCI's wireless signal bars and progress labels. */
+body .cbi-progressbar::after,
+body .cbi-progressbar > span,
+body .signalbar,
+body .signalbar::after,
+body .signalbar > span,
+body .signalbar > div,
+body .signal-bar,
+body .signal-bar::after,
+body .signal-bar > span {
+  color: #fff !important;
+  font-weight: 700 !important;
+  background-color: transparent !important;
+  box-shadow: none !important;
+  mix-blend-mode: normal !important;
+  -webkit-text-stroke: 0 !important;
+  text-shadow: -1px -1px 2px #172033, 0 -1px 2px #172033, 1px -1px 2px #172033,
+    -1px 0 2px #172033, 1px 0 2px #172033,
+    -1px 1px 2px #172033, 0 1px 2px #172033, 1px 1px 2px #172033 !important;
+}
+/* Do not put an opaque caption chip over the actual filled signal level. */
+body .signalbar::after,
+body .signal-bar::after {
+  background: transparent !important;
+  border: 0 !important;
+  padding: 0 .2rem !important;
+}
+
+/* Apply shared semantic colors to package dialogs mounted directly under body. */
+body .modal button,
+body .modal input[type="button"],
+body .modal input[type="submit"],
+body .cbi-modal button,
+body .cbi-modal input[type="button"],
+body .cbi-modal input[type="submit"] {
+  color: #fff !important;
+  background: #5e72e4 !important;
+  border: 1px solid #4054b6 !important;
+  box-shadow: 0 2px 7px rgba(47, 65, 145, .28) !important;
+}
+body .modal button:not(:disabled):hover,
+body .modal input[type="button"]:not(:disabled):hover,
+body .modal input[type="submit"]:not(:disabled):hover,
+body .cbi-modal button:not(:disabled):hover,
+body .cbi-modal input[type="button"]:not(:disabled):hover,
+body .cbi-modal input[type="submit"]:not(:disabled):hover {
+  color: #fff !important;
+  background: #485dcc !important;
+  border-color: #3549a7 !important;
+}
+body .modal button.cbi-button-positive,
+body .modal input.cbi-button-positive,
+body .cbi-modal button.cbi-button-positive,
+body .cbi-modal input.cbi-button-positive {
+  background: #16875a !important;
+  border-color: #11734b !important;
+}
+body .modal button.cbi-button-negative,
+body .modal input.cbi-button-negative,
+body .cbi-modal button.cbi-button-negative,
+body .cbi-modal input.cbi-button-negative {
+  background: #c94f31 !important;
+  border-color: #a63d27 !important;
+}
+body .modal button.cbi-button-neutral,
+body .modal input.cbi-button-neutral,
+body .cbi-modal button.cbi-button-neutral,
+body .cbi-modal input.cbi-button-neutral {
+  color: #fff !important;
+  background: #52627d !important;
+  border-color: #3d4c66 !important;
+}
+body .modal button:disabled,
+body .modal input:disabled,
+body .cbi-modal button:disabled,
+body .cbi-modal input:disabled {
+  color: #fff !important;
+  background: #7181d2 !important;
+  border-color: #596bb7 !important;
+  opacity: .8 !important;
+}
+
+/* Login build links gain contrast by color only; preserve their existing size and weight. */
+.login-page .login-container .login-form footer,
+.login-page .login-container .login-form footer a,
+.login-page .login-container .login-form footer .luci-link {
+  color: #10244a !important;
+}
