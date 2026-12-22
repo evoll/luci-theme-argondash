@@ -755,3 +755,56 @@ body :is([data-page*="package"], [data-page*="status"]) .cbi-progressbar::after 
   text-shadow: 0 0 1px #344675 !important;
   pointer-events: none;
 }
+
+/* Semantic colors for modal controls in dark mode. */
+body .modal .btn,
+body .cbi-modal .btn {
+  color: #fff !important;
+  background: #596fe0 !important;
+  border: 1px solid #8294e8 !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .4) !important;
+}
+body .modal .btn:not(:disabled):hover,
+body .cbi-modal .btn:not(:disabled):hover {
+  color: #fff !important;
+  background: #6b7fec !important;
+  border-color: #a7b3ff !important;
+}
+body .modal .right > .btn:not(.cbi-button-positive):not(.cbi-button-negative):not(.cbi-button-action),
+body .cbi-modal .right > .btn:not(.cbi-button-positive):not(.cbi-button-negative):not(.cbi-button-action) {
+  color: #fff !important;
+  background: #c94f31 !important;
+  border-color: #e87959 !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .4) !important;
+}
+body .modal .btn.cbi-button-positive,
+body .cbi-modal .btn.cbi-button-positive,
+body .modal .btn.cbi-button-action[data-command="install"],
+body .modal .btn.cbi-button-action.important,
+body .cbi-modal .btn.cbi-button-action[data-command="install"],
+body .cbi-modal .btn.cbi-button-action.important {
+  color: #fff !important;
+  background: #16875a !important;
+  border-color: #39ae7d !important;
+}
+body .modal .btn.cbi-button-negative,
+body .cbi-modal .btn.cbi-button-negative { color:#fff!important;background:#c94f31!important;border-color:#e87959!important; }
+body .modal .btn:disabled,
+body .cbi-modal .btn:disabled,
+body .modal .btn.cbi-button-action.important:disabled,
+body .cbi-modal .btn.cbi-button-action.important:disabled {color:#fff!important;background:#668b79!important;border-color:#8294e8!important;opacity:1!important;box-shadow:none!important;}
+
+/* White progress text with the filled bar's blue outline and a transparent caption. */
+body .main-right > #maincontent .Dashboard .cbi-progressbar::after,
+body .main-right > #maincontent .cbi-progressbar::after,
+body :is([data-page*="package"], [data-page*="status"]) .cbi-progressbar::after {
+  color: #fff !important;
+  background: transparent !important;
+  background-image: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  -webkit-text-stroke: 1.25px #5e72e4 !important;
+  paint-order: stroke fill;
+  text-shadow: 0 0 1px #5e72e4 !important;
+  pointer-events: none;
+}
