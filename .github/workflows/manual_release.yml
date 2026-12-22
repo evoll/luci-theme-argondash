@@ -293,17 +293,24 @@ jobs:
               owner: context.repo.owner,
               repo: context.repo.repo,
               tag: '${{ needs.job_check.outputs.argon_version }}'
+            }).catch(error => {
+              if (error.status === 404) return null;
+              throw error;
             });
-            const prefixes = ['luci-theme-argondash', 'luci-i18n-argondash-'];
-            for (const asset of release.data.assets) {
-              if (asset.name.includes(process.env.VERSION_LABEL) &&
-                  prefixes.some(prefix => asset.name.startsWith(prefix))) {
-                await github.rest.repos.deleteReleaseAsset({
-                  owner: context.repo.owner,
-                  repo: context.repo.repo,
-                  asset_id: asset.id
-                });
-                core.info(`Removed stale asset ${asset.name}`);
+            if (!release) {
+              core.info('Release does not exist yet; package upload will create it.');
+            } else {
+              const prefixes = ['luci-theme-argondash', 'luci-i18n-argondash-'];
+              for (const asset of release.data.assets) {
+                if (asset.name.includes(process.env.VERSION_LABEL) &&
+                    prefixes.some(prefix => asset.name.startsWith(prefix))) {
+                  await github.rest.repos.deleteReleaseAsset({
+                    owner: context.repo.owner,
+                    repo: context.repo.repo,
+                    asset_id: asset.id
+                  });
+                  core.info('Removed stale asset ' + asset.name);
+                }
               }
             }
 
