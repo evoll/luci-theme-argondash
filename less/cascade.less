@@ -2808,3 +2808,18 @@ body [data-page="admin-system-packages"] .cbi-progressbar::after {
   margin-left: auto;
   margin-right: auto;
 }
+
+/* Keep footer contrast aligned with the visual audit while strengthening its hierarchy. */
+.login-page .login-container .login-form footer,
+.login-page .login-container .login-form footer a,
+.login-page .login-container .login-form footer .luci-link {
+  color: #344054 !important;
+  font-size: .875rem;
+  font-weight: 600;
+  line-height: 1.65;
+  text-shadow: 0 1px 0 rgba(255,255,255,.65);
+}
+button.cbi-button-action[value="Перезапуск" i],
+input.cbi-button-action[value="Перезапуск" i] {
+  color: #fff !important; background: #11a6c4 !important; border-color: #11a6c4 !important;
+}
