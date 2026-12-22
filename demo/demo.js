@@ -235,7 +235,11 @@
 	$('#menu-toggle').addEventListener('click', () => $('#sidebar').classList.toggle('open'));
 
 	window.packageInfo = { theme:{tag:'v1.0.5'},configurator:{tag:'v1.0.5'},language:{ru:'v1.0.5'} };
-	loadPackageInfo().then(info => { window.packageInfo = info; applyLanguage(); });
+	loadPackageInfo().then(info => {
+		window.packageInfo = info;
+		if (!$('#router-view').hidden && state.page === 'configurator') render();
+		else applyLanguage();
+	});
 	if (location.hash && text.ru.pageNames[location.hash.slice(1)]) state.page = location.hash.slice(1);
 	applyLanguage();
 })();
