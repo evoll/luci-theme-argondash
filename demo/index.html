@@ -4,61 +4,90 @@
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<meta name="theme-color" content="#5e72e4">
-	<title>ArgonDash — демо OpenWrt</title>
+	<title>OpenWrt — LuCI</title>
 	<link rel="stylesheet" href="vendor/theme/www/luci-static/argondash/css/cascade.css">
 	<link id="dark-theme-css" rel="stylesheet" href="vendor/theme/www/luci-static/argondash/css/dark.css" media="not all">
 	<link rel="stylesheet" href="demo.css">
 	<script defer src="demo.js"></script>
 </head>
-<body>
-	<main id="login-view" class="login-screen">
-		<section class="login-card" aria-labelledby="login-title">
-			<div class="login-brand"><span class="brand-mark">A</span><span>OpenWrt</span></div>
-			<h1 id="login-title" data-i18n="loginTitle">Вход в систему</h1>
-			<p class="muted" data-i18n="loginIntro">Войдите в демонстрационный интерфейс LuCI.</p>
-			<form id="login-form">
-				<label for="firmware-version" data-i18n="firmwareVersion">Версия OpenWrt</label>
-				<select id="firmware-version" name="firmware">
-					<option value="23.05">OpenWrt 23.05</option>
-					<option value="24.10" selected>OpenWrt 24.10</option>
-					<option value="25.12">OpenWrt 25.12</option>
-				</select>
-				<label for="language" data-i18n="language">Язык</label>
-				<select id="language" name="language">
-					<option value="ru" selected>Русский</option>
-					<option value="en">English</option>
-				</select>
-				<label for="password" data-i18n="password">Пароль</label>
-				<input id="password" type="password" autocomplete="current-password" placeholder="••••••••">
-				<button class="button primary login-submit" type="submit" data-i18n="login">Войти</button>
-			</form>
-			<p class="demo-note" data-i18n="demoNotice">Демо: пароль не проверяется, настройки не отправляются на роутер.</p>
-			<div class="login-footer"><span data-i18n="packages">Пакеты</span> <b id="login-package-version">Загрузка…</b></div>
-		</section>
+<body class="demo">
+	<main id="login-view" class="login-page">
+		<div class="main-bg demo-login-bg"></div>
+		<div class="login-container">
+			<section class="login-form" aria-labelledby="login-title">
+				<a class="brand" href="#"><span class="brand-text">OpenWrt</span></a>
+				<h1 id="login-title" data-i18n="loginTitle">Вход в систему</h1>
+				<p class="login-intro" data-i18n="loginIntro">Войдите в демонстрационный интерфейс LuCI.</p>
+				<form id="login-form" class="form-login">
+					<label for="firmware-version" data-i18n="firmwareVersion">Версия OpenWrt</label>
+					<select id="firmware-version" name="firmware">
+						<option value="23.05">OpenWrt 23.05</option>
+						<option value="24.10" selected>OpenWrt 24.10</option>
+						<option value="25.12">OpenWrt 25.12</option>
+					</select>
+					<label for="language" data-i18n="language">Язык</label>
+					<select id="language" name="language">
+						<option value="ru" selected>Русский</option>
+						<option value="en">English</option>
+					</select>
+					<label for="username" data-i18n="username">Имя пользователя</label>
+					<input id="username" name="username" value="root" autocomplete="username">
+					<label for="password" data-i18n="password">Пароль</label>
+					<input id="password" type="password" autocomplete="current-password" placeholder="••••••••">
+					<button class="cbi-button cbi-button-apply" type="submit" data-i18n="login">Войти</button>
+				</form>
+				<p class="demo-note" data-i18n="demoNotice">Браузерное демо: учётные данные не проверяются, изменения не отправляются на роутер.</p>
+				<div class="login-build"><span data-i18n="packages">Пакеты</span><b id="login-package-version">Загрузка…</b></div>
+				<footer><span>LuCI · OpenWrt</span><span>ArgonDash <span id="login-theme-version">v1.0.5</span></span></footer>
+			</section>
+		</div>
 	</main>
 
-	<div id="router-view" class="router-shell" hidden>
-		<aside class="sidebar" id="sidebar">
-			<div class="side-brand"><span class="brand-mark">A</span><span>OpenWrt</span><button id="menu-toggle" class="icon-button" aria-label="Toggle navigation">☰</button></div>
-			<nav aria-label="Main navigation">
-				<a class="nav-link active" href="#overview" data-page="overview"><span>▦</span><b data-i18n="overview">Обзор</b></a>
-				<a class="nav-link" href="#interfaces" data-page="interfaces"><span>⇄</span><b data-i18n="interfaces">Интерфейсы</b></a>
-				<a class="nav-link" href="#wireless" data-page="wireless"><span>◉</span><b data-i18n="wireless">Беспроводная сеть</b></a>
-				<a class="nav-link" href="#system" data-page="system"><span>⚙</span><b data-i18n="system">Система</b></a>
-				<a class="nav-link" href="#configurator" data-page="configurator"><span>◈</span><b data-i18n="configurator">Настройки темы</b></a>
-			</nav>
-			<div class="side-bottom"><button id="logout" class="nav-link"><span>↪</span><b data-i18n="logout">Выход</b></button></div>
+	<div id="router-view" class="main" hidden>
+		<aside class="main-left" id="sidebar">
+			<div class="sidenav-header"><a class="brand" href="#overview">EvoHome</a><button id="menu-toggle" class="sidebar-toggle" aria-label="Toggle navigation">☰</button></div>
+			<nav aria-label="Main navigation" id="main-navigation"><ul class="nav">
+				<li><a class="menu dashboard-entry" href="#overview" data-page="overview" data-title="Dashboard"><span data-i18n="dashboard">Дашборд</span></a></li>
+				<li class="slide open"><a class="menu" href="#overview" data-title="Status"><span data-i18n="statusGroup">Статус</span></a><ul class="slide-menu">
+					<li><a href="#overview" data-page="overview" data-i18n="overview">Обзор</a></li>
+					<li><a href="#routing" data-page="routing" data-i18n="routing">Маршрутизация</a></li>
+					<li><a href="#firewall" data-page="firewall" data-i18n="firewall">Межсетевой экран</a></li>
+					<li><a href="#logs" data-page="logs" data-i18n="logs">Системный журнал</a></li>
+					<li><a href="#processes" data-page="processes" data-i18n="processes">Процессы</a></li>
+					<li><a href="#channels" data-page="channels" data-i18n="channels">Анализ каналов</a></li>
+					<li><a href="#monitoring" data-page="monitoring" data-i18n="monitoring">Мониторинг</a></li>
+				</ul></li>
+				<li class="slide"><a class="menu" href="#system" data-title="System"><span data-i18n="systemGroup">Система</span></a><ul class="slide-menu">
+					<li><a href="#system" data-page="system" data-i18n="system">Система</a></li>
+					<li><a href="#administration" data-page="administration" data-i18n="administration">Администрирование</a></li>
+					<li><a href="#packages" data-page="packages" data-i18n="packageList">Пакеты</a></li>
+					<li><a href="#startup" data-page="startup" data-i18n="startup">Автозапуск</a></li>
+					<li><a href="#scheduler" data-page="scheduler" data-i18n="scheduler">Планировщик</a></li>
+					<li><a href="#leds" data-page="leds" data-i18n="leds">Индикаторы</a></li>
+					<li><a href="#backup" data-page="backup" data-i18n="backup">Восстановление / Обновление</a></li>
+					<li><a href="#configurator" data-page="configurator" data-i18n="configurator">Настройки темы ArgonDash</a></li>
+					<li><a href="#reboot" data-page="reboot" data-i18n="rebootPage">Перезагрузка</a></li>
+				</ul></li>
+				<li class="slide"><a class="menu" href="#podkop" data-title="Services"><span data-i18n="servicesGroup">Службы</span></a><ul class="slide-menu"><li><a href="#podkop" data-page="podkop">Podkop</a></li></ul></li>
+				<li class="slide"><a class="menu" href="#interfaces" data-title="Network"><span data-i18n="networkGroup">Сеть</span></a><ul class="slide-menu">
+					<li><a href="#interfaces" data-page="interfaces" data-i18n="interfaces">Интерфейсы</a></li>
+					<li><a href="#wireless" data-page="wireless" data-i18n="wireless">Беспроводная сеть</a></li>
+					<li><a href="#network-routing" data-page="network-routing" data-i18n="routing">Маршрутизация</a></li>
+					<li><a href="#dhcp" data-page="dhcp">DHCP и DNS</a></li>
+					<li><a href="#network-firewall" data-page="network-firewall" data-i18n="firewall">Межсетевой экран</a></li>
+				</ul></li>
+				<li><button id="logout" class="menu logout-entry" data-i18n="logout">Выйти</button></li>
+			</ul></nav>
 		</aside>
-
-		<div class="page-column">
-			<header class="topbar">
-				<button id="mobile-menu" class="icon-button" aria-label="Toggle navigation">☰</button>
-				<div class="breadcrumbs"><span>OpenWrt</span><span class="crumb-separator">/</span><strong id="page-title">Обзор</strong></div>
-				<div class="topbar-right"><span class="version-pill" id="selected-version">OpenWrt 24.10</span><select id="runtime-language" aria-label="Language"><option value="ru">RU</option><option value="en">EN</option></select></div>
-			</header>
-			<div class="banner-line"></div>
-			<section class="content" id="content" aria-live="polite"></section>
-			<footer class="page-footer">LuCI · ArgonDash <span id="footer-package-version"></span> · <span data-i18n="demoFooter">Браузерная демонстрация</span></footer>
+		<div class="main-right">
+			<header class="bg-primary"><div class="fill"><div class="container"><div class="flex1"><button id="mobile-menu" class="showSide" aria-label="Toggle navigation">☰</button><a class="brand" href="#overview">EvoHome</a></div><div class="status" id="indicators"><span data-style="active" data-i18n="demoIndicator">ДЕМО</span><select id="runtime-language" aria-label="Language"><option value="ru">RU</option><option value="en">EN</option></select></div></div></div></header>
+			<div id="maincontent" data-page="admin-status-overview">
+				<div class="container">
+					<div class="demo-crumb"><a href="#overview">OpenWrt</a><span> / </span><strong id="page-title">Обзор</strong><span class="version-pill" id="selected-version">OpenWrt 24.10</span></div>
+					<section id="content" aria-live="polite"></section>
+				</div>
+			</div>
+			<footer class="mobile-hide">Powered by <a href="#overview">LuCI</a> / <a href="#overview">OpenWrt</a> / <a href="#overview">ArgonDash <span id="footer-package-version"></span></a> · <span data-i18n="demoFooter">Браузерная демонстрация</span></footer>
 		</div>
 	</div>
 	<div id="toast" class="toast" role="status" hidden></div>
