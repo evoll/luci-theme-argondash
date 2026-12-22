@@ -810,3 +810,26 @@ body .modal .right button.cbi-button-action.important:not(:disabled){color:#fff!
 body .modal .right button.cbi-button-action.important:not(:disabled):hover{background:#1b9b68!important;border-color:#54c493!important;}
 body .modal .right button.cbi-button-action.important:not(:disabled):active{background:#11734b!important;border-color:#6fd0a2!important;}
 body .modal .right button.cbi-button-action.important:disabled{color:#fff!important;background:#4d806a!important;border:1px solid #6ca88d!important;opacity:1!important;box-shadow:none!important;}
+
+
+/* Dark monitoring pages: realtime charts render inside section wrappers, with SVGs as direct children. */
+body[data-page^="admin-status-realtime"] .cbi-section,
+body[data-page^="admin-status-realtime"] .cbi-section > svg,
+body[data-page^="admin-status-realtime"] .cbi-section svg {
+  background-color: #1a1a2e !important; color: #c8d3e0 !important;
+}
+body[data-page^="admin-status-realtime"] .cbi-section svg text { fill: #c8d3e0 !important; }
+body[data-page^="admin-status-realtime"] .cbi-section svg line,
+body[data-page^="admin-status-realtime"] .cbi-section svg path.domain { stroke: #596276 !important; }
+
+/* Overview port cards: replace the pale stock header and gray body in dark mode. */
+body[data-page="admin-status-overview"] .ifacebox,
+body[data-page="admin-status-overview"] .ifacebox-body {
+  color: #e2e8f0 !important; background-color: #202034 !important; border-color: #4a4b60 !important;
+}
+body[data-page="admin-status-overview"] .ifacebox-head,
+body[data-page="admin-status-overview"] .ifacebox-head.active {
+  color: #fff !important; background-color: #343449 !important; border-color: #596276 !important; font-weight: 700 !important;
+}
+body[data-page="admin-status-overview"] .ifacebox-body,
+body[data-page="admin-status-overview"] .ifacebox-body * { color: #e2e8f0 !important; }
