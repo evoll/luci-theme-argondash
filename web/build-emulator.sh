@@ -136,6 +136,42 @@ build_release() {
     curl --fail --location --retry 4 --retry-all-errors "$package_url" -o "$packages_dir/${package_url##*/}"
   done
 
+  if [[ "$suffix" == 'apk' ]]; then
+    python3 - "$packages_dir" <<'PYAPK'
+from pathlib import Path
+import sys
+import tarfile
+
+packages_dir = Path(sys.argv[1])
+for package in packages_dir.glob("*.apk"):
+    with tarfile.open(package, "r:*") as archive:
+        metadata_member = next(
+            (member for member in archive.getmembers()
+             if member.name.removeprefix("./") == ".PKGINFO"),
+            None,
+        )
+        if metadata_member is None:
+            raise SystemExit("APK package metadata missing: " + package.name)
+        metadata = archive.extractfile(metadata_member)
+        if metadata is None:
+            raise SystemExit("APK package metadata unreadable: " + package.name)
+        fields = {}
+        for line in metadata.read().decode("utf-8").splitlines():
+            key, separator, value = line.partition(" = ")
+            if separator and key in {"pkgname", "pkgver"}:
+                fields[key] = value
+    if not fields.get("pkgname") or not fields.get("pkgver"):
+        raise SystemExit("APK package name or version missing: " + package.name)
+    canonical_name = fields["pkgname"] + "-" + fields["pkgver"] + ".apk"
+    canonical_path = packages_dir / canonical_name
+    if canonical_path != package:
+        if canonical_path.exists():
+            raise SystemExit("Duplicate APK package target: " + canonical_name)
+        package.rename(canonical_path)
+        print("Renamed APK for ImageBuilder: " + package.name + " -> " + canonical_name)
+PYAPK
+  fi
+
   PATH="/usr/local/bin:/usr/bin:/bin:$PATH" make -C "$release_dir" image PROFILE=generic \
     PACKAGES="$guest_packages" \
     FILES="$repo_root/web/files"
