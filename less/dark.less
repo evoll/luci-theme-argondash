@@ -1085,3 +1085,57 @@ body .main > .loading > span {
   box-shadow: 0 4px 20px rgba(0,0,0,.4) !important;
   text-shadow: none !important;
 }
+
+
+/* Semantic action colors for LuCI network controls. */
+body[data-page="admin-network-network"] #maincontent button.cbi-button-neutral.reconnect,
+body[data-page="admin-network-wireless"] #maincontent .cbi-section-actions button.cbi-button-neutral:not(.enable-disable) {
+  color: #fff !important;
+  -webkit-text-fill-color: #fff !important;
+  background: #5e72e4 !important;
+  border-color: #4658bd !important;
+}
+body[data-page="admin-network-network"] #maincontent button.cbi-button-neutral.down,
+body[data-page="admin-network-network"] #maincontent button.cbi-button-neutral[title*="Stop" i],
+body[data-page="admin-network-network"] #maincontent button.cbi-button-neutral[title*="Shutdown" i],
+body[data-page="admin-network-network"] #maincontent button.cbi-button-neutral[title*="Останов" i],
+body[data-page="admin-network-wireless"] #maincontent button.cbi-button-neutral.enable-disable[title*="Disable" i],
+body[data-page="admin-network-wireless"] #maincontent button.cbi-button-neutral.enable-disable[title*="Отключ" i],
+body[data-page="admin-network-wireless"] #maincontent button.cbi-button-neutral[title*="Disconnect" i],
+body[data-page="admin-network-wireless"] #maincontent button.cbi-button-neutral[title*="Отключ" i] {
+  color: #fff !important;
+  -webkit-text-fill-color: #fff !important;
+  background: #f5365c !important;
+  border-color: #d72d4e !important;
+}
+body[data-page="admin-network-wireless"] #maincontent button.cbi-button-neutral.enable-disable[title*="Enable" i],
+body[data-page="admin-network-wireless"] #maincontent button.cbi-button-neutral.enable-disable[title*="Включ" i] {
+  color: #fff !important;
+  -webkit-text-fill-color: #fff !important;
+  background: #16875a !important;
+  border-color: #116c47 !important;
+}
+body[data-page="admin-network-network"] #maincontent button.cbi-button-neutral.reconnect:not(:disabled):hover,
+body[data-page="admin-network-wireless"] #maincontent .cbi-section-actions button.cbi-button-neutral:not(.enable-disable):not(:disabled):hover {
+  background: #4b5fcf !important;
+  border-color: #3d4fae !important;
+}
+body[data-page="admin-network-network"] #maincontent button.cbi-button-neutral.down:not(:disabled):hover,
+body[data-page="admin-network-wireless"] #maincontent button.cbi-button-neutral.enable-disable[title*="Disable" i]:not(:disabled):hover,
+body[data-page="admin-network-wireless"] #maincontent button.cbi-button-neutral.enable-disable[title*="Отключ" i]:not(:disabled):hover {
+  background: #d72d4e !important;
+  border-color: #b92342 !important;
+}
+body[data-page="admin-network-wireless"] #maincontent button.cbi-button-neutral.enable-disable[title*="Enable" i]:not(:disabled):hover,
+body[data-page="admin-network-wireless"] #maincontent button.cbi-button-neutral.enable-disable[title*="Включ" i]:not(:disabled):hover {
+  background: #116c47 !important;
+  border-color: #0c5437 !important;
+}
+
+
+/* LuCI view loading indicator is .spinning; retain its theme surface and darken only the label. */
+body .main .spinning {
+  color: #344767 !important;
+  -webkit-text-fill-color: #344767 !important;
+  text-shadow: none !important;
+}
