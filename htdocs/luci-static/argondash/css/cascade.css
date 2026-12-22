@@ -5389,3 +5389,10 @@ body[data-page*="argondash"] .cbi-value-field .control-group:has(input[type="pas
 }
 
 /* A visible loading badge remains readable while dark.css is active. */
+
+body .main > .loading > span {
+  color: #344767 !important;
+  background: #fff !important;
+  border: 1px solid #dfe3eb !important;
+  text-shadow: none !important;
+}
