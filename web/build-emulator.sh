@@ -43,7 +43,7 @@ theme_tag="$(jq -r '.tag_name' <<<"$theme_release")"
 config_tag="$(jq -r '.tag_name' <<<"$config_release")"
 
 build_release() {
-  local series="$1" version="$2" suffix theme_pattern config_pattern
+  local series="$1" version="$2" suffix archive theme_pattern config_pattern
   local release_dir="$work_dir/imagebuilder-$series" imagebuilder_url packages_dir
   local theme_package config_package theme_ru config_ru kernel rootfs
   if [[ "$series" == '25.12' ]]; then
@@ -61,9 +61,19 @@ build_release() {
   fi
 
   imagebuilder_url="https://downloads.openwrt.org/releases/${version}/targets/armsr/armv8/openwrt-imagebuilder-${version}-armsr-armv8.Linux-x86_64.tar.zst"
+  if [[ "$series" == '23.05' ]]; then
+    archive='tar.xz'
+    imagebuilder_url="${imagebuilder_url%.tar.zst}.tar.xz"
+  else
+    archive='tar.zst'
+  fi
   mkdir -p "$release_dir"
-  curl --fail --location --retry 4 --retry-all-errors "$imagebuilder_url" -o "$work_dir/imagebuilder.tar.zst"
-  tar --zstd -xf "$work_dir/imagebuilder.tar.zst" -C "$release_dir" --strip-components=1
+  curl --fail --location --retry 4 --retry-all-errors "$imagebuilder_url" -o "$work_dir/imagebuilder.$archive"
+  if [[ "$archive" == 'tar.xz' ]]; then
+    tar -xJf "$work_dir/imagebuilder.$archive" -C "$release_dir" --strip-components=1
+  else
+    tar --zstd -xf "$work_dir/imagebuilder.$archive" -C "$release_dir" --strip-components=1
+  fi
   packages_dir="$release_dir/packages"
 
   theme_package="$(jq -r --arg re "$theme_pattern" '.assets[] | select(.name | test($re)) | .browser_download_url' <<<"$theme_release" | head -n1)"
