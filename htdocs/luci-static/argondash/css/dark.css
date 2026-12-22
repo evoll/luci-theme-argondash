@@ -445,3 +445,15 @@ body .main-right > #maincontent .Dashboard .dashboard-icon.dashboard-icon-themed
   text-shadow: none !important;
   filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.42));
 }
+
+/* Dashboard RSSI labels use the same soft, readable contrast in dark mode. */
+body .main-right > #maincontent .Dashboard .cbi-progressbar,
+body .main-right > #maincontent .Dashboard .cbi-progressbar span,
+body .main-right > #maincontent .Dashboard .cbi-progressbar div,
+body .main-right > #maincontent .Dashboard [role="progressbar"],
+body .main-right > #maincontent .Dashboard .signalbar,
+body .main-right > #maincontent .Dashboard .signal-bar {
+  color: #c8d3e0 !important;
+  font-weight: 600;
+  text-shadow: none !important;
+}
