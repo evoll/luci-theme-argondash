@@ -3231,3 +3231,48 @@ body .cbi-input-text,
 body .cbi-input-select {
   border-color: #9aa8bd !important;
 }
+
+
+/* Keep progress captions white: use a narrow blue shadow outline instead of a stroke that fills small glyphs blue. */
+body .main-right > #maincontent .Dashboard .cbi-progressbar::after,
+body .main-right > #maincontent .cbi-progressbar::after,
+body :is([data-page*="package"], [data-page*="status"]) .cbi-progressbar::after,
+body .main-right > #maincontent .Dashboard [class*="signal"],
+body .main-right > #maincontent .Dashboard [class*="signal"] *,
+body .main-right > #maincontent .Dashboard [class*="rssi"],
+body .main-right > #maincontent .Dashboard [class*="rssi"] *,
+body .main-right > #maincontent .Dashboard .signalbar,
+body .main-right > #maincontent .Dashboard .signalbar *,
+body .main-right > #maincontent .Dashboard .signal-bar,
+body .main-right > #maincontent .Dashboard .signal-bar * {
+  color: #fff !important;
+  -webkit-text-fill-color: #fff !important;
+  -webkit-text-stroke: 0 !important;
+  text-shadow: -.45px 0 #344675, .45px 0 #344675, 0 -.45px #344675, 0 .45px #344675 !important;
+}
+
+/* Make the package filter reset visibly secondary, and the upload action green when enabled. */
+body[data-page*="package"] #maincontent .controls > div:nth-child(2) .control-group > button {
+  color: #fff !important;
+  background: #64748b !important;
+  border: 1px solid #40516a !important;
+}
+body[data-page*="package"] #maincontent .controls > div:nth-child(2) .control-group > button:not(:disabled):hover {
+  background: #4e5f78 !important;
+  border-color: #35445a !important;
+}
+body .modal button.cbi-button-action:not(:disabled),
+body .cbi-modal button.cbi-button-action:not(:disabled) {
+  color: #fff !important;
+  background: #16875a !important;
+  border-color: #11734b !important;
+  box-shadow: 0 2px 7px rgba(22, 135, 90, .28) !important;
+}
+body .modal button.cbi-button-action:disabled,
+body .cbi-modal button.cbi-button-action:disabled {
+  color: #fff !important;
+  background: #739c88 !important;
+  border-color: #5a826f !important;
+  opacity: 1 !important;
+  box-shadow: none !important;
+}
