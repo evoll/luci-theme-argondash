@@ -12,6 +12,8 @@ rm -rf "$work_dir" "$out_dir"
 mkdir -p "$work_dir" "$out_dir/qemu" "$out_dir/openwrt"
 git clone --filter=blob:none https://github.com/ktock/qemu-wasm.git "$qemu_dir"
 git -C "$qemu_dir" checkout --detach "$QEMU_WASM_COMMIT"
+# zlib.net now serves the archived 1.3.1 tarball from /fossils/.
+sed -i 's#https://zlib.net/zlib-#https://zlib.net/fossils/zlib-#' "$qemu_dir/Dockerfile"
 
 docker build -t argondash-qemu-wasm - < "$qemu_dir/Dockerfile"
 docker run --rm -d --name "$builder_name" -v "$qemu_dir:/qemu:ro" argondash-qemu-wasm
