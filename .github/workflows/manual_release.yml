@@ -307,6 +307,39 @@ jobs:
               }
             }
 
+      - name: Remove package assets from releases older than v1.0.5
+        if: steps.compile.outputs.status == 'success' && matrix.openwrt_version == '23.05'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const compare = (a, b) => {
+              const aa = a.replace(/^v/, '').split('.').map(Number);
+              const bb = b.replace(/^v/, '').split('.').map(Number);
+              for (let i = 0; i < 3; i++) {
+                if (aa[i] !== bb[i]) return aa[i] - bb[i];
+              }
+              return 0;
+            };
+            const releases = await github.paginate(github.rest.repos.listReleases, {
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              per_page: 100
+            });
+            for (const release of releases) {
+              if (!/^v\\d+\\.\\d+\\.\\d+$/.test(release.tag_name) ||
+                  compare(release.tag_name, 'v1.0.5') >= 0) continue;
+              for (const asset of release.assets) {
+                if (/\\.(ipk|apk)$/i.test(asset.name)) {
+                  await github.rest.repos.deleteReleaseAsset({
+                    owner: context.repo.owner,
+                    repo: context.repo.repo,
+                    asset_id: asset.id
+                  });
+                  core.info('Removed ' + asset.name + ' from ' + release.tag_name);
+                }
+              }
+            }
+
       - name: Upload packages to release
         if: steps.compile.outputs.status == 'success'
         uses: softprops/action-gh-release@v2
