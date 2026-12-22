@@ -12,7 +12,6 @@ rm -rf "$work_dir" "$out_dir"
 mkdir -p "$work_dir" "$out_dir/qemu" "$out_dir/openwrt"
 git clone --filter=blob:none https://github.com/ktock/qemu-wasm.git "$qemu_dir"
 git -C "$qemu_dir" checkout --detach "$QEMU_WASM_COMMIT"
-git -C "$qemu_dir" submodule update --init dtc
 # zlib.net does not reliably serve the archived tarball to CI; use the upstream GitHub release.
 python3 - "$qemu_dir/Dockerfile" <<'PY'
 from pathlib import Path
@@ -28,7 +27,7 @@ dockerfile.write_text(text.replace(old, new, 1))
 PY
 
 docker build -t argondash-qemu-wasm - < "$qemu_dir/Dockerfile"
-docker run --rm -d --name "$builder_name" -v "$qemu_dir:/qemu:ro" argondash-qemu-wasm
+docker run --rm -d --name "$builder_name" -v "$qemu_dir:/qemu" argondash-qemu-wasm
 cleanup() { docker rm -f "$builder_name" >/dev/null 2>&1 || true; }
 trap cleanup EXIT
 
