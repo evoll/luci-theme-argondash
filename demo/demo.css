@@ -3,14 +3,14 @@
 @media(max-width:760px){.sidebar{position:fixed;left:-270px;top:0;bottom:0;width:250px;transition:left .2s}.sidebar.open{left:0}.icon-button{display:block}.topbar{height:62px;padding:0 14px}.topbar .breadcrumbs>span:first-child,.crumb-separator{display:none}.version-pill{display:none}.content{padding:0 12px}.grid.two{grid-template-columns:1fr}.grid.stats{gap:10px}.stat-card{padding:12px}.stat-value{font-size:20px}.form-grid{grid-template-columns:1fr;gap:6px}.control-input{max-width:100%}.config-section .panel-body{padding:16px}.login-card{padding:28px 22px}.interface-row{align-items:flex-start;flex-wrap:wrap}.interface-row .table-actions{width:100%;padding-left:56px}.table-actions .button{flex:1}.banner-line{margin-left:12px;margin-right:12px}}
 
 /* Render the preview inside the same LuCI shell and component vocabulary as the theme. */
-body.demo { height:100%; min-height:100vh; overflow:hidden; font-size:.875rem; }
-body.demo .main { height:100vh; min-height:100vh; overflow:hidden; }
-body.demo .main-left { height:100vh; min-height:100vh; }
-body.demo .main-left .nav { list-style:none; padding-left:0; }
+body.demo { min-height:100vh; overflow-x:hidden; overflow-y:auto; font-size:.875rem; }
+body.demo .main { min-height:100vh; height:auto; overflow:visible; }
+body.demo .main-left { position:sticky; top:0; align-self:flex-start; height:100vh; min-height:100vh; overflow-y:auto; }
+body.demo .main-left .nav { list-style:none; padding-left:0; margin:0; }
 body.demo .main-left .nav > li { list-style:none; }
 body.demo .main-left .nav li.slide > .slide-menu.active { display:block; }
 body.demo .main-left .nav .logout-entry { width:calc(100% - 1rem); margin:.4rem .5rem; border:0; color:rgba(255,255,255,.7); background:transparent; font:inherit; text-align:left; }
-body.demo .main-right { min-width:0; height:100vh; min-height:100vh; }
+body.demo .main-right { min-width:0; min-height:100vh; height:auto; flex:1 1 auto; overflow-x:hidden; overflow-y:visible; }
 body.demo .main-right > #maincontent > .container { max-width:1600px; width:100%; margin:0 auto 1rem; padding:0 clamp(12px,1.3vw,24px); }
 body.demo header .fill .container { height:2.5rem; }
 body.demo header .fill .status { display:flex; align-items:center; gap:.35rem; }
@@ -44,7 +44,10 @@ body.demo .demo-network-grid .ifacebox-head { text-align:center; font-weight:700
 body.demo .demo-network-grid .ifacebox-body { display:flex; flex-direction:column; gap:.6rem; padding:1rem; }
 body.demo .demo-network-device { margin-top:auto; padding-top:.35rem; }
 body.demo .demo-network-device .ifacebadge { width:100%; min-height:4rem; justify-content:flex-start; gap:.8rem; white-space:normal; background:var(--lighter,#f4f6fb); }
-body.demo .demo-radio .ifacebox-body { display:grid; grid-template-columns:1fr 1.1fr; align-items:center; }
+body.demo .cbi-section-table { overflow-x:auto; }
+body.demo .cbi-section-table > .tr { display:grid; grid-template-columns:minmax(5rem,.75fr) minmax(10rem,1.25fr) minmax(9rem,1fr) minmax(8rem,.85fr) minmax(17rem,2fr); align-items:center; min-width:920px; }
+body.demo .cbi-section-table > .tr > .th, body.demo .cbi-section-table > .tr > .td { min-width:0; padding:.7rem .55rem; }
+body.demo .demo-radio .ifacebox-body { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.1fr); align-items:center; gap:1rem; }
 body.demo .demo-radio .ifacebadge { min-width:0; white-space:normal; }
 body.demo .demo-signal { color:#5e72e4; font-size:1.5rem; letter-spacing:-.2rem; }
 body.demo .demo-connection-row { display:flex; align-items:center; gap:1rem; padding:.75rem 1rem; border-top:1px solid var(--lighter,#e9ecef); }
