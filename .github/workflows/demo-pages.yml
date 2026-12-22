@@ -1,0 +1,48 @@
+name: Build and deploy ArgonDash demo
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'demo/**'
+      - '.github/workflows/demo-pages.yml'
+  release:
+    types: [published]
+  workflow_dispatch:
+  schedule:
+    - cron: '17 */6 * * *'
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: argondash-demo-pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out theme repository
+        uses: actions/checkout@v4
+      - name: Prepare latest release packages
+        run: bash demo/prepare-assets.sh
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+      - name: Upload demo site
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: demo
+
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Publish demo site
+        id: deployment
+        uses: actions/deploy-pages@v4

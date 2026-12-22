@@ -68,6 +68,10 @@ Frosted-glass topbar · dark gradient sidebar · glassmorphism login page · aut
 - Security-hardened: all UCI values validated before CSS injection, background URLs escaped, wallpaper script path-traversal protection.
 - Compatible with OpenWrt **23.05**, **24.10**, and **25.12**.
 
+## Browser demo
+
+The [ArgonDash demo](https://evoll.github.io/luci-theme-argondash/) previews the LuCI theme and configurator in a browser. Choose OpenWrt 23.05, 24.10, or 25.12 and switch between English and Russian. The demo shows assets and release tags from the latest built theme and configurator packages. It is a static UI preview: it does not boot firmware, connect to a router, or apply settings. See [`demo/README.md`](demo/README.md) for implementation details.
+
 ## Installation
 
 ### Method 1 — OpenWrt feeds (recommended for ImageBuilder / SDK)
