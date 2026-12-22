@@ -91,7 +91,7 @@ def main():
                                 visual_failures.append(
                                     f"login panel has no visible background on {mode}: {dimensions}"
                                 )
-                            expected_footer = "rgb(238, 242, 255)" if mode == "dark" else "rgb(16, 36, 74)"
+                            expected_footer = "rgb(157, 180, 255)" if mode == "dark" else "rgb(0, 63, 189)"
                             if dimensions["footer"] != expected_footer:
                                 visual_failures.append(
                                     f"unexpected {mode} login footer color on {label}: {dimensions}"
