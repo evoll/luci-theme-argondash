@@ -2580,3 +2580,65 @@ pre.command-output {
   mask: none !important;
   filter: drop-shadow(0 1px 2px rgba(30, 41, 59, 0.18));
 }
+/* Keep progress values accurate and readable directly over the real filled percentage. */
+body .main-right > #maincontent .cbi-progressbar::after,
+body [data-page="admin-system-packages"] .cbi-progressbar::after {
+  z-index: 2;
+  top: 50%;
+  right: auto;
+  bottom: auto;
+  left: 50%;
+  width: max-content;
+  max-width: calc(100% - 0.5rem);
+  padding: 0 0.2rem;
+  transform: translate(-50%, -50%);
+  border-radius: 0;
+  color: #27344a !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  -webkit-text-stroke: 1.25px #f4f6fa;
+  paint-order: stroke fill;
+  text-shadow: 0 0 2px #f4f6fa !important;
+  font-weight: 700;
+  box-sizing: border-box;
+  pointer-events: none;
+}
+
+/* LuCI 24.10 dashboard renders icons as img elements; keep the replacements crisp. */
+.main-right > #maincontent .Dashboard img.argondash-dashboard-icon {
+  display: inline-block;
+  object-fit: contain;
+  opacity: 1 !important;
+  filter: none !important;
+}
+
+/* Make tab hover states clearly active in both light and dark themes. */
+.cbi-tabmenu li:not([class~="cbi-tab"]):hover,
+.tabs li:not(.active):hover,
+[data-tab-title]:not([data-tab-active="true"]):hover {
+  color: #fff !important;
+  background-color: var(--primary) !important;
+  border-color: var(--primary) !important;
+}
+.cbi-tabmenu li:not([class~="cbi-tab"]):hover a,
+.tabs li:not(.active):hover a,
+[data-tab-title]:not([data-tab-active="true"]):hover a {
+  color: #fff !important;
+}
+
+/* Add breathing room between the configurator panel outline and its controls. */
+[data-page*="argondash"] .cbi-section {
+  padding: 1.1rem !important;
+}
+[data-page*="argondash"] .cbi-section .cbi-button,
+[data-page*="argondash"] .cbi-section select,
+[data-page*="argondash"] .cbi-section .cbi-input-select {
+  margin: 0.2rem !important;
+}
+
+/* Keep Podkop dashboard cards compact when a wide viewport leaves excess space. */
+[data-page*="podkop"] .cbi-section .cbi-section,
+[data-page*="podkop"] .section-content > .cbi-section {
+  min-width: 0;
+  max-width: 100%;
+}
