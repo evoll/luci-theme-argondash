@@ -12,8 +12,19 @@ rm -rf "$work_dir" "$out_dir"
 mkdir -p "$work_dir" "$out_dir/qemu" "$out_dir/openwrt"
 git clone --filter=blob:none https://github.com/ktock/qemu-wasm.git "$qemu_dir"
 git -C "$qemu_dir" checkout --detach "$QEMU_WASM_COMMIT"
-# zlib.net now serves the archived 1.3.1 tarball from /fossils/.
-sed -i 's#https://zlib.net/zlib-#https://zlib.net/fossils/zlib-#' "$qemu_dir/Dockerfile"
+# zlib.net does not reliably serve the archived tarball to CI; use the upstream GitHub release.
+python3 - "$qemu_dir/Dockerfile" <<'PY'
+from pathlib import Path
+import sys
+
+dockerfile = Path(sys.argv[1])
+text = dockerfile.read_text()
+old = "RUN curl -Ls https://zlib.net/zlib-$ZLIB_VERSION.tar.xz | tar xJC /zlib --strip-components=1"
+new = "RUN curl -fsSL https://github.com/madler/zlib/releases/download/v$ZLIB_VERSION/zlib-$ZLIB_VERSION.tar.gz | tar xzC /zlib --strip-components=1"
+if old not in text:
+    raise SystemExit("Pinned QEMU-Wasm Dockerfile no longer has the expected zlib download line")
+dockerfile.write_text(text.replace(old, new, 1))
+PY
 
 docker build -t argondash-qemu-wasm - < "$qemu_dir/Dockerfile"
 docker run --rm -d --name "$builder_name" -v "$qemu_dir:/qemu:ro" argondash-qemu-wasm
