@@ -3,7 +3,6 @@ const languageByClient=new Map();
 const cookiesByClient=new Map();
 let cookieDb;
 const prefix=new URL('__luci__/',self.registration.scope).pathname;
-const sameOrigin=(a,b)=>a.origin===b.origin;
 
 self.addEventListener('message',event=>{
   if(event.data?.type==='argondash-language'&&event.source?.id){
@@ -93,6 +92,7 @@ async function proxyRequest(request,clientId,url){
       .replaceAll('https://192.168.1.1',root)
       .replaceAll('/cgi-bin/',`${root}/cgi-bin/`)
       .replaceAll('/luci-static/',`${root}/luci-static/`)
+      .replace(/(["'])\/ubus(\/?)\1/g,(_,quote,slash)=>`${quote}${root}/ubus${slash}${quote}`)
       .replaceAll('href="/"',`href="${root}/"`)
       .replaceAll("href='/",`href='${root}/`)
       .replaceAll('action="/',`action="${root}/`)

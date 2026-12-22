@@ -1,21 +1,26 @@
 const baseUrl = new URL('./', location.href);
-const proxyPrefix = new URL('__luci__/', baseUrl).pathname;
 const translations = {
-  ru: {release:'Версия OpenWrt',language:'Язык',eyebrow:'Интерактивная демонстрация',title:'OpenWrt с темой ArgonDash',lead:'Запустите полноценный экземпляр OpenWrt прямо в браузере. Выберите ветку прошивки и язык интерфейса.',start:'Запустить демонстрацию',startNote:'Первый запуск загружает образ и может занять несколько минут.',booting:'Запуск виртуального маршрутизатора…',console:'Консоль',hideConsole:'Скрыть консоль',footer:'Работающий экземпляр OpenWrt в браузере · ArgonDash и конфигуратор включены',loading:'Подготовка эмулятора…',registering:'Подключение локального моста…',fetching:'Загрузка образа OpenWrt…',starting:'Запуск гостевой системы…',ready:'Гостевая система загружена. Открываю LuCI…',failed:'Не удалось запустить демонстрацию. Проверьте память браузера и перезагрузите страницу.'},
-  en: {release:'OpenWrt version',language:'Language',eyebrow:'Interactive demo',title:'OpenWrt with ArgonDash',lead:'Run a full OpenWrt instance directly in your browser. Choose a firmware series and interface language.',start:'Start demo',startNote:'The first launch downloads the image and may take a few minutes.',booting:'Starting virtual router…',console:'Console',hideConsole:'Hide console',footer:'Running OpenWrt instance in your browser · ArgonDash and its configurator included',loading:'Preparing emulator…',registering:'Connecting the local bridge…',fetching:'Loading OpenWrt image…',starting:'Starting guest system…',ready:'Guest system started. Opening LuCI…',failed:'Could not start the demo. Check available browser memory and reload the page.'}
+  ru: {release:'Версия OpenWrt',language:'Язык',eyebrow:'Интерактивная демонстрация',title:'OpenWrt с темой ArgonDash',lead:'Запустите полноценный экземпляр OpenWrt прямо в браузере. Выберите ветку прошивки и язык интерфейса.',start:'Запустить демонстрацию',startNote:'Первый запуск загружает образ и может занять несколько минут.',booting:'Запуск виртуального маршрутизатора…',console:'Консоль',hideConsole:'Скрыть консоль',footer:'Работающий экземпляр OpenWrt в браузере · ArgonDash и конфигуратор включены',loading:'Подготовка эмулятора…',registering:'Подключение локального моста…',fetching:'Загрузка образа OpenWrt…',starting:'Запуск гостевой системы…',connecting:'Ожидание ответа LuCI…',ready:'LuCI отвечает. Интерфейс загружен.',failed:'Не удалось запустить демонстрацию. Проверьте память браузера и перезагрузите страницу.'},
+  en: {release:'OpenWrt version',language:'Language',eyebrow:'Interactive demo',title:'OpenWrt with ArgonDash',lead:'Run a full OpenWrt instance directly in your browser. Choose a firmware series and interface language.',start:'Start demo',startNote:'The first launch downloads the image and may take a few minutes.',booting:'Starting virtual router…',console:'Console',hideConsole:'Hide console',footer:'Running OpenWrt instance in your browser · ArgonDash and its configurator included',loading:'Preparing emulator…',registering:'Connecting the local bridge…',fetching:'Loading OpenWrt image…',starting:'Starting guest system…',connecting:'Waiting for LuCI to respond…',ready:'LuCI is responding. Interface loaded.',failed:'Could not start the demo. Check available browser memory and reload the page.'}
 };
 const byId = id => document.getElementById(id);
 const releaseSelect = byId('release');
 const languageSelect = byId('language');
 let language = localStorage.getItem('argondash-demo-language') === 'en' ? 'en' : 'ru';
 let terminal;
+let luciReady=false;
+let luciRetryTimer;
+let guestStateKey='booting';
 
 function tr(key){return translations[language][key] || key;}
+function setGuestState(key){guestStateKey=key;byId('guest-state').textContent=tr(key);}
 function setLanguage(value){
   language=value;
   localStorage.setItem('argondash-demo-language',language);
   document.documentElement.lang=language;
+  document.title=language==='ru'?'ArgonDash — демонстрация OpenWrt':'ArgonDash — OpenWrt demo';
   document.querySelectorAll('[data-i18n]').forEach(node=>{node.textContent=tr(node.dataset.i18n)});
+  setGuestState(guestStateKey);
   byId('console-toggle').textContent=byId('console-wrap').classList.contains('closed')?tr('console'):tr('hideConsole');
   navigator.serviceWorker?.controller?.postMessage({type:'argondash-language',language});
 }
@@ -50,7 +55,7 @@ async function registerBridge(){
 
 function bridgeRequest(message,port){
   const fs=window.argondashModule?.FS;
-  if(!fs){port.postMessage({error:'Emulator filesystem is not ready'});port.close();return;}
+  if(!fs){port.postMessage({error:'Emulator filesystem is not ready'});if(message.path.startsWith('/cgi-bin/luci'))scheduleLuCIRetry();port.close();return;}
   const id=crypto.randomUUID().replaceAll('-','');
   const root='/.wasmenv/argondash-bridge';
   const req=`${root}/requests/${id}`;
@@ -60,7 +65,7 @@ function bridgeRequest(message,port){
     if(message.body?.byteLength) fs.writeFile(`${req}.body`,new Uint8Array(message.body));
     const meta=[message.method,message.path,...message.headers].join('\n')+'\n';
     fs.writeFile(`${req}.meta`,meta);
-  }catch(error){port.postMessage({error:String(error)});port.close();return;}
+  }catch(error){port.postMessage({error:String(error)});if(message.path.startsWith('/cgi-bin/luci'))scheduleLuCIRetry();port.close();return;}
   const started=Date.now();
   const poll=()=>{
     try{
@@ -68,15 +73,34 @@ function bridgeRequest(message,port){
         const status=Number(fs.readFile(`${res}.status`,{encoding:'utf8'}).trim())||502;
         const headers=fs.analyzePath(`${res}.headers`).exists?fs.readFile(`${res}.headers`,{encoding:'utf8'}):'';
         const body=fs.analyzePath(`${res}.body`).exists?fs.readFile(`${res}.body`):new Uint8Array();
+        const payload=body.buffer.slice(body.byteOffset,body.byteOffset+body.byteLength);
         [`.status`,`.headers`,`.body`].forEach(ext=>{try{fs.unlink(`${res}${ext}`)}catch{}});
-        port.postMessage({status,headers,body:body.buffer.slice(body.byteOffset,body.byteOffset+body.byteLength)},[body.buffer]);
+        port.postMessage({status,headers,body:payload},[payload]);
+        if(message.path.startsWith('/cgi-bin/luci')){
+          if(status===200){
+            luciReady=true;
+            clearTimeout(luciRetryTimer);
+            setGuestState('ready');
+            byId('console-wrap').classList.add('closed');
+            byId('console-toggle').textContent=tr('console');
+          }else if(status>=500){
+            scheduleLuCIRetry();
+          }
+        }
         port.close();return;
       }
-      if(Date.now()-started>130000){port.postMessage({error:'OpenWrt request timed out'});port.close();return;}
+      if(Date.now()-started>130000){port.postMessage({error:'OpenWrt request timed out'});scheduleLuCIRetry();port.close();return;}
       setTimeout(poll,50);
-    }catch(error){port.postMessage({error:String(error)});port.close();}
+    }catch(error){port.postMessage({error:String(error)});if(message.path.startsWith('/cgi-bin/luci'))scheduleLuCIRetry();port.close();}
   };
   poll();
+}
+function scheduleLuCIRetry(){
+  if(luciReady||luciRetryTimer||byId('luci').hidden)return;
+  luciRetryTimer=setTimeout(()=>{
+    luciRetryTimer=null;
+    if(!luciReady)byId('luci').src=new URL('__luci__/cgi-bin/luci/',baseUrl).href;
+  },5000);
 }
 if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',event=>{
   if(event.data?.type==='argondash-request'&&event.ports[0])bridgeRequest(event.data,event.ports[0]);
@@ -91,9 +115,9 @@ async function readCompressedImage(url){
 }
 
 async function startDemo(){
-  const start=byId('start');start.disabled=true;
+  const start=byId('start');start.disabled=true;releaseSelect.disabled=true;
   const state=byId('state');
-  const say=key=>{state.textContent=tr(key);byId('guest-state').textContent=tr(key)};
+  const say=key=>{state.textContent=tr(key);setGuestState(key)};
   try{
     byId('welcome').classList.add('hidden');
     byId('emulator').classList.remove('hidden');
@@ -135,16 +159,14 @@ async function startDemo(){
         if(!pty.readable)return (pty.writable?4:0);
         return oldPoll.call(this,stream,timeout);
       };
-    }).catch(error=>{console.error(error);byId('guest-state').textContent=tr('failed')});
+    }).catch(error=>{console.error(error);setGuestState('failed')});
     setTimeout(()=>{
       byId('luci').src=new URL('__luci__/cgi-bin/luci/',baseUrl).href;
       byId('luci').hidden=false;
-      byId('guest-state').textContent=tr('ready');
-      byId('console-wrap').classList.add('closed');
-      byId('console-toggle').textContent=tr('console');
+      setGuestState('connecting');
     },90000);
   }catch(error){
-    console.error(error);say('failed');byId('welcome').classList.remove('hidden');byId('emulator').classList.add('hidden');start.disabled=false;
+    console.error(error);say('failed');byId('welcome').classList.remove('hidden');byId('emulator').classList.add('hidden');start.disabled=false;releaseSelect.disabled=false;
   }
 }
 byId('start').addEventListener('click',startDemo);

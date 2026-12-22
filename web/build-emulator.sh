@@ -91,6 +91,11 @@ build_release() {
   local series="$1" version="$2" suffix archive theme_pattern config_pattern
   local release_dir="$work_dir/imagebuilder-$series" imagebuilder_url packages_dir
   local theme_package config_package theme_ru config_ru kernel rootfs
+  local guest_packages
+  guest_packages="curl luci luci-ssl luci-i18n-base-ru luci-theme-argondash luci-app-argondash-config luci-i18n-argondash-ru luci-i18n-argondash-config-ru kmod-9pnet kmod-fs-9p"
+  if [[ "$series" != '23.05' ]]; then
+    guest_packages+=' kmod-9pvirtio'
+  fi
   if [[ "$series" == '25.12' ]]; then
     suffix='apk'
     theme_pattern='^luci-theme-argondash-.*-25\.12\.x_.*\.apk$'
@@ -132,7 +137,7 @@ build_release() {
   done
 
   PATH="/usr/local/bin:/usr/bin:/bin:$PATH" make -C "$release_dir" image PROFILE=generic \
-    PACKAGES="curl luci luci-ssl luci-i18n-base-ru luci-theme-argondash luci-app-argondash-config luci-i18n-argondash-ru luci-i18n-argondash-config-ru kmod-9pnet kmod-9pvirtio kmod-fs-9p" \
+    PACKAGES="$guest_packages" \
     FILES="$repo_root/web/files"
 
   kernel="$(find "$release_dir/bin/targets/armsr/armv8" -maxdepth 1 -name "openwrt-${version}-armsr-armv8-generic-kernel.bin" -print -quit)"
