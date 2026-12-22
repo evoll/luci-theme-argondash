@@ -5,10 +5,10 @@
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<meta name="theme-color" content="#5e72e4">
 	<title>OpenWrt — LuCI</title>
-	<link rel="stylesheet" href="vendor/theme/www/luci-static/argondash/css/cascade.css?v=1.0.5-luci-native">
-	<link id="dark-theme-css" rel="stylesheet" href="vendor/theme/www/luci-static/argondash/css/dark.css?v=1.0.5-luci-native" media="not all">
-	<link rel="stylesheet" href="demo.css?v=1.0.5-luci-native">
-	<script defer src="demo.js?v=1.0.5-luci-native"></script>
+	<link rel="stylesheet" href="vendor/theme/www/luci-static/argondash/css/cascade.css?v=1.0.5-neutral-layout-2">
+	<link id="dark-theme-css" rel="stylesheet" href="vendor/theme/www/luci-static/argondash/css/dark.css?v=1.0.5-neutral-layout-2" media="not all">
+	<link rel="stylesheet" href="demo.css?v=1.0.5-neutral-layout-2">
+	<script defer src="demo.js?v=1.0.5-neutral-layout-2"></script>
 </head>
 <body class="demo">
 	<main id="login-view" class="login-page">
@@ -45,7 +45,7 @@
 
 	<div id="router-view" class="main" hidden>
 		<aside class="main-left" id="sidebar">
-			<div class="sidenav-header"><a class="brand" href="#overview">EvoHome</a><button id="menu-toggle" class="sidebar-toggle" aria-label="Toggle navigation">☰</button></div>
+			<div class="sidenav-header"><a class="brand" href="#overview">OpenWrt</a><button id="menu-toggle" class="sidebar-toggle" aria-label="Toggle navigation">☰</button></div>
 			<nav aria-label="Main navigation" id="main-navigation"><ul class="nav">
 				<li><a class="menu dashboard-entry" href="#overview" data-page="overview" data-title="Dashboard"><span data-i18n="dashboard">Дашборд</span></a></li>
 				<li class="slide open"><a class="menu" href="#overview" data-title="Status"><span data-i18n="statusGroup">Статус</span></a><ul class="slide-menu">
@@ -68,7 +68,6 @@
 					<li><a href="#configurator" data-page="configurator" data-i18n="configurator">Настройки темы ArgonDash</a></li>
 					<li><a href="#reboot" data-page="reboot" data-i18n="rebootPage">Перезагрузка</a></li>
 				</ul></li>
-				<li class="slide"><a class="menu" href="#podkop" data-title="Services"><span data-i18n="servicesGroup">Службы</span></a><ul class="slide-menu"><li><a href="#podkop" data-page="podkop">Podkop</a></li></ul></li>
 				<li class="slide"><a class="menu" href="#interfaces" data-title="Network"><span data-i18n="networkGroup">Сеть</span></a><ul class="slide-menu">
 					<li><a href="#interfaces" data-page="interfaces" data-i18n="interfaces">Интерфейсы</a></li>
 					<li><a href="#wireless" data-page="wireless" data-i18n="wireless">Беспроводная сеть</a></li>
@@ -80,7 +79,7 @@
 			</ul></nav>
 		</aside>
 		<div class="main-right">
-			<header class="bg-primary"><div class="fill"><div class="container"><div class="flex1"><button id="mobile-menu" class="showSide" aria-label="Toggle navigation">☰</button><a class="brand" href="#overview">EvoHome</a></div><div class="status" id="indicators"><span data-style="active" data-i18n="demoIndicator">ДЕМО</span><select id="runtime-language" aria-label="Language"><option value="ru">RU</option><option value="en">EN</option></select></div></div></div></header>
+			<header class="bg-primary"><div class="fill"><div class="container"><div class="flex1"><button id="mobile-menu" class="showSide" aria-label="Toggle navigation">☰</button><a class="brand" href="#overview">OpenWrt</a></div><div class="status" id="indicators"><span data-style="active" data-i18n="demoIndicator">ДЕМО</span><select id="runtime-language" aria-label="Language"><option value="ru">RU</option><option value="en">EN</option></select></div></div></div></header>
 			<div id="maincontent" data-page="admin-status-overview">
 				<div class="container">
 					<div class="demo-crumb"><a href="#overview">OpenWrt</a><span> / </span><strong id="page-title">Обзор</strong><span class="version-pill" id="selected-version">OpenWrt 24.10</span></div>
