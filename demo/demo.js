@@ -217,6 +217,11 @@
 		localStorage.setItem('argondash-demo-version',state.version); localStorage.setItem('argondash-demo-language',state.language);
 		$('#login-view').hidden = true; $('#router-view').hidden = false; state.page = 'overview'; render();
 	});
+	$('#language').addEventListener('change', event => {
+		state.language = event.target.value;
+		localStorage.setItem('argondash-demo-language',state.language);
+		applyLanguage();
+	});
 	$('#runtime-language').addEventListener('change', event => { state.language = event.target.value; localStorage.setItem('argondash-demo-language',state.language); render(); });
 	$('#content').addEventListener('change', event => {
 		if (event.target.id === 'bg-files') {
