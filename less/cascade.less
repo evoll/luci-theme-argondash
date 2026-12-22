@@ -3178,3 +3178,19 @@ body .main-right > #maincontent .Dashboard .signal-bar * {
   paint-order: stroke fill;
   text-shadow: 0 0 1px #435cc3 !important;
 }
+
+/* Cover custom RSSI widgets whose markup uses signal/rssi-specific class names. */
+body .main-right > #maincontent .Dashboard [class*="signal"],
+body .main-right > #maincontent .Dashboard [class*="signal"]::before,
+body .main-right > #maincontent .Dashboard [class*="signal"]::after,
+body .main-right > #maincontent .Dashboard [class*="signal"] *,
+body .main-right > #maincontent .Dashboard [class*="rssi"],
+body .main-right > #maincontent .Dashboard [class*="rssi"]::before,
+body .main-right > #maincontent .Dashboard [class*="rssi"]::after,
+body .main-right > #maincontent .Dashboard [class*="rssi"] * {
+  color: #fff !important;
+  -webkit-text-fill-color: #fff !important;
+  -webkit-text-stroke: 1.25px #435cc3 !important;
+  paint-order: stroke fill;
+  text-shadow: 0 0 1px #435cc3 !important;
+}
