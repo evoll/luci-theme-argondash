@@ -232,7 +232,7 @@ def main():
                     "stop": "rgb(201, 79, 49)",
                     "startupStart": "rgb(22, 135, 90)",
                     "startupRestart": "rgb(94, 114, 228)",
-                    "startupReload": "rgb(94, 114, 228)",
+                    "startupReload": "rgb(17, 166, 196)",
                     "startupStop": "rgb(201, 79, 49)",
                     "packagePlaceholder": "rgb(168, 178, 196)",
                     "graphText": "rgb(200, 211, 224)",
