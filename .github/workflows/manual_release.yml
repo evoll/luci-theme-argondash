@@ -326,10 +326,10 @@ jobs:
               per_page: 100
             });
             for (const release of releases) {
-              if (!/^v\\d+\\.\\d+\\.\\d+$/.test(release.tag_name) ||
+              if (!/^v\d+\.\d+\.\d+$/.test(release.tag_name) ||
                   compare(release.tag_name, 'v1.0.5') >= 0) continue;
               for (const asset of release.assets) {
-                if (/\\.(ipk|apk)$/i.test(asset.name)) {
+                if (/\.(ipk|apk)$/i.test(asset.name)) {
                   await github.rest.repos.deleteReleaseAsset({
                     owner: context.repo.owner,
                     repo: context.repo.repo,
