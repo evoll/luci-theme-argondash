@@ -689,7 +689,7 @@ body .main-right > #maincontent .cbi-progressbar::after,
 
 /* Keep dashboard labels legible over both the filled signal bar and track. */
 body .cbi-progressbar::after,body .cbi-progressbar>span,body .signalbar,body .signalbar::after,body .signalbar>span,body .signalbar>div,body .signal-bar,body .signal-bar::after,body .signal-bar>span {
- color:#fff!important;font-weight:700!important;background-color:transparent!important;box-shadow:none!important;mix-blend-mode:normal!important;-webkit-text-stroke:0!important;
+ color:#fff!important;font-weight:700!important;box-shadow:none!important;mix-blend-mode:normal!important;-webkit-text-stroke:0!important;
  text-shadow:-1px -1px 2px #101523,0 -1px 2px #101523,1px -1px 2px #101523,-1px 0 2px #101523,1px 0 2px #101523,-1px 1px 2px #101523,0 1px 2px #101523,1px 1px 2px #101523!important;
 }
 body .signalbar::after,body .signal-bar::after {background:transparent!important;border:0!important;padding:0 .2rem!important;}
@@ -706,3 +706,5 @@ body .modal button:disabled,body .modal input:disabled,body .cbi-modal button:di
 /* Package page utility buttons stay blue in dark mode as well. */
 body[data-page*="package"] #maincontent button.cbi-button-neutral,body[data-page*="package"] #maincontent input.cbi-button-neutral,body[data-page*="package"] #maincontent .btn.cbi-button-neutral{color:#fff!important;background:#596fe0!important;border-color:#8294e8!important;}
 body[data-page*="package"] #maincontent button.cbi-button-neutral:not(:disabled):hover,body[data-page*="package"] #maincontent input.cbi-button-neutral:not(:disabled):hover,body[data-page*="package"] #maincontent .btn.cbi-button-neutral:not(:disabled):hover{background:#6b7fec!important;border-color:#a7b3ff!important;}
+
+body .cbi-progressbar::after,body .signalbar::after,body .signalbar>span,body .signal-bar::after,body .signal-bar>span {background:transparent!important;box-shadow:none!important;}
