@@ -5321,3 +5321,15 @@ body .modal .right button.cbi-button-action.important:not(:disabled){color:#fff!
 body .modal .right button.cbi-button-action.important:not(:disabled):hover{background:#11734b!important;border-color:#0a5838!important;}
 body .modal .right button.cbi-button-action.important:not(:disabled):active{background:#0b5b3b!important;border-color:#06452c!important;}
 body .modal .right button.cbi-button-action.important:disabled{color:#fff!important;background:#739c88!important;border:1px solid #5a826f!important;opacity:1!important;box-shadow:none!important;}
+
+
+/* Status overview port cards need clear labels in both themes. */
+body[data-page="admin-status-overview"] .ifacebox {
+  color: #26344b !important; background-color: #f4f6fb !important; border: 1px solid #aeb9ca !important;
+}
+body[data-page="admin-status-overview"] .ifacebox-head,
+body[data-page="admin-status-overview"] .ifacebox-head.active {
+  color: #1c2b43 !important; background-color: #e1e7f0 !important; border-color: #9eacbf !important; font-weight: 700 !important;
+}
+body[data-page="admin-status-overview"] .ifacebox-body,
+body[data-page="admin-status-overview"] .ifacebox-body * { color: #26344b !important; }
