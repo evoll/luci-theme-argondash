@@ -5333,3 +5333,59 @@ body[data-page="admin-status-overview"] .ifacebox-head.active {
 }
 body[data-page="admin-status-overview"] .ifacebox-body,
 body[data-page="admin-status-overview"] .ifacebox-body * { color: #26344b !important; }
+
+
+/* Final network/reboot controls follow the theme accent in both color modes. */
+body[data-page="admin-network-network"] #maincontent .cbi-button-neutral,
+body[data-page="admin-network-wireless"] #maincontent .cbi-button-neutral {
+  color: #fff !important;
+  background: linear-gradient(135deg, var(--primary), var(--dark-primary)) !important;
+  border-color: var(--dark-primary) !important;
+}
+body[data-page="admin-network-network"] #maincontent .cbi-button-neutral:not(:disabled):hover,
+body[data-page="admin-network-wireless"] #maincontent .cbi-button-neutral:not(:disabled):hover {
+  color: #fff !important;
+  background: var(--dark-primary) !important;
+  border-color: var(--dark-primary) !important;
+}
+body[data-page="admin-system-reboot"] #maincontent .cbi-button {
+  color: #fff !important;
+  background: linear-gradient(135deg, var(--primary), var(--dark-primary)) !important;
+  border-color: var(--dark-primary) !important;
+}
+body[data-page="admin-system-reboot"] #maincontent .cbi-button:not(:disabled):hover {
+  color: #fff !important;
+  background: var(--dark-primary) !important;
+  border-color: var(--dark-primary) !important;
+}
+
+/* Keep the password reveal control joined to its API-key field on the configurator. */
+body[data-page*="argondash"] .cbi-value-field .control-group:has(input[type="password"]) {
+  display: inline-flex !important;
+  flex-wrap: nowrap !important;
+  align-items: stretch !important;
+  gap: 0 !important;
+  width: auto !important;
+  max-width: 100%;
+}
+body[data-page*="argondash"] .cbi-value-field .control-group:has(input[type="password"]) > input[type="password"] {
+  box-sizing: border-box !important;
+  flex: 1 1 18rem !important;
+  width: 18rem !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  border-top-right-radius: 0 !important;
+  border-bottom-right-radius: 0 !important;
+}
+body[data-page*="argondash"] .cbi-value-field .control-group:has(input[type="password"]) > .cbi-button {
+  box-sizing: border-box !important;
+  flex: 0 0 auto !important;
+  height: auto !important;
+  min-height: 2.5rem;
+  margin: 0 !important;
+  border-left-width: 0 !important;
+  border-top-left-radius: 0 !important;
+  border-bottom-left-radius: 0 !important;
+}
+
+/* A visible loading badge remains readable while dark.css is active. */
