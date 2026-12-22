@@ -3194,3 +3194,29 @@ body .main-right > #maincontent .Dashboard [class*="rssi"] * {
   paint-order: stroke fill;
   text-shadow: 0 0 1px #435cc3 !important;
 }
+
+/* Keep progress labels white; use only a thin blue glyph outline. */
+body .main-right > #maincontent .cbi-progressbar::after,
+body :is([data-page*="package"], [data-page*="status"]) .cbi-progressbar::after,
+body .main-right > #maincontent .Dashboard [class*="signal"],
+body .main-right > #maincontent .Dashboard [class*="signal"]::before,
+body .main-right > #maincontent .Dashboard [class*="signal"]::after,
+body .main-right > #maincontent .Dashboard [class*="signal"] *,
+body .main-right > #maincontent .Dashboard [class*="rssi"],
+body .main-right > #maincontent .Dashboard [class*="rssi"]::before,
+body .main-right > #maincontent .Dashboard [class*="rssi"]::after,
+body .main-right > #maincontent .Dashboard [class*="rssi"] *,
+body .main-right > #maincontent .Dashboard .signalbar,
+body .main-right > #maincontent .Dashboard .signalbar::before,
+body .main-right > #maincontent .Dashboard .signalbar::after,
+body .main-right > #maincontent .Dashboard .signalbar *,
+body .main-right > #maincontent .Dashboard .signal-bar,
+body .main-right > #maincontent .Dashboard .signal-bar::before,
+body .main-right > #maincontent .Dashboard .signal-bar::after,
+body .main-right > #maincontent .Dashboard .signal-bar * {
+  color: #fff !important;
+  -webkit-text-fill-color: #fff !important;
+  -webkit-text-stroke: .55px #435cc3 !important;
+  paint-order: stroke fill;
+  text-shadow: none !important;
+}
