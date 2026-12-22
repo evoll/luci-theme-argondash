@@ -4868,11 +4868,12 @@ h2 {
 
 /* Sidebar labels may wrap to two lines instead of being clipped. */
 .main-left .slide-menu li a {
-  display: block !important;
+  display: -webkit-box !important;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   white-space: normal !important;
-  overflow-wrap: anywhere !important;
   word-break: normal !important;
-  overflow: visible !important;
+  overflow: hidden !important;
   text-overflow: clip !important;
   line-height: 1.35;
 }
