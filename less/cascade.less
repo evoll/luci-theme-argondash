@@ -3045,3 +3045,56 @@ body[data-page*="package"] #maincontent .btn.cbi-button-neutral:not(:disabled):h
 }
 
 body .cbi-progressbar::after,body .signalbar::after,body .signalbar>span,body .signal-bar::after,body .signal-bar>span {background:transparent!important;box-shadow:none!important;}
+
+/* Focused fixes for the login footer, modal actions, and progress labels. */
+.login-page .login-container .login-form footer,
+.login-page .login-container .login-form footer a,
+.login-page .login-container .login-form footer .luci-link {
+  color: #003fbd !important;
+  text-shadow: none !important;
+}
+.login-page .login-container .login-form footer a:hover {
+  color: #002d87 !important;
+}
+
+/* Modal neutral buttons (Close, Cancel, Browse) use the shared primary palette. */
+body .modal button.cbi-button-neutral,
+body .modal input.cbi-button-neutral,
+body .cbi-modal button.cbi-button-neutral,
+body .cbi-modal input.cbi-button-neutral {
+  color: #fff !important;
+  background: #5e72e4 !important;
+  border: 1px solid #4054b6 !important;
+  box-shadow: 0 2px 7px rgba(47, 65, 145, .28) !important;
+}
+body .modal button.cbi-button-neutral:not(:disabled):hover,
+body .modal input.cbi-button-neutral:not(:disabled):hover,
+body .cbi-modal button.cbi-button-neutral:not(:disabled):hover,
+body .cbi-modal input.cbi-button-neutral:not(:disabled):hover {
+  background: #485dcc !important;
+  border-color: #3549a7 !important;
+}
+body .modal button:disabled,
+body .modal input:disabled,
+body .cbi-modal button:disabled,
+body .cbi-modal input:disabled {
+  color: #fff !important;
+  background: #8290cf !important;
+  border-color: #6678c4 !important;
+  opacity: 1 !important;
+  box-shadow: none !important;
+}
+
+/* Remove the old gray caption chip; keep the progress fill and track unchanged. */
+body .main-right > #maincontent .Dashboard .cbi-progressbar::after,
+body .main-right > #maincontent .cbi-progressbar::after,
+body :is([data-page*="package"], [data-page*="status"]) .cbi-progressbar::after {
+  color: #fff !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  -webkit-text-stroke: 1.25px #344675 !important;
+  paint-order: stroke fill;
+  text-shadow: 0 0 1px #344675 !important;
+  pointer-events: none;
+}
