@@ -368,7 +368,7 @@ button.cbi-button:disabled,
 
 /* Dashboard and package progress labels use a muted dark chip in dark mode. */
 body .main-right > #maincontent .Dashboard .cbi-progressbar::after,
-body [data-page*="package"] .cbi-progressbar::after {
+:is(body[data-page*="package"], body [data-page*="package"]) .cbi-progressbar::after {
   color: #d3dbea !important;
   background: rgba(32, 32, 52, 0.96) !important;
   box-shadow: 0 0 0 1px rgba(200, 211, 224, 0.18);
@@ -397,7 +397,7 @@ body .main-right > #maincontent .Dashboard .signal-bar {
 }
 /* Keep labels legible without masking the real progress fill. */
 body .main-right > #maincontent .Dashboard .cbi-progressbar::after,
-body [data-page*="package"] .cbi-progressbar::after {
+:is(body[data-page*="package"], body [data-page*="package"]) .cbi-progressbar::after {
   color: #fff !important;
   background: transparent !important;
   box-shadow: none !important;
@@ -509,7 +509,7 @@ body .main-right > #maincontent .Dashboard .label-danger {
 
 /* No opaque chip over signal or storage bars: keep the measured fill visible. */
 body .main-right > #maincontent .cbi-progressbar::after,
-body [data-page*="package"] .cbi-progressbar::after {
+:is(body[data-page*="package"], body [data-page*="package"]) .cbi-progressbar::after {
   color: #fff !important;
   background: transparent !important;
   box-shadow: none !important;
@@ -652,36 +652,36 @@ input.cbi-button-negative { color:#fff!important; background:#c94f31!important; 
  
 /* Stronger dashboard and package control contrast in dark mode. */
 body .main-right > #maincontent .cbi-progressbar::after,
-body [data-page*="package"] .cbi-progressbar::after {
+:is(body[data-page*="package"], body [data-page*="package"]) .cbi-progressbar::after {
   color: #fff !important; font-weight: 700 !important; background: transparent !important; box-shadow: none !important;
   mix-blend-mode: normal !important; -webkit-text-stroke: 0 !important; paint-order: normal !important;
   text-shadow: 0 1px 2px rgba(5, 8, 18, .98), 0 0 4px rgba(5, 8, 18, .96) !important;
 }
-body [data-page*="podkop"] #maincontent .Dashboard button:not(.cbi-button-positive):not(.cbi-button-negative):not(.btn-danger),
-body [data-page*="podkop"] #maincontent .Dashboard .btn:not(.btn-success):not(.btn-danger):not(.cbi-button-positive):not(.cbi-button-negative) {
+:is(body[data-page*="podkop"], body [data-page*="podkop"]) #maincontent .Dashboard button:not(.cbi-button-positive):not(.cbi-button-negative):not(.btn-danger),
+:is(body[data-page*="podkop"], body [data-page*="podkop"]) #maincontent .Dashboard .btn:not(.btn-success):not(.btn-danger):not(.cbi-button-positive):not(.cbi-button-negative) {
   color: #fff !important; background: #596fe0 !important; border: 1px solid #8294e8 !important;
   box-shadow: 0 2px 8px rgba(67, 87, 190, .34) !important;
 }
-body [data-page*="podkop"] #maincontent .Dashboard button:not(:disabled):hover,
-body [data-page*="podkop"] #maincontent .Dashboard .btn:not(:disabled):hover {
+:is(body[data-page*="podkop"], body [data-page*="podkop"]) #maincontent .Dashboard button:not(:disabled):hover,
+:is(body[data-page*="podkop"], body [data-page*="podkop"]) #maincontent .Dashboard .btn:not(:disabled):hover {
   color: #fff !important; background: #6b7fec !important; border-color: #a7b3ff !important;
 }
-body [data-page*="package"] button.cbi-button-neutral,
-body [data-page*="package"] input.cbi-button-neutral,
-body [data-page*="package"] .modal button:not(.cbi-button-positive):not(.cbi-button-negative) {
+:is(body[data-page*="package"], body [data-page*="package"]) button.cbi-button-neutral,
+:is(body[data-page*="package"], body [data-page*="package"]) input.cbi-button-neutral,
+:is(body[data-page*="package"], body [data-page*="package"]) .modal button:not(.cbi-button-positive):not(.cbi-button-negative) {
   color: #fff !important; background: #53617d !important; border: 1px solid #9aa8c2 !important;
   box-shadow: 0 2px 8px rgba(0, 0, 0, .35) !important;
 }
-body [data-page*="package"] .modal button:not(:disabled):hover {
+:is(body[data-page*="package"], body [data-page*="package"]) .modal button:not(:disabled):hover {
   color: #fff !important; background: #657693 !important; border-color: #c1ccdc !important;
 }
-body [data-page*="package"] .controls>#pager>.btn[aria-label$="page"] {
+:is(body[data-page*="package"], body [data-page*="package"]) .controls>#pager>.btn[aria-label$="page"] {
   color: #fff !important; background: #596fe0 !important; border: 1px solid #8294e8 !important;
   box-shadow: 0 2px 8px rgba(67, 87, 190, .34) !important;
 }
-body [data-page*="package"] .controls>#pager>.btn[aria-label$="page"]:not(:disabled):hover {
+:is(body[data-page*="package"], body [data-page*="package"]) .controls>#pager>.btn[aria-label$="page"]:not(:disabled):hover {
   color: #fff !important; background: #6b7fec !important; border-color: #a7b3ff !important;
 }
-body [data-page*="package"] .controls>#pager>.btn[aria-label$="page"]:disabled {
+:is(body[data-page*="package"], body [data-page*="package"]) .controls>#pager>.btn[aria-label$="page"]:disabled {
   color: #fff !important; background: #4d5d86 !important; border-color: #7586ad !important; opacity: .9 !important;
 }
