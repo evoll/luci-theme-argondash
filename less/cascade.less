@@ -3276,4 +3276,128 @@ body .cbi-modal button.cbi-button-action:disabled {
   opacity: 1 !important;
   box-shadow: none !important;
 }
-\n\n/* Final dashboard contrast: white labels use a crisp navy halo instead of a blue glyph stroke. */\nbody .main-right > #maincontent .cbi-progressbar::after,\nbody .main-right > #maincontent .Dashboard [class*="signal"],\nbody .main-right > #maincontent .Dashboard [class*="signal"] *,\nbody .main-right > #maincontent .Dashboard [class*="rssi"],\nbody .main-right > #maincontent .Dashboard [class*="rssi"] *,\nbody .main-right > #maincontent .Dashboard .signalbar,\nbody .main-right > #maincontent .Dashboard .signalbar *,\nbody .main-right > #maincontent .Dashboard .signal-bar,\nbody .main-right > #maincontent .Dashboard .signal-bar * {\n  color: #fff !important;\n  -webkit-text-fill-color: #fff !important;\n  -webkit-text-stroke: 0 !important;\n  text-shadow: -1px -1px 0 #152342, 0 -1px 0 #152342, 1px -1px 0 #152342, -1px 0 0 #152342, 1px 0 0 #152342, -1px 1px 0 #152342, 0 1px 0 #152342, 1px 1px 0 #152342 !important;\n}\n\n/* Podkop's latency test uses a pale native button style; keep it blue in both states. */\nbody #maincontent .Dashboard button:not(.cbi-button-positive):not(.cbi-button-negative):not(.btn-danger),\nbody #maincontent .Dashboard input[type="button"]:not(.cbi-button-positive):not(.cbi-button-negative):not(.btn-danger) {\n  color: #fff !important;\n  background: #5e72e4 !important;\n  border: 1px solid #4054b6 !important;\n  box-shadow: 0 2px 6px rgba(47, 65, 145, .24) !important;\n}\nbody #maincontent .Dashboard button:not(:disabled):hover,\nbody #maincontent .Dashboard input[type="button"]:not(:disabled):hover {\n  background: #4b60d0 !important;\n  border-color: #3549a7 !important;\n}\nbody #maincontent .Dashboard button:disabled,\nbody #maincontent .Dashboard input[type="button"]:disabled {\n  color: #e8ecff !important;\n  background: #8290c9 !important;\n  border-color: #6675b4 !important;\n  opacity: 1 !important;\n}\n\n/* The final action in the two-button package upload dialog is green, including after file selection. */\nbody .modal .right > button:last-child:not(:only-child):not(.cbi-button-negative),\nbody .cbi-modal .right > button:last-child:not(:only-child):not(.cbi-button-negative),\nbody .modal .right > input[type="submit"]:last-child,\nbody .cbi-modal .right > input[type="submit"]:last-child {\n  color: #fff !important;\n  background: #16875a !important;\n  border: 1px solid #11734b !important;\n}\nbody .modal .right > button:last-child:not(:only-child):not(.cbi-button-negative):hover,\nbody .cbi-modal .right > button:last-child:not(:only-child):not(.cbi-button-negative):hover,\nbody .modal .right > input[type="submit"]:last-child:hover,\nbody .cbi-modal .right > input[type="submit"]:last-child:hover {\n  background: #11734b !important;\n  border-color: #0c5d3d !important;\n}\nbody .modal .right > button:last-child:disabled,\nbody .cbi-modal .right > button:last-child:disabled,\nbody .modal .right > input[type="submit"]:last-child:disabled,\nbody .cbi-modal .right > input[type="submit"]:last-child:disabled {\n  background: #739c88 !important;\n  border-color: #5a826f !important;\n}\n
+
+
+/* Final dashboard contrast: white labels use a crisp navy halo instead of a blue glyph stroke. */
+body .main-right > #maincontent .cbi-progressbar::after,
+body .main-right > #maincontent .Dashboard [class*="signal"],
+body .main-right > #maincontent .Dashboard [class*="signal"] *,
+body .main-right > #maincontent .Dashboard [class*="rssi"],
+body .main-right > #maincontent .Dashboard [class*="rssi"] *,
+body .main-right > #maincontent .Dashboard .signalbar,
+body .main-right > #maincontent .Dashboard .signalbar *,
+body .main-right > #maincontent .Dashboard .signal-bar,
+body .main-right > #maincontent .Dashboard .signal-bar * {
+  color: #fff !important;
+  -webkit-text-fill-color: #fff !important;
+  -webkit-text-stroke: 0 !important;
+  text-shadow: -1px -1px 0 #152342, 0 -1px 0 #152342, 1px -1px 0 #152342, -1px 0 0 #152342, 1px 0 0 #152342, -1px 1px 0 #152342, 0 1px 0 #152342, 1px 1px 0 #152342 !important;
+}
+
+/* Podkop's latency test uses a pale native button style; keep it blue in both states. */
+body #maincontent .Dashboard button:not(.cbi-button-positive):not(.cbi-button-negative):not(.btn-danger),
+body #maincontent .Dashboard input[type="button"]:not(.cbi-button-positive):not(.cbi-button-negative):not(.btn-danger) {
+  color: #fff !important;
+  background: #5e72e4 !important;
+  border: 1px solid #4054b6 !important;
+  box-shadow: 0 2px 6px rgba(47, 65, 145, .24) !important;
+}
+body #maincontent .Dashboard button:not(:disabled):hover,
+body #maincontent .Dashboard input[type="button"]:not(:disabled):hover {
+  background: #4b60d0 !important;
+  border-color: #3549a7 !important;
+}
+body #maincontent .Dashboard button:disabled,
+body #maincontent .Dashboard input[type="button"]:disabled {
+  color: #e8ecff !important;
+  background: #8290c9 !important;
+  border-color: #6675b4 !important;
+  opacity: 1 !important;
+}
+
+/* The final action in the two-button package upload dialog is green, including after file selection. */
+body .modal .right > button:last-child:not(:only-child):not(.cbi-button-negative),
+body .cbi-modal .right > button:last-child:not(:only-child):not(.cbi-button-negative),
+body .modal .right > input[type="submit"]:last-child,
+body .cbi-modal .right > input[type="submit"]:last-child {
+  color: #fff !important;
+  background: #16875a !important;
+  border: 1px solid #11734b !important;
+}
+body .modal .right > button:last-child:not(:only-child):not(.cbi-button-negative):hover,
+body .cbi-modal .right > button:last-child:not(:only-child):not(.cbi-button-negative):hover,
+body .modal .right > input[type="submit"]:last-child:hover,
+body .cbi-modal .right > input[type="submit"]:last-child:hover {
+  background: #11734b !important;
+  border-color: #0c5d3d !important;
+}
+body .modal .right > button:last-child:disabled,
+body .cbi-modal .right > button:last-child:disabled,
+body .modal .right > input[type="submit"]:last-child:disabled,
+body .cbi-modal .right > input[type="submit"]:last-child:disabled {
+  background: #739c88 !important;
+  border-color: #5a826f !important;
+}
+
+/* Accessible progress tracks: keep labels white over both the filled bar and the track. */
+body .main-right > #maincontent .cbi-progressbar,
+body [data-page*="package"] .cbi-progressbar {
+  background: #64748b !important;
+  border: 1px solid #526178 !important;
+}
+body .main-right > #maincontent .cbi-progressbar::after,
+body [data-page*="package"] .cbi-progressbar::after {
+  color: #fff !important;
+  -webkit-text-fill-color: #fff !important;
+  -webkit-text-stroke: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  text-shadow: -1px -1px 0 #1e2d4d, 0 -1px 0 #1e2d4d, 1px -1px 0 #1e2d4d,
+    -1px 0 0 #1e2d4d, 1px 0 0 #1e2d4d,
+    -1px 1px 0 #1e2d4d, 0 1px 0 #1e2d4d, 1px 1px 0 #1e2d4d !important;
+}
+
+/* Podkop's button has its own class and is outside the standard dashboard button group. */
+body #maincontent button.dashboard-sections-grid-item-test-latency {
+  color: #fff !important;
+  background: #5268d5 !important;
+  border: 1px solid #344aa7 !important;
+  box-shadow: 0 2px 7px rgba(47, 65, 145, .3) !important;
+}
+body #maincontent button.dashboard-sections-grid-item-test-latency:hover {
+  background: #4056c2 !important;
+  border-color: #2e4198 !important;
+}
+body #maincontent button.dashboard-sections-grid-item-test-latency:active {
+  background: #30459f !important;
+  border-color: #243579 !important;
+}
+body #maincontent button.dashboard-sections-grid-item-test-latency:disabled {
+  color: #fff !important;
+  background: #8794c7 !important;
+  border-color: #6877b4 !important;
+  opacity: 1 !important;
+}
+
+/* LuCI's upload modal button is .cbi-button-action.important, and becomes enabled after file selection. */
+body .modal .right button.cbi-button-action.important:not(:disabled) {
+  color: #fff !important;
+  background: #16875a !important;
+  border: 1px solid #0f6e48 !important;
+  box-shadow: 0 2px 7px rgba(22, 135, 90, .3) !important;
+}
+body .modal .right button.cbi-button-action.important:not(:disabled):hover {
+  background: #11734b !important;
+  border-color: #0a5838 !important;
+}
+body .modal .right button.cbi-button-action.important:not(:disabled):active {
+  background: #0b5b3b !important;
+  border-color: #06452c !important;
+}
+body .modal .right button.cbi-button-action.important:disabled {
+  color: #fff !important;
+  background: #739c88 !important;
+  border: 1px solid #5a826f !important;
+  opacity: 1 !important;
+  box-shadow: none !important;
+}
