@@ -3098,3 +3098,67 @@ body :is([data-page*="package"], [data-page*="status"]) .cbi-progressbar::after 
   text-shadow: 0 0 1px #344675 !important;
   pointer-events: none;
 }
+
+/* Semantic colors for LuCI modal controls (buttons may be .btn divs or buttons). */
+body .modal .btn,
+body .cbi-modal .btn {
+  color: #fff !important;
+  background: #5e72e4 !important;
+  border: 1px solid #4054b6 !important;
+  box-shadow: 0 2px 7px rgba(47, 65, 145, .28) !important;
+}
+body .modal .btn:not(:disabled):hover,
+body .cbi-modal .btn:not(:disabled):hover {
+  color: #fff !important;
+  background: #485dcc !important;
+  border-color: #3549a7 !important;
+}
+body .modal .right > .btn:not(.cbi-button-positive):not(.cbi-button-negative):not(.cbi-button-action),
+body .cbi-modal .right > .btn:not(.cbi-button-positive):not(.cbi-button-negative):not(.cbi-button-action) {
+  color: #fff !important;
+  background: #c94f31 !important;
+  border-color: #a63d27 !important;
+  box-shadow: 0 2px 7px rgba(166, 61, 39, .24) !important;
+}
+body .modal .btn.cbi-button-positive,
+body .cbi-modal .btn.cbi-button-positive,
+body .modal .btn.cbi-button-action[data-command="install"],
+body .modal .btn.cbi-button-action.important,
+body .cbi-modal .btn.cbi-button-action[data-command="install"],
+body .cbi-modal .btn.cbi-button-action.important {
+  color: #fff !important;
+  background: #16875a !important;
+  border-color: #11734b !important;
+  box-shadow: 0 2px 7px rgba(22, 135, 90, .28) !important;
+}
+body .modal .btn.cbi-button-negative,
+body .cbi-modal .btn.cbi-button-negative {
+  color: #fff !important;
+  background: #c94f31 !important;
+  border-color: #a63d27 !important;
+}
+body .modal .btn:disabled,
+body .cbi-modal .btn:disabled,
+body .modal .btn.cbi-button-action.important:disabled,
+body .cbi-modal .btn.cbi-button-action.important:disabled {
+  color: #fff !important;
+  background: #739c88 !important;
+  border-color: #5a826f !important;
+  opacity: 1 !important;
+  box-shadow: none !important;
+}
+
+/* White progress text with a blue outline matching the filled bar; no caption overlay. */
+body .main-right > #maincontent .Dashboard .cbi-progressbar::after,
+body .main-right > #maincontent .cbi-progressbar::after,
+body :is([data-page*="package"], [data-page*="status"]) .cbi-progressbar::after {
+  color: #fff !important;
+  background: transparent !important;
+  background-image: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  -webkit-text-stroke: 1.25px #5e72e4 !important;
+  paint-order: stroke fill;
+  text-shadow: 0 0 1px #5e72e4 !important;
+  pointer-events: none;
+}
