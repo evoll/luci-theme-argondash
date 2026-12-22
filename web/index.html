@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10131c">
+  <title>ArgonDash — демонстрация OpenWrt</title>
+  <link rel="stylesheet" href="./app.css">
+  <link rel="stylesheet" href="https://unpkg.com/xterm@5.3.0/css/xterm.css" crossorigin="anonymous">
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <a class="brand" href="./" aria-label="ArgonDash demo">ArgonDash <span>OpenWrt demo</span></a>
+      <div class="selectors">
+        <label><span data-i18n="release">Версия OpenWrt</span>
+          <select id="release"><option value="23.05">23.05</option><option value="24.10">24.10</option><option value="25.12">25.12</option></select>
+        </label>
+        <label><span data-i18n="language">Язык</span>
+          <select id="language"><option value="ru">Русский</option><option value="en">English</option></select>
+        </label>
+      </div>
+    </header>
+
+    <section class="intro" id="welcome">
+      <p class="eyebrow" data-i18n="eyebrow">Интерактивная демонстрация</p>
+      <h1 data-i18n="title">OpenWrt с темой ArgonDash</h1>
+      <p class="lead" data-i18n="lead">Запустите полноценный экземпляр OpenWrt прямо в браузере. Выберите ветку прошивки и язык интерфейса.</p>
+      <div class="actions">
+        <button class="primary" id="start" type="button" data-i18n="start">Запустить демонстрацию</button>
+        <span class="note" data-i18n="startNote">Первый запуск загружает образ и может занять несколько минут.</span>
+      </div>
+      <p class="state" id="state" role="status" aria-live="polite"></p>
+    </section>
+
+    <section class="emulator hidden" id="emulator" aria-label="OpenWrt emulator">
+      <div class="toolbar">
+        <div><strong id="guest-title">OpenWrt</strong><span class="guest-state" id="guest-state" data-i18n="booting">Запуск виртуального маршрутизатора…</span></div>
+        <button class="quiet" id="console-toggle" type="button" data-i18n="console">Консоль</button>
+      </div>
+      <iframe id="luci" title="OpenWrt LuCI" hidden></iframe>
+      <div class="console-wrap" id="console-wrap"><div id="terminal"></div></div>
+    </section>
+
+    <footer><span data-i18n="footer">Работающий экземпляр OpenWrt в браузере · ArgonDash и конфигуратор включены</span></footer>
+  </main>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

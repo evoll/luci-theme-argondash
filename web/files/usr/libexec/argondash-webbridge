@@ -1,0 +1,58 @@
+#!/bin/sh
+
+bridge=/mnt/wasm0/argondash-bridge
+requests="$bridge/requests"
+responses="$bridge/responses"
+cr=$(printf '\r')
+mkdir -p "$requests" "$responses"
+
+while :; do
+	found=0
+	for request in "$requests"/*.meta; do
+		[ -f "$request" ] || continue
+		found=1
+		id=${request##*/}
+		id=${id%.meta}
+		work="$requests/$id.processing"
+		mv "$request" "$work" 2>/dev/null || continue
+		body="$requests/$id.body"
+		response_headers="$responses/$id.headers"
+		response_body="$responses/$id.body"
+		response_status="$responses/$id.status"
+		response_error="$responses/$id.error"
+		{
+			IFS= read -r method || method=GET
+			IFS= read -r path || path=/
+		} < "$work"
+		case "$method" in
+			GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS) ;;
+			*) printf '400\n' > "$response_status"; : > "$response_body"; rm -f "$work" "$body"; continue ;;
+		esac
+		case "$path" in
+			/*) ;;
+			*) printf '400\n' > "$response_status"; : > "$response_body"; rm -f "$work" "$body"; continue ;;
+		esac
+		set -- --silent --show-error --compressed --max-time 120 --request "$method" \
+			--dump-header "$response_headers" --output "$response_body" \
+			--write-out '%{http_code}' --header 'Host: 192.168.1.1'
+		line_number=0
+		while IFS= read -r header || [ -n "$header" ]; do
+			line_number=$((line_number + 1))
+			[ "$line_number" -gt 2 ] || continue
+			[ -n "$header" ] || continue
+			case "$header" in
+				[Hh][Oo][Ss][Tt]:*|[Cc][Oo][Nn][Tt][Ee][Nn][Tt]-[Ll][Ee][Nn][Gg][Tt][Hh]:*|[Cc][Oo][Nn][Nn][Ee][Cc][Tt][Ii][Oo][Nn]:*) continue ;;
+				*"$cr"*) continue ;;
+			esac
+			set -- "$@" --header "$header"
+		done < "$work"
+		if [ -f "$body" ] && [ -s "$body" ]; then
+			set -- "$@" --data-binary "@$body"
+		fi
+		status=$(curl "$@" "http://127.0.0.1$path" 2>"$response_error") || status=502
+		case "$status" in ''|*[!0-9]*) status=502 ;; esac
+		printf '%s\n' "$status" > "$response_status"
+		rm -f "$work" "$body" "$response_error"
+	done
+	[ "$found" -eq 1 ] || sleep 0.1
+done

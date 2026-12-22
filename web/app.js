@@ -1,0 +1,148 @@
+const baseUrl = new URL('./', location.href);
+const proxyPrefix = new URL('__luci__/', baseUrl).pathname;
+const translations = {
+  ru: {release:'Версия OpenWrt',language:'Язык',eyebrow:'Интерактивная демонстрация',title:'OpenWrt с темой ArgonDash',lead:'Запустите полноценный экземпляр OpenWrt прямо в браузере. Выберите ветку прошивки и язык интерфейса.',start:'Запустить демонстрацию',startNote:'Первый запуск загружает образ и может занять несколько минут.',booting:'Запуск виртуального маршрутизатора…',console:'Консоль',hideConsole:'Скрыть консоль',footer:'Работающий экземпляр OpenWrt в браузере · ArgonDash и конфигуратор включены',loading:'Подготовка эмулятора…',registering:'Подключение локального моста…',fetching:'Загрузка образа OpenWrt…',starting:'Запуск гостевой системы…',ready:'Гостевая система загружена. Открываю LuCI…',failed:'Не удалось запустить демонстрацию. Проверьте память браузера и перезагрузите страницу.'},
+  en: {release:'OpenWrt version',language:'Language',eyebrow:'Interactive demo',title:'OpenWrt with ArgonDash',lead:'Run a full OpenWrt instance directly in your browser. Choose a firmware series and interface language.',start:'Start demo',startNote:'The first launch downloads the image and may take a few minutes.',booting:'Starting virtual router…',console:'Console',hideConsole:'Hide console',footer:'Running OpenWrt instance in your browser · ArgonDash and its configurator included',loading:'Preparing emulator…',registering:'Connecting the local bridge…',fetching:'Loading OpenWrt image…',starting:'Starting guest system…',ready:'Guest system started. Opening LuCI…',failed:'Could not start the demo. Check available browser memory and reload the page.'}
+};
+const byId = id => document.getElementById(id);
+const releaseSelect = byId('release');
+const languageSelect = byId('language');
+let language = localStorage.getItem('argondash-demo-language') === 'en' ? 'en' : 'ru';
+let terminal;
+
+function tr(key){return translations[language][key] || key;}
+function setLanguage(value){
+  language=value;
+  localStorage.setItem('argondash-demo-language',language);
+  document.documentElement.lang=language;
+  document.querySelectorAll('[data-i18n]').forEach(node=>{node.textContent=tr(node.dataset.i18n)});
+  byId('console-toggle').textContent=byId('console-wrap').classList.contains('closed')?tr('console'):tr('hideConsole');
+  navigator.serviceWorker?.controller?.postMessage({type:'argondash-language',language});
+}
+languageSelect.value=language;
+setLanguage(language);
+languageSelect.addEventListener('change',()=>setLanguage(languageSelect.value));
+
+async function registerBridge(){
+  if(!('serviceWorker' in navigator)) throw new Error('Service workers are unavailable');
+  await navigator.serviceWorker.register(new URL('./bridge-sw.js',baseUrl),{scope:baseUrl.pathname,updateViaCache:'none'});
+  await navigator.serviceWorker.ready;
+  if(!navigator.serviceWorker.controller){
+    await new Promise((resolve,reject)=>{
+      const timeout=setTimeout(()=>reject(new Error('Bridge service worker did not take control')),12000);
+      navigator.serviceWorker.addEventListener('controllerchange',()=>{clearTimeout(timeout);resolve()},{once:true});
+      if(navigator.serviceWorker.controller){clearTimeout(timeout);resolve();}
+    });
+  }
+  navigator.serviceWorker.controller?.postMessage({type:'argondash-language',language});
+  if(!crossOriginIsolated){
+    const attempts=Number(sessionStorage.getItem('argondash-coi-attempts')||'0');
+    if(attempts===0){
+      sessionStorage.setItem('argondash-coi-attempts','1');
+      sessionStorage.setItem('argondash-demo-release',releaseSelect.value);
+      location.reload();
+      await new Promise(()=>{});
+    }
+    throw new Error('Cross-origin isolation is not active');
+  }
+  sessionStorage.removeItem('argondash-coi-attempts');
+}
+
+function bridgeRequest(message,port){
+  const fs=window.argondashModule?.FS;
+  if(!fs){port.postMessage({error:'Emulator filesystem is not ready'});port.close();return;}
+  const id=crypto.randomUUID().replaceAll('-','');
+  const root='/.wasmenv/argondash-bridge';
+  const req=`${root}/requests/${id}`;
+  const res=`${root}/responses/${id}`;
+  try{
+    fs.mkdirTree(`${root}/requests`);fs.mkdirTree(`${root}/responses`);
+    if(message.body?.byteLength) fs.writeFile(`${req}.body`,new Uint8Array(message.body));
+    const meta=[message.method,message.path,...message.headers].join('\n')+'\n';
+    fs.writeFile(`${req}.meta`,meta);
+  }catch(error){port.postMessage({error:String(error)});port.close();return;}
+  const started=Date.now();
+  const poll=()=>{
+    try{
+      if(fs.analyzePath(`${res}.status`).exists){
+        const status=Number(fs.readFile(`${res}.status`,{encoding:'utf8'}).trim())||502;
+        const headers=fs.analyzePath(`${res}.headers`).exists?fs.readFile(`${res}.headers`,{encoding:'utf8'}):'';
+        const body=fs.analyzePath(`${res}.body`).exists?fs.readFile(`${res}.body`):new Uint8Array();
+        [`.status`,`.headers`,`.body`].forEach(ext=>{try{fs.unlink(`${res}${ext}`)}catch{}});
+        port.postMessage({status,headers,body:body.buffer.slice(body.byteOffset,body.byteOffset+body.byteLength)},[body.buffer]);
+        port.close();return;
+      }
+      if(Date.now()-started>130000){port.postMessage({error:'OpenWrt request timed out'});port.close();return;}
+      setTimeout(poll,50);
+    }catch(error){port.postMessage({error:String(error)});port.close();}
+  };
+  poll();
+}
+navigator.serviceWorker.addEventListener('message',event=>{
+  if(event.data?.type==='argondash-request'&&event.ports[0])bridgeRequest(event.data,event.ports[0]);
+});
+
+async function readCompressedImage(url){
+  const response=await fetch(url);
+  if(!response.ok)throw new Error(`Image download failed: ${response.status}`);
+  if(!response.body?.pipeThrough)throw new Error('Streaming decompression is unavailable');
+  const raw=await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  return new Uint8Array(raw);
+}
+
+async function startDemo(){
+  const start=byId('start');start.disabled=true;
+  const state=byId('state');
+  const say=key=>{state.textContent=tr(key);byId('guest-state').textContent=tr(key)};
+  try{
+    byId('welcome').classList.add('hidden');
+    byId('emulator').classList.remove('hidden');
+    say('registering');await registerBridge();
+    say('fetching');
+    const series=releaseSelect.value;
+    const [kernelResponse,rootfs]=await Promise.all([
+      fetch(new URL(`assets/openwrt/${series}/kernel.bin`,baseUrl)),
+      readCompressedImage(new URL(`assets/openwrt/${series}/rootfs.ext4.gz`,baseUrl))
+    ]);
+    if(!kernelResponse.ok)throw new Error(`Kernel download failed: ${kernelResponse.status}`);
+    const kernel=new Uint8Array(await kernelResponse.arrayBuffer());
+    if(!kernel.byteLength||!rootfs.byteLength)throw new Error('OpenWrt image is empty');
+    byId('guest-title').textContent=`OpenWrt ${series}`;
+    await import('https://unpkg.com/xterm@5.3.0/lib/xterm.js');
+    await import('https://unpkg.com/xterm-pty@0.10.1/index.js');
+    const Terminal=globalThis.Terminal;
+    if(!Terminal||typeof globalThis.openpty!=='function')throw new Error('Terminal dependencies did not load');
+    terminal=new Terminal({convertEol:true,cursorBlink:true,fontSize:13,theme:{background:'#0b0d13',foreground:'#e7edf9'}});
+    terminal.open(byId('terminal'));
+    const {master,slave}=openpty();terminal.loadAddon(master);
+    say('starting');
+    const Module={
+      pty:slave,
+      mainScriptUrlOrBlob:new URL('assets/qemu/qemu.js',baseUrl).href,
+      arguments:['-nographic','-m','768M','-smp','2','-accel','tcg,tb-size=500','-L','/pack/',
+        '-machine','virt','-kernel','/pack/kernel.bin','-drive','if=virtio,format=raw,file=/pack/rootfs.ext4',
+        '-append','console=ttyAMA0,115200 earlycon=pl011,mmio,0x9000000 root=/dev/vda rootwait rw loglevel=4',
+        '-virtfs','local,path=/.wasmenv,mount_tag=wasm0,security_model=none,id=wasm0'],
+      preRun:[mod=>{mod.FS.mkdir('/pack');mod.FS.mkdir('/.wasmenv');mod.FS.mkdir('/.wasmenv/argondash-bridge');mod.FS.writeFile('/pack/kernel.bin',kernel);mod.FS.writeFile('/pack/rootfs.ext4',rootfs);mod.FS.mkdir('/.wasmenv/argondash-bridge/requests');mod.FS.mkdir('/.wasmenv/argondash-bridge/responses')}]
+    };
+    window.argondashModule=Module;
+    const {default:initQemu}=await import(new URL('assets/qemu/qemu.js',baseUrl));
+    initQemu(Module);
+    setTimeout(()=>{
+      byId('luci').src=new URL('__luci__/cgi-bin/luci/',baseUrl).href;
+      byId('luci').hidden=false;
+      byId('guest-state').textContent=tr('ready');
+      byId('console-wrap').classList.add('closed');
+      byId('console-toggle').textContent=tr('console');
+    },90000);
+  }catch(error){
+    console.error(error);say('failed');byId('welcome').classList.remove('hidden');byId('emulator').classList.add('hidden');start.disabled=false;
+  }
+}
+byId('start').addEventListener('click',startDemo);
+byId('console-toggle').addEventListener('click',()=>{
+  const closed=byId('console-wrap').classList.toggle('closed');
+  byId('console-toggle').textContent=closed?tr('console'):tr('hideConsole');
+});
+const pendingRelease=sessionStorage.getItem('argondash-demo-release');
+if(pendingRelease){sessionStorage.removeItem('argondash-demo-release');releaseSelect.value=pendingRelease;startDemo();}

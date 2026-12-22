@@ -23,7 +23,12 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
       - name: Install image builder tools
-        run: sudo apt-get update && sudo apt-get install -y coreutils zstd jq
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y coreutils zstd jq
+          sudo ln -sf /usr/bin/install /usr/local/bin/ginstall
+      - name: Set up Docker build cache
+        uses: docker/setup-buildx-action@v3
       - name: Build QEMU-Wasm and the three OpenWrt guests
         run: bash web/build-emulator.sh
       - name: Upload emulator and guest images

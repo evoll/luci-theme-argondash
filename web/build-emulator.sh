@@ -26,7 +26,12 @@ if old not in text:
 dockerfile.write_text(text.replace(old, new, 1))
 PY
 
-docker build -t argondash-qemu-wasm - < "$qemu_dir/Dockerfile"
+if [[ "${GITHUB_ACTIONS:-false}" == 'true' ]]; then
+  docker buildx build --cache-from type=gha --cache-to type=gha,mode=max --load \
+    -t argondash-qemu-wasm - < "$qemu_dir/Dockerfile"
+else
+  docker build -t argondash-qemu-wasm - < "$qemu_dir/Dockerfile"
+fi
 docker run --rm -d --name "$builder_name" -v "$qemu_dir:/qemu" argondash-qemu-wasm
 cleanup() { docker rm -f "$builder_name" >/dev/null 2>&1 || true; }
 trap cleanup EXIT
@@ -99,7 +104,7 @@ build_release() {
   done
 
   make -C "$release_dir" image PROFILE=generic \
-    PACKAGES="luci luci-ssl luci-i18n-base-ru luci-theme-argondash luci-app-argondash-config luci-i18n-argondash-ru luci-i18n-argondash-config-ru" \
+    PACKAGES="curl luci luci-ssl luci-i18n-base-ru luci-theme-argondash luci-app-argondash-config luci-i18n-argondash-ru luci-i18n-argondash-config-ru kmod-9pnet kmod-9pvirtio kmod-fs-9p" \
     FILES="$repo_root/web/files"
 
   kernel="$(find "$release_dir/bin/targets/armsr/armv8" -maxdepth 1 -name "openwrt-${version}-armsr-armv8-generic-kernel.bin" -print -quit)"
