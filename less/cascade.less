@@ -3027,3 +3027,19 @@ body .cbi-modal input:disabled {
 .login-page .login-container .login-form footer .luci-link {
   color: #10244a !important;
 }
+
+
+/* Package page neutral actions such as “Configure opkg” use the clear primary action color. */
+body[data-page*="package"] #maincontent button.cbi-button-neutral,
+body[data-page*="package"] #maincontent input.cbi-button-neutral,
+body[data-page*="package"] #maincontent .btn.cbi-button-neutral {
+  color: #fff !important;
+  background: #5e72e4 !important;
+  border-color: #4054b6 !important;
+}
+body[data-page*="package"] #maincontent button.cbi-button-neutral:not(:disabled):hover,
+body[data-page*="package"] #maincontent input.cbi-button-neutral:not(:disabled):hover,
+body[data-page*="package"] #maincontent .btn.cbi-button-neutral:not(:disabled):hover {
+  background: #485dcc !important;
+  border-color: #3549a7 !important;
+}
