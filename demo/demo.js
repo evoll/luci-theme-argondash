@@ -11,16 +11,16 @@
 
 	const text = {
 		ru: {
-			loginTitle:'Вход в систему',loginIntro:'Войдите в демонстрационный интерфейс LuCI.',firmwareVersion:'Версия OpenWrt',language:'Язык',password:'Пароль',login:'Войти',demoNotice:'Демо: пароль не проверяется, настройки не отправляются на роутер.',packages:'Пакеты',overview:'Обзор',interfaces:'Интерфейсы',wireless:'Беспроводная сеть',system:'Система',configurator:'Настройки темы',logout:'Выход',demoFooter:'Браузерная демонстрация',
-			health:'Состояние системы',uptime:'Время работы',load:'Средняя нагрузка',memory:'Память',storage:'Хранилище',network:'Сеть',received:'Принято',sent:'Отправлено',activeConnections:'Активные соединения',connected:'Подключено',disconnected:'Нет соединения',device:'Устройство',protocol:'Протокол',ipv4:'Подключение IPv4 (внешняя сеть)',ipv6:'Подключение IPv6 (внешняя сеть)',wirelessNetworks:'Беспроводные сети',channel:'Канал',rate:'Битрейт',clients:'Клиенты',ssid:'SSID',encryption:'Шифрование',host:'Хост',address:'Адрес',actions:'Действия',restart:'Перезапустить',stop:'Остановить',edit:'Редактировать',delete:'Удалить',disconnect:'Отключить',search:'Поиск',add:'Добавить',save:'Сохранить',apply:'Применить',reset:'Сбросить',cancel:'Отмена',
+			loginTitle:'Вход в систему',loginIntro:'Войдите в демонстрационный интерфейс LuCI.',firmwareVersion:'Версия OpenWrt',language:'Язык',username:'Имя пользователя',password:'Пароль',login:'Войти',demoNotice:'Браузерное демо: учётные данные не проверяются, изменения не отправляются на роутер.',packages:'Пакеты',dashboard:'Дашборд',statusGroup:'Статус',systemGroup:'Система',servicesGroup:'Службы',networkGroup:'Сеть',overview:'Обзор',interfaces:'Интерфейсы',wireless:'Беспроводная сеть',system:'Система',configurator:'Настройки темы ArgonDash',logout:'Выйти',demoFooter:'Браузерная демонстрация',demoIndicator:'ДЕМО',routing:'Маршрутизация',firewall:'Межсетевой экран',logs:'Системный журнал',processes:'Процессы',channels:'Анализ каналов',monitoring:'Мониторинг',administration:'Администрирование',packageList:'Пакеты',startup:'Автозапуск',scheduler:'Планировщик',leds:'Индикаторы',backup:'Восстановление / Обновление',rebootPage:'Перезагрузка',
+			health:'Состояние системы',uptime:'Время работы',load:'Средняя нагрузка',memory:'Память',storage:'Хранилище',network:'Сеть',received:'Принято',sent:'Передано',activeConnections:'Активные соединения',connected:'Подключено',disconnected:'Нет соединения',device:'Устройство',protocol:'Протокол',ipv4:'Подключение IPv4 (внешняя сеть)',ipv6:'Подключение IPv6 (внешняя сеть)',wirelessNetworks:'Беспроводная сеть',channel:'Канал',rate:'Битрейт',clients:'Подключённые клиенты',ssid:'SSID',encryption:'Шифрование',host:'Хост',address:'Адрес',actions:'Действия',restart:'Перезапустить',stop:'Остановить',edit:'Редактировать',delete:'Удалить',disconnect:'Отключить',search:'Поиск',add:'Добавить',save:'Сохранить',apply:'Применить',reset:'Сбросить',cancel:'Сброс',lan:'Сеть lan',wan:'Сеть wan',portStatus:'Состояние портов',noLink:'нет соединения',
 			configTitle:'Конфигурация темы ArgonDash',configIntro:'Предпросмотр конфигуратора из последней собранной версии.',general:'Основные',mode:'Режим темы',systemMode:'Следовать системе',lightMode:'Всегда светлая',darkMode:'Всегда тёмная',wallpaper:'Источник обоев страницы входа',local:'Локальный фон',bing:'Bing',unsplash:'Unsplash',wallhaven:'Wallhaven',wallhavenTag:'ID тега Wallhaven',collection:'ID коллекции Unsplash',apiKey:'API-ключ',exactRes:'Wallhaven: точное разрешение',lightTheme:'Светлая тема',darkTheme:'Тёмная тема',primary:'Основной цвет',opacity:'Прозрачность панели',blur:'Размытие панели',sidebar:'Боковая панель и верхний баннер',topColor:'Верхний цвет градиента',bottomColor:'Нижний цвет градиента',backgrounds:'Фоновые файлы',chooseFile:'Выбрать файл',configSaved:'Демонстрационные настройки сохранены',applied:'Изменения применены в демо',demoOnly:'Все действия выполняются только в браузере. Роутер не подключён.',languagePack:'Пакеты русского языка для этой версии OpenWrt',englishBuiltIn:'English встроен в интерфейс',lastBuilt:'Загруженные сборки',
-			pageNames:{overview:'Обзор',interfaces:'Интерфейсы',wireless:'Беспроводная сеть',system:'Система',configurator:'Настройки темы'},networkTitle:'Сетевые интерфейсы',status:'Состояние',model:'Модель',target:'Платформа',kernel:'Ядро',firmware:'Версия прошивки',packageManager:'Менеджер пакетов',packageFormat:'Формат пакета',uptimeValue:'9 дней 12 часов',running:'Работает',storageUsed:'Занято',management:'Управление',reboot:'Выполнить перезагрузку',loadPage:'Загрузка страницы…'
+			pageNames:{overview:'Обзор',interfaces:'Интерфейсы',wireless:'Беспроводная сеть',system:'Система',configurator:'Настройки темы ArgonDash',routing:'Маршрутизация',firewall:'Межсетевой экран',logs:'Системный журнал',processes:'Процессы',channels:'Анализ каналов',monitoring:'Мониторинг',administration:'Администрирование',packages:'Пакеты',startup:'Автозапуск',scheduler:'Планировщик',leds:'Индикаторы',backup:'Восстановление / Обновление',reboot:'Перезагрузка',podkop:'Podkop',dhcp:'DHCP и DNS','network-routing':'Маршрутизация','network-firewall':'Межсетевой экран'},networkTitle:'Сетевые интерфейсы',status:'Состояние',model:'Модель',target:'Платформа',kernel:'Ядро',firmware:'Версия прошивки',packageManager:'Менеджер пакетов',packageFormat:'Формат пакета',uptimeValue:'9 дней 12 часов',running:'Работает',storageUsed:'Занято',management:'Управление',rebootButton:'Выполнить перезагрузку',loadPage:'Загрузка страницы…',gateway:'Шлюз',dns:'DNS',expires:'Истекает',connectedFor:'Подключён',lease:'До конца аренды',permanentLease:'Бессрочная аренда',networkDevice:'Порт коммутатора',protocolDhcp:'DHCP-клиент',protocolDhcp6:'DHCPv6-клиент',interfaceSettings:'Основные настройки сети',disabled:'Отключено',enabled:'Включено',modeLabel:'Режим работы',rate24:'272 Мбит/с',rate5:'759 Мбит/с'
 		},
 		en: {
-			loginTitle:'Log in',loginIntro:'Enter the LuCI demo interface.',firmwareVersion:'OpenWrt version',language:'Language',password:'Password',login:'Log in',demoNotice:'Demo only: the password is not checked and settings are not sent to a router.',packages:'Packages',overview:'Overview',interfaces:'Interfaces',wireless:'Wireless',system:'System',configurator:'Theme settings',logout:'Log out',demoFooter:'Browser demo',
-			health:'System status',uptime:'Uptime',load:'Average load',memory:'Memory',storage:'Storage',network:'Network',received:'Received',sent:'Sent',activeConnections:'Active connections',connected:'Connected',disconnected:'No connection',device:'Device',protocol:'Protocol',ipv4:'IPv4 upstream',ipv6:'IPv6 upstream',wirelessNetworks:'Wireless networks',channel:'Channel',rate:'Bitrate',clients:'Clients',ssid:'SSID',encryption:'Encryption',host:'Host',address:'Address',actions:'Actions',restart:'Restart',stop:'Stop',edit:'Edit',delete:'Delete',disconnect:'Disconnect',search:'Scan',add:'Add',save:'Save',apply:'Apply',reset:'Reset',cancel:'Cancel',
+			loginTitle:'Log in',loginIntro:'Sign in to the LuCI demo interface.',firmwareVersion:'OpenWrt version',language:'Language',username:'Username',password:'Password',login:'Log in',demoNotice:'Browser demo: credentials are not checked and changes are not sent to a router.',packages:'Packages',dashboard:'Dashboard',statusGroup:'Status',systemGroup:'System',servicesGroup:'Services',networkGroup:'Network',overview:'Overview',interfaces:'Interfaces',wireless:'Wireless',system:'System',configurator:'ArgonDash theme settings',logout:'Log out',demoFooter:'Browser demo',demoIndicator:'DEMO',routing:'Routing',firewall:'Firewall',logs:'System log',processes:'Processes',channels:'Channel analysis',monitoring:'Monitoring',administration:'Administration',packageList:'Packages',startup:'Startup',scheduler:'Scheduled tasks',leds:'LED configuration',backup:'Backup / Flash firmware',rebootPage:'Reboot',
+			health:'System status',uptime:'Uptime',load:'Load average',memory:'Memory',storage:'Storage',network:'Network',received:'Received',sent:'Transmitted',activeConnections:'Active connections',connected:'Connected',disconnected:'No connection',device:'Device',protocol:'Protocol',ipv4:'IPv4 upstream',ipv6:'IPv6 upstream',wirelessNetworks:'Wireless',channel:'Channel',rate:'Bitrate',clients:'Associated stations',ssid:'SSID',encryption:'Encryption',host:'Host',address:'Address',actions:'Actions',restart:'Restart',stop:'Stop',edit:'Edit',delete:'Delete',disconnect:'Disconnect',search:'Scan',add:'Add',save:'Save',apply:'Apply',reset:'Reset',cancel:'Reset',lan:'Network lan',wan:'Network wan',portStatus:'Port status',noLink:'no link',
 			configTitle:'ArgonDash theme configuration',configIntro:'Preview of the latest built configurator.',general:'General',mode:'Theme mode',systemMode:'Follow system',lightMode:'Always light',darkMode:'Always dark',wallpaper:'Login wallpaper source',local:'Local files',bing:'Bing',unsplash:'Unsplash',wallhaven:'Wallhaven',wallhavenTag:'Wallhaven tag ID',collection:'Unsplash collection ID',apiKey:'API key',exactRes:'Wallhaven: exact resolution',lightTheme:'Light theme',darkTheme:'Dark theme',primary:'Primary color',opacity:'Panel transparency',blur:'Panel blur radius',sidebar:'Sidebar and page banner',topColor:'Gradient top color',bottomColor:'Gradient bottom color',backgrounds:'Background files',chooseFile:'Choose file',configSaved:'Demo settings saved',applied:'Changes applied in the demo',demoOnly:'All actions stay in this browser. No router is connected.',languagePack:'Russian packages for this OpenWrt version',englishBuiltIn:'English is built in',lastBuilt:'Loaded builds',
-			pageNames:{overview:'Overview',interfaces:'Interfaces',wireless:'Wireless',system:'System',configurator:'Theme settings'},networkTitle:'Network interfaces',status:'Status',model:'Model',target:'Target',kernel:'Kernel',firmware:'Firmware version',packageManager:'Package manager',packageFormat:'Package format',uptimeValue:'9 days 12 hours',running:'Running',storageUsed:'Used',management:'Management',reboot:'Reboot',loadPage:'Loading page…'
+			pageNames:{overview:'Overview',interfaces:'Interfaces',wireless:'Wireless',system:'System',configurator:'ArgonDash theme settings',routing:'Routing',firewall:'Firewall',logs:'System log',processes:'Processes',channels:'Channel analysis',monitoring:'Monitoring',administration:'Administration',packages:'Packages',startup:'Startup',scheduler:'Scheduled tasks',leds:'LED configuration',backup:'Backup / Flash firmware',reboot:'Reboot',podkop:'Podkop',dhcp:'DHCP and DNS','network-routing':'Routing','network-firewall':'Firewall'},networkTitle:'Interfaces',status:'Status',model:'Model',target:'Target',kernel:'Kernel',firmware:'Firmware version',packageManager:'Package manager',packageFormat:'Package format',uptimeValue:'9 days 12 hours',running:'Running',storageUsed:'Used',management:'Actions',rebootButton:'Perform reboot',loadPage:'Loading page…',gateway:'Gateway',dns:'DNS',expires:'Expires',connectedFor:'Connected',lease:'Lease expires',permanentLease:'Static lease',networkDevice:'Switch port',protocolDhcp:'DHCP client',protocolDhcp6:'DHCPv6 client',interfaceSettings:'Network settings',disabled:'Disabled',enabled:'Enabled',modeLabel:'Mode',rate24:'272 Mbit/s',rate5:'759 Mbit/s'
 		}
 	};
 
@@ -50,18 +50,19 @@
 
 	function applyLanguage() {
 		document.documentElement.lang = state.language;
-		document.title = `ArgonDash — ${versionLabel()}`;
+		document.title = `EvoHome | ${tr('pageNames')[state.page] || tr('pageNames').overview} - LuCI`;
 		document.querySelectorAll('[data-i18n]').forEach(node => {
 			const value = tr(node.dataset.i18n);
 			if (value) node.textContent = value;
 		});
-		$('#language').value = state.language;
-		$('#firmware-version').value = state.version;
-		$('#runtime-language').value = state.language;
-		$('#selected-version').textContent = versionLabel();
-		$('#page-title').textContent = tr('pageNames')[state.page];
-		$('.login-footer b').textContent = packageVersion(window.packageInfo);
-		$('#footer-package-version').textContent = packageVersion(window.packageInfo);
+		if ($('#language')) $('#language').value = state.language;
+		if ($('#firmware-version')) $('#firmware-version').value = state.version;
+		if ($('#runtime-language')) $('#runtime-language').value = state.language;
+		if ($('#selected-version')) $('#selected-version').textContent = versionLabel();
+		if ($('#page-title')) $('#page-title').textContent = tr('pageNames')[state.page] || tr('pageNames').overview;
+		if ($('.login-build b')) $('.login-build b').textContent = packageVersion(window.packageInfo);
+		if ($('#footer-package-version')) $('#footer-package-version').textContent = packageVersion(window.packageInfo);
+		if ($('#login-theme-version')) $('#login-theme-version').textContent = window.packageInfo.theme?.tag || 'v1.0.5';
 	}
 
 	function setMode() {
@@ -72,57 +73,72 @@
 	}
 
 	function titleBlock(title, subtitle = '') {
-		return `<section class="page-title-card"><h1>${title}</h1>${subtitle ? `<p>${subtitle}</p>` : ''}</section>`;
+		return `<h2 class="demo-page-title">${title}</h2>${subtitle ? `<p class="demo-page-description">${subtitle}</p>` : ''}`;
 	}
 
 	function panel(title, body, extra = '') {
-		return `<section class="panel ${extra}"><div class="panel-heading">${title}</div>${body}</section>`;
+		return `<section class="cbi-section demo-section ${extra}"><h3>${title}</h3>${body}</section>`;
+	}
+
+	function rows(entries, extra = '') {
+		return `<div class="table ${extra}">${entries.map(([label, value]) => `<div class="tr"><div class="th">${label}</div><div class="td">${value}</div></div>`).join('')}</div>`;
+	}
+
+	function interfaceBadge(name, color, address, mac = '80:AF:CA:F7:E7:B9') {
+		return `<div class="ifacebadge"><span class="demo-port-icon">▣</span><span><b>${name}</b><br>${address}<br><small>MAC: ${mac}</small></span></div>`;
+	}
+
+	function tableMarkup(headers, data) {
+		return `<div class="table-wrap"><table class="table"><thead><tr class="tr table-titles">${headers.map(h => `<th class="th">${h}</th>`).join('')}</tr></thead><tbody>${data.map(row => `<tr class="tr">${row.map(cell => `<td class="td">${cell}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 	}
 
 	function overviewPage() {
 		const T = text[state.language];
-		return titleBlock(T.health, `${versionLabel()} · ArgonDash ${window.packageInfo.theme?.tag || 'v1.0.5'}`) +
-		`<div class="grid stats">
-			<article class="stat-card"><div class="stat-name">${T.uptime}</div><div class="stat-value">${T.uptimeValue}</div><div class="stat-foot">${T.running}</div><div class="mini-chart"></div></article>
-			<article class="stat-card"><div class="stat-name">${T.load}</div><div class="stat-value">0.18 / 0.21</div><div class="stat-foot">${T.activeConnections}: 830 / 31232</div><div class="mini-chart"></div></article>
-			<article class="stat-card"><div class="stat-name">${T.memory}</div><div class="stat-value">61%</div><div class="progress"><i></i></div><div class="stat-foot">300 MiB / 486 MiB</div></article>
-			<article class="stat-card"><div class="stat-name">${T.storage}</div><div class="stat-value">34%</div><div class="progress"><i style="width:34%"></i></div><div class="stat-foot">14.7 MiB / 43.2 MiB</div></article>
-		</div>
-		<div class="grid two section-gap">
-			${panel(T.ipv4, `<div class="panel-body"><b>${T.protocol}:</b> DHCP client<br><b>${T.address}:</b> 192.168.1.2/24<br><b>Gateway:</b> 192.168.1.1<br><b>DNS:</b> 1.1.1.1<br><div class="interface-row" style="padding:14px 0 0;margin-top:12px"><span class="interface-icon">⇄</span><span><b>${T.device}:</b> wan<br><small>MAC: 80:AF:CA:F7:E7:B9</small></span></div></div>`)}
-			${panel(T.ipv6, `<div class="panel-body"><b>${T.protocol}:</b> DHCPv6 client<br><b>${T.address}:</b> 2001:db8::1/128<br><b>Gateway:</b> fe80::1<br><b>DNS:</b> 2606:4700:4700::1111<br><div class="interface-row" style="padding:14px 0 0;margin-top:12px"><span class="interface-icon">⇄</span><span><b>${T.device}:</b> wan<br><small>MAC: 80:AF:CA:F7:E7:B9</small></span></div></div>`)}
-		</div>
-		<div class="grid two section-gap">
-			${panel(T.wirelessNetworks, `<div class="panel-body"><div class="radio-details"><b>MyFiHome-2.4G</b><span>radio0 · ${T.channel}: 6 (2.437 GHz)</span><span>${T.encryption}: WPA2 PSK (CCMP)</span><span>${T.clients}: 3</span></div></div>`)}
-			${panel(T.network, `<div class="panel-body"><div class="stat-name">${T.received}: 15.8 GiB</div><div class="stat-name">${T.sent}: 2.5 GiB</div><div class="mini-chart"></div></div>`)}
-		</div>`;
+		const networkCard = (title, protocol, address, gateway, dns) => `<article class="ifacebox"><div class="ifacebox-head">${title}</div><div class="ifacebox-body demo-network-card"><div><b>${T.protocol}:</b> ${protocol}</div><div><b>${T.address}:</b> ${address}</div><div><b>${T.gateway}:</b> ${gateway}</div><div><b>${T.dns}:</b> ${dns}</div><div class="demo-network-device">${interfaceBadge('wan', 'red', address)}</div></div></article>`;
+		const radioCard = (name, ssid, channel, bitrate, clients) => `<article class="ifacebox"><div class="ifacebox-head">${name}</div><div class="ifacebox-body"><div><b>${state.version === '23.05' ? 'MediaTek MT7981 802.11ax/b/g/n' : 'MediaTek MT7981 802.11ax/b/g/n'}</b><br>${T.channel}: ${channel}<br>${T.rate}: ${bitrate}</div><div class="ifacebadge"><span class="demo-signal">▮▮▮</span><span><b>SSID:</b> ${ssid}<br><b>${T.mode}:</b> Master<br><b>BSSID:</b> 80:AF:CA:F7:E7:B8<br><b>${T.encryption}:</b> WPA2 PSK (CCMP)<br><b>${T.clients}:</b> ${clients}</span></div></div></article>`;
+		return titleBlock(T.overview, `${versionLabel()} · LuCI · ArgonDash ${window.packageInfo.theme?.tag || 'v1.0.5'}`) +
+		panel(T.health, `<div class="table demo-summary"><div class="tr"><div class="th">${T.model}</div><div class="td">Cudy WBR3000UAX v1 · MediaTek Filogic 830</div><div class="th">${T.uptime}</div><div class="td">${T.uptimeValue}</div></div><div class="tr"><div class="th">${T.load}</div><div class="td">0.18 / 0.21 / 0.20</div><div class="th">${T.memory}</div><div class="td">300 MiB / 486 MiB (61%)</div></div></div>`) +
+		panel(T.storage, `<div class="table demo-storage"><div class="tr"><div class="th">${T.storage}</div><div class="td"><div class="cbi-progressbar" title="34%">14.7 MiB / 43.2 MiB (34%)</div></div></div><div class="tr"><div class="th">${state.language === 'ru' ? 'Временное хранилище' : 'Temporary storage'}</div><div class="td"><div class="cbi-progressbar" title="0%">1.65 MiB / 242.88 MiB (0%)</div></div></div></div>`) +
+		panel(T.portStatus, `<div class="network-status-table demo-ports">${['lan1','lan2','lan3','lan4','wan'].map((port,index) => `<article class="ifacebox"><div class="ifacebox-head ${index===0||index===4?'active':''}">${port}</div><div class="ifacebox-body"><span class="demo-port-icon">${index===0||index===4?'🔌':'▣'}</span><span>${index===0||index===4?'1GbE':T.noLink}</span><span class="zonebadge" style="--zone-color-rgb:${index===4?'240, 144, 144':'144, 240, 144'};background-color:rgba(${index===4?'240, 144, 144':'144, 240, 144'},.16)">${index===4?T.wan:T.lan}</span><span>▲ ${index===4?'4.5 GiB':'15.8 GiB'}<br>▼ ${index===4?'38.8 GiB':'2.5 GiB'}</span></div></article>`).join('')}</div>`) +
+		panel(T.network, `<div class="network-status-table demo-network-grid">${networkCard(T.ipv4,T.protocolDhcp,'192.168.101.2/24','192.168.101.1','8.8.8.8 · 8.8.4.4')}${networkCard(T.ipv6,T.protocolDhcp6,'2a00:62c0:1438:d000::1/128','fe80::1','2a01:620:f006::1:2')}</div><div class="demo-connection-row"><span>${T.activeConnections}</span><div class="cbi-progressbar" title="2%">830 / 31232 (2%)</div></div>`) +
+		panel(state.language === 'ru' ? 'Активные аренды DHCP' : 'Active DHCP leases', tableMarkup([T.host,T.address,'MAC',T.lease], [['EVOPC-NB','192.168.10.111','00:D8:61:05:21:2E','7h 7m'],['NAS','192.168.10.120','90:F0:52:CD:16:4B','5h 42m']])) +
+		panel(state.language === 'ru' ? 'Активные аренды DHCPv6' : 'Active DHCPv6 leases', tableMarkup([T.host,'IPv6','DUID',T.lease], [['EVOPC-NB','fd9f:524d:1de6::237/128','000101002d9c281e00d86105212e','1h 11m']])) +
+		panel(T.wirelessNetworks, `<div class="network-status-table demo-network-grid">${radioCard('radio0','MyFiHome-2.4G','6 (2.437 GHz)',T.rate24,'3')}${radioCard('radio1','MyFiHome-5G','48 (5.240 GHz)',T.rate5,'4')}</div>`);
 	}
 
 	function interfacesPage() {
 		const T = text[state.language];
 		const rows = [
-			['br-lan','Bridge: "lan"','192.168.1.1/24','Connected','success'],
-			['wan','DHCP client','192.168.1.2/24','Connected','success'],
-			['wan6','DHCPv6 client','2001:db8::1/128','Connected','success']
-		].map(row => `<div class="interface-row"><span class="interface-icon">⇄</span><div class="interface-meta"><div class="interface-name">${row[0]}</div><div class="interface-sub">${row[1]} · ${row[2]}</div></div><span class="status">● ${T.connected}</span><div class="table-actions"><button class="button neutral small" data-action="restart">${T.restart}</button><button class="button neutral small" data-action="stop">${T.stop}</button><button class="button primary small" data-action="edit">${T.edit}</button><button class="button danger small" data-action="delete">${T.delete}</button></div></div>`).join('');
-		return titleBlock(T.networkTitle) + panel(T.networkTitle, rows + `<div class="panel-body"><button class="button primary" data-action="add">${T.add}</button></div>`);
+			['lan','br-lan','Static address','192.168.10.1/24','80:AF:CA:F7:E7:B8'],
+			['wan','wan','DHCP client','192.168.101.2/24','80:AF:CA:F7:E7:B9'],
+			['wan6','wan6','DHCPv6 client','2a00:62c0:1438:d000::1/128','80:AF:CA:F7:E7:B9']
+		].map(([zone,name,proto,address,mac],i) => `<div class="tr cbi-section-table-row"><div class="td"><span class="ifacebadge"><b>${name}</b></span></div><div class="td">${proto}<br><small>${address}</small></div><div class="td">${T.connected}<br><small>RX: ${i===0?'3.78':'40.60'} GiB · TX: ${i===0?'34.85':'4.71'} GiB</small></div><div class="td"><span class="ifacebadge">${mac}</span></div><div class="td demo-row-actions"><button class="cbi-button" data-action="restart">${T.restart}</button><button class="cbi-button" data-action="stop">${T.stop}</button><button class="cbi-button cbi-button-edit" data-action="edit">${T.edit}</button><button class="cbi-button cbi-button-remove" data-action="delete">${T.delete}</button></div></div>`).join('');
+		return titleBlock(T.networkTitle, `${T.interfaceSettings} · ${versionLabel()}`) + panel(T.networkTitle, `<div class="cbi-section-table"><div class="tr cbi-section-table-titles"><div class="th">${T.network}</div><div class="th">${T.protocol}</div><div class="th">${T.status}</div><div class="th">MAC</div><div class="th">${T.actions}</div></div>${rows}</div><div class="cbi-page-actions"><button class="cbi-button cbi-button-add" data-action="add">${state.language==='ru'?'Добавить новый интерфейс…':'Add new interface…'}</button></div>`);
 	}
 
 	function wirelessPage() {
 		const T = text[state.language];
 		const radios = [
-			{ name:'radio0', model:'MediaTek MT7981 802.11ax/b/g/n', band:'MyFiHome-2.4G', channel:'6 (2.437 GHz)', rate:'272 Mbit/s', clients:3 },
-			{ name:'radio1', model:'MediaTek MT7981 802.11ac/ax/n', band:'MyFiHome-5G', channel:'48 (5.240 GHz)', rate:'759 Mbit/s', clients:4 }
+			{ name:'radio0', model:'MediaTek MT7981 802.11ax/b/g/n', band:'MyFiHome-2.4G', channel:'6 (2.437 GHz)', rate:T.rate24, clients:3, bssid:'80:AF:CA:F7:E7:B8' },
+			{ name:'radio1', model:'MediaTek MT7981 802.11ac/ax/n', band:'MyFiHome-5G', channel:'48 (5.240 GHz)', rate:T.rate5, clients:4, bssid:'82:AF:CA:F7:E7:B9' }
 		];
-		const cards = radios.map(r => `<article class="panel radio-card"><div class="radio-head"><span class="radio-name">${r.name}</span><span class="signal">● ${T.connected}</span></div><div class="radio-details"><b>${r.model}</b><span>${T.channel}: ${r.channel}</span><span>${T.rate}: ${r.rate}</span><hr><span><b>${T.ssid}:</b> ${r.band}</span><span><b>Mode:</b> Master</span><span><b>BSSID:</b> 80:AF:CA:F7:E7:B8</span><span><b>${T.encryption}:</b> WPA2 PSK (CCMP)</span><span><b>${T.clients}:</b> ${r.clients}</span></div><div class="table-actions section-gap"><button class="button neutral small" data-action="restart">${T.restart}</button><button class="button primary small" data-action="search">${T.search}</button><button class="button primary small" data-action="add">${T.add}</button></div></article>`).join('');
-		return titleBlock(T.wirelessNetworks) + `<div class="grid two">${cards}</div>` + panel(T.clients, `<div class="table-wrap"><table><thead><tr><th>${T.ssid}</th><th>${T.host}</th><th>${T.address}</th><th>${T.status}</th><th>${T.actions}</th></tr></thead><tbody><tr><td>MyFiHome-2.4G</td><td>EVOPC-NB</td><td>192.168.1.111</td><td>${T.connected}</td><td><button class="button danger small" data-action="disconnect">${T.disconnect}</button></td></tr><tr><td>MyFiHome-5G</td><td>Tablet</td><td>192.168.1.125</td><td>${T.connected}</td><td><button class="button danger small" data-action="disconnect">${T.disconnect}</button></td></tr></tbody></table></div>`, 'section-gap');
+		const cards = radios.map(r => `<article class="ifacebox demo-radio"><div class="ifacebox-head">${r.name}</div><div class="ifacebox-body"><div><b>${T.model}:</b> ${r.model}<br><b>${T.channel}:</b> ${r.channel}<br><b>${T.rate}:</b> ${r.rate}</div><div class="ifacebadge"><span class="demo-signal">▮▮▮▮</span><span><b>${T.ssid}:</b> ${r.band}<br><b>${T.modeLabel}:</b> Master<br><b>BSSID:</b> ${r.bssid}<br><b>${T.encryption}:</b> WPA2 PSK (CCMP)<br><b>${T.clients}:</b> ${r.clients}</span></div></div><div class="cbi-page-actions"><button class="cbi-button" data-action="restart">${T.restart}</button><button class="cbi-button cbi-button-action" data-action="search">${T.search}</button><button class="cbi-button cbi-button-add" data-action="add">${T.add}</button></div></article>`).join('');
+		return titleBlock(T.wirelessNetworks, versionLabel()) + panel(state.language==='ru'?'Список беспроводных сетей':'Wireless network list', `<div class="network-status-table demo-network-grid">${cards}</div>`) + panel(T.clients, tableMarkup([T.network,T.host,T.address,'Signal / Noise',`${T.rate} RX / TX`,T.actions], [['MyFiHome-2.4G','EVOPC-NB','192.168.10.230','−61 / −92 dBm','135 / 108 Mbit/s',`<button class="cbi-button cbi-button-remove" data-action="disconnect">${T.disconnect}</button>`],['MyFiHome-5G','Tablet','192.168.10.125','−55 / −91 dBm','759 / 505 Mbit/s',`<button class="cbi-button cbi-button-remove" data-action="disconnect">${T.disconnect}</button>`]]));
 	}
 
 	function systemPage() {
 		const T = text[state.language];
 		const packageManager = state.version === '25.12' ? 'apk' : 'opkg';
 		const packageFormat = state.version === '25.12' ? '.apk' : '.ipk';
-		return titleBlock(T.system, `${T.firmware}: ${versionLabel()}`) + `<div class="grid two">${panel(T.health, `<div class="panel-body"><div class="form-grid"><span>${T.model}</span><b>OpenWrt x86/64 (demo profile)</b><span>${T.target}</span><b>x86/64</b><span>${T.firmware}</span><b>${versionLabel()}</b><span>${T.packageManager}</span><b>${packageManager}</b><span>${T.packageFormat}</span><b>${packageFormat}</b><span>${T.uptime}</span><b>${T.uptimeValue}</b><span>Hostname</span><b>OpenWrt</b></div></div>`)}${panel(T.management, `<div class="panel-body"><p>${T.demoOnly}</p><div class="table-actions"><button class="button danger" data-action="reboot">${T.reboot}</button><button class="button neutral" data-action="logout">${T.logout}</button></div></div>`)}</div>`;
+		return titleBlock(T.system, `${versionLabel()} · ${T.packageManager}: ${packageManager}`) + panel(state.language==='ru'?'Свойства системы':'System properties', `<div class="cbi-map"><div class="cbi-section"><h3>${state.language==='ru'?'Основные настройки':'General settings'}</h3>${rows([[T.uptime,`${T.uptimeValue} · ${T.running}`],[T.model,'Cudy WBR3000UAX v1 / MediaTek Filogic 830'],[T.target,state.version==='25.12'?'mediatek/filogic':'mediatek/filogic'],[T.firmware,versionLabel()],[T.packageManager,packageManager],[T.packageFormat,packageFormat],['Hostname','EvoHome']])}</div><div class="cbi-section"><h3>${state.language==='ru'?'Синхронизация времени':'Time synchronization'}</h3>${rows([[state.language==='ru'?'Системное время':'Local time','2026-12-22 21:00:32'],[state.language==='ru'?'Часовой пояс':'Timezone','Europe/Moscow']])}<div class="cbi-page-actions"><button class="cbi-button cbi-button-action" data-action="sync-time">${state.language==='ru'?'Синхрон. по NTP':'Sync with NTP'}</button></div></div></div>`);
+	}
+
+	function utilityPage() {
+		const T=text[state.language], title=T.pageNames[state.page]||T.pageNames.overview;
+		if (state.page==='reboot') return titleBlock(title,versionLabel())+panel(title,`<div class="cbi-page-actions"><button class="cbi-button cbi-button-remove" data-action="reboot">${state.language==='ru'?'Выполнить перезагрузку':'Perform reboot'}</button></div>`);
+		const rowsData = state.page==='processes' ? [['1','procd','/sbin/procd','0%'],['728','netifd','/sbin/netifd','0%'],['1034','dnsmasq','/usr/sbin/dnsmasq','0%']] : state.page==='packages' ? [['luci','LuCI web interface','Installed'],['luci-theme-argondash','ArgonDash theme','Installed'],['luci-app-argondash-config','Theme configuration','Installed']] : [['lan','br-lan','192.168.10.1/24'],['wan','eth1','192.168.101.2/24'],['wan6','eth1','2a00:62c0:1438:d000::1/128']];
+		const heads=state.page==='processes'?['PID',T.processes,'Command','CPU']:state.page==='packages'?[T.packageList,T.description||'Description',T.status]:[T.network,T.device,T.address];
+		return titleBlock(title,versionLabel())+panel(title,tableMarkup(heads,rowsData));
 	}
 
 	function settingInput(id, value, type = 'text', hint = '') {
@@ -161,9 +177,17 @@
 
 	function render() {
 		const pages = { overview:overviewPage, interfaces:interfacesPage, wireless:wirelessPage, system:systemPage, configurator:configPage };
-		$('#content').innerHTML = pages[state.page]();
-		$('#page-title').textContent = tr('pageNames')[state.page];
-		document.querySelectorAll('.nav-link[data-page]').forEach(link => link.classList.toggle('active',link.dataset.page === state.page));
+		$('#content').innerHTML = (pages[state.page]||utilityPage)();
+		$('#page-title').textContent = tr('pageNames')[state.page] || tr('pageNames').overview;
+		$('#maincontent').dataset.page = `admin-${state.page==='overview'?'status-overview':state.page==='interfaces'?'network-network':state.page==='wireless'?'network-wireless':state.page==='configurator'?'system-argondash-config':state.page}`;
+		document.querySelectorAll('[data-page]').forEach(link => link.classList.toggle('active',link.dataset.page === state.page));
+		document.querySelectorAll('.slide').forEach(group => {
+			const open=!!group.querySelector(`[data-page="${state.page}"]`);
+			group.classList.toggle('open',open);
+			group.querySelector(':scope > .slide-menu')?.classList.toggle('active',open);
+			group.querySelector(':scope > .menu')?.classList.toggle('active',open);
+		});
+		document.body.dataset.page = $('#maincontent').dataset.page;
 		applyLanguage();
 		setMode();
 	}
@@ -204,8 +228,10 @@
 		if (messages[actionName]) toast(messages[actionName]);
 	}
 
-	document.addEventListener('click', event => {
-		const nav = event.target.closest('.nav-link[data-page]');
+		document.addEventListener('click', event => {
+		const group = event.target.closest('.slide > .menu');
+		if (group) { event.preventDefault(); const parent=group.parentElement; parent.classList.toggle('open'); parent.querySelector(':scope > .slide-menu')?.classList.toggle('active',parent.classList.contains('open')); return; }
+		const nav = event.target.closest('[data-page]');
 		if (nav) { event.preventDefault(); state.page = nav.dataset.page; location.hash = state.page; render(); $('#sidebar').classList.remove('open'); return; }
 		const button = event.target.closest('[data-action]');
 		if (button) action(button.dataset.action);
@@ -232,7 +258,7 @@
 	});
 	$('#logout').addEventListener('click', () => action('logout'));
 	$('#mobile-menu').addEventListener('click', () => $('#sidebar').classList.toggle('open'));
-	$('#menu-toggle').addEventListener('click', () => $('#sidebar').classList.toggle('open'));
+	if ($('#menu-toggle')) $('#menu-toggle').addEventListener('click', () => $('#sidebar').classList.toggle('open'));
 
 	window.packageInfo = { theme:{tag:'v1.0.5'},configurator:{tag:'v1.0.5'},language:{ru:'v1.0.5'} };
 	loadPackageInfo().then(info => {
