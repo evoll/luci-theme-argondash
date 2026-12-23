@@ -133,7 +133,11 @@ docker exec -e EXTRA_CFLAGS="$extra_cflags" "$builder_name" sh -ec '
 fi
 
 get_latest_release_json() {
-  curl --fail --silent --show-error --location \
+  local auth_args=()
+  if [[ -n "\${GH_TOKEN:-}" ]]; then
+    auth_args=(-H "Authorization: Bearer \${GH_TOKEN}" -H "Accept: application/vnd.github+json")
+  fi
+  curl --fail --silent --show-error --location "\${auth_args[@]}" \
     "https://api.github.com/repos/evoll/$1/releases/latest"
 }
 theme_release="$(get_latest_release_json luci-theme-argondash)"
