@@ -180,10 +180,6 @@ async function startDemo(){
     window.argondashModule=Module;
     const {default:initQemu}=await import(new URL('assets/qemu/qemu.js',baseUrl));
     initQemu(Module).then(()=>{
-      const exportCandidates=[Module.wasmExports,Module.asm,Module.wasmInstance?.exports,Module.instance?.exports,Module.wasm?.exports];
-      const setThrewExport=exportCandidates.map(exports=>exports?.setThrew).find(fn=>typeof fn==='function');
-      if(setThrewExport)Module.setThrew=setThrewExport;
-      console.info('QEMU setThrew exports',exportCandidates.map((exports,index)=>({index,keys:exports?Object.keys(exports).filter(key=>/threw|asm/i.test(key)):[]})));
       const pty=Module.pty;
       const oldPoll=Module.TTY?.stream_ops?.poll;
       if(oldPoll&&pty)Module.TTY.stream_ops.poll=function(stream,timeout){
