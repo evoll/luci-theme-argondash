@@ -37,8 +37,8 @@ jobs:
           path: |
             web/assets/qemu
             web/assets/vendor
-          # v21 adds a WASM name section for startup failure symbolication.
-          key: ${{ runner.os }}-qemu-wasm-arm64-demo-flags-v21
+          # v22 instruments the libffi call signature to identify the BigInt argument mismatch.
+          key: ${{ runner.os }}-qemu-wasm-arm64-demo-flags-v22
       - name: Build QEMU-Wasm and the three OpenWrt guests
         env:
           GH_TOKEN: ${{ github.token }}
@@ -50,7 +50,7 @@ jobs:
           path: |
             web/assets/qemu
             web/assets/vendor
-          key: ${{ runner.os }}-qemu-wasm-arm64-demo-flags-v21
+          key: ${{ runner.os }}-qemu-wasm-arm64-demo-flags-v22
       - name: Validate generated emulator bundle
         run: python3 web/check-assets.py web/assets
       - name: Install Chromium for guest smoke tests
