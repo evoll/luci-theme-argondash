@@ -66,7 +66,7 @@ jobs:
           path: |
             web/assets/qemu
             web/assets/vendor
-          key: ${{ runner.os }}-qemu-wasm-arm64-demo-flags-v24
+          key: ${{ runner.os }}-qemu-wasm-arm64-demo-flags-v25
       - name: Save OpenWrt guest image cache
         if: success() && steps.openwrt-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
