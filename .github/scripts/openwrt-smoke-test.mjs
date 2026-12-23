@@ -263,7 +263,7 @@ try {
       const failedFunctionIndex = Number(error.message.match(/\"fn\":(\d+)/)?.[1]);
       const wasmIndices = [3344, 3345, 2795, 4423, ...(Number.isInteger(failedFunctionIndex) ? [failedFunctionIndex] : [])];
       const wasmNames = await wasmTableTargets(wasmIndices).catch(error => `unavailable: ${error.message}`);
-      throw new Error(`OpenWrt ${release} browser smoke test failed: ${error.message}\nPage state: ${pageState}\nGuest state: ${guestState}\nLuCI body: ${guestPage.slice(0, 4000)}\nQEMU runtime: ${runtime}\nQEMU terminal text:\n${terminal.slice(-8000)}\nWASM table mappings and function signatures: ${wasmNames}\nBrowser log:\n${browserLog.slice(-100).join('\n')}`);
+      throw new Error(`OpenWrt ${release} browser smoke test failed: ${error.message}\nPage state: ${pageState}\nGuest state: ${guestState}\nLuCI body: ${guestPage.slice(0, 4000)}\nQEMU runtime: ${runtime}\nQEMU terminal text:\n${terminal.slice(-8000)}\nWASM table mappings and function signatures: ${wasmNames}\nBrowser log:\nInitial browser log:\n${browserLog.slice(0,40).join('\n')}\nRecent browser log:\n${browserLog.slice(-20).join('\n')}`);
     } finally {
       await context.close();
     }
