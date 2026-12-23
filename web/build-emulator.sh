@@ -170,12 +170,13 @@ if text.count(needle) != 1:
 text = text.replace(needle, replacement, 1)
 needle = "var result=(0,getWasmTableEntry(fn).apply(null,args));"
 replacement = ("var entry=getWasmTableEntry(fn);var result;try{result=(0,entry.apply(null,args));}"
-             "catch(ffiError){var indices=[];for(var ai=0;ai<args.length;ai++){if(typeof args[ai]==='number'&&Number.isSafeInteger(args[ai]))indices.push(ai)}"
-             "var recovered=false;if(ffiError instanceof TypeError&&/Cannot convert .* to a BigInt/.test(ffiError.message)&&indices.length<=8){"
-             "for(var mask=1;mask<(1<<indices.length)&&!recovered;mask++){var retryArgs=args.slice();for(var bi=0;bi<indices.length;bi++){"
-             "if(mask&(1<<bi))retryArgs[indices[bi]]=BigInt(retryArgs[indices[bi]])}try{result=(0,entry.apply(null,retryArgs));recovered=true}"
-             "catch(retryError){if(!(retryError instanceof TypeError&&/Cannot convert .* to a BigInt/.test(retryError.message)))throw retryError}}}"
-             "if(!recovered){console.error('FFI_DIAG '+JSON.stringify({fn,abi,nargs,nfixedargs,rtype_id,"
+             "catch(ffiError){var indices=[];var attempts=[];for(var ai=0;ai<args.length;ai++){if(typeof args[ai]==='number'&&Number.isSafeInteger(args[ai]))indices.push(ai)}"
+             "var recovered=false;var shouldRetry=/Cannot convert .* to a BigInt/.test(ffiError.message);"
+             "if(shouldRetry&&indices.length<=8){for(var mask=1;mask<(1<<indices.length)&&!recovered;mask++){var retryArgs=args.slice();"
+             "for(var bi=0;bi<indices.length;bi++){if(mask&(1<<bi))retryArgs[indices[bi]]=BigInt(retryArgs[indices[bi]])}"
+             "try{result=(0,entry.apply(null,retryArgs));recovered=true}catch(retryError){attempts.push(mask+':'+retryError.name+':'+retryError.message);"
+             "if(!(retryError instanceof TypeError&&/Cannot convert .* to a BigInt/.test(retryError.message)))throw retryError}}}"
+             "if(!recovered){console.error('FFI_DIAG '+JSON.stringify({fn,abi,nargs,nfixedargs,rtype_id,shouldRetry,indices,attempts,"
              "argTypes:debugArgTypes,args:args.map(value=>typeof value+':'+String(value)),entryName:entry.name,entry: String(entry).slice(0,240)}));throw ffiError}}")
 if text.count(needle) != 1:
   raise SystemExit(f"Expected one ffi_call_js dispatch site, found {text.count(needle)}")
