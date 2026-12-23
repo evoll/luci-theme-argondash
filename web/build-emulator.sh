@@ -83,6 +83,21 @@ for symbol in ("CONFIG_XLNX_ZYNQMP_ARM", "CONFIG_XLNX_VERSAL"):
 config.write_text(text)
 print("Disabled unused Xilinx ARM boards")
 PY
+python3 - "$qemu_dir/meson.build" <<'PY'
+from pathlib import Path
+import sys
+
+meson = Path(sys.argv[1])
+text = meson.read_text()
+old = "has_int128_type = cc.compiles('''"
+new = "has_int128_type = host_os != 'emscripten' and cc.compiles('''"
+if new not in text:
+    if old not in text:
+        raise SystemExit("Pinned QEMU-Wasm Meson file no longer has the expected int128 probe")
+    text = text.replace(old, new, 1)
+    meson.write_text(text)
+print("Disabled libffi int128 support for Emscripten to avoid its unsupported 128-bit JS bridge")
+PY
 if [[ "${GITHUB_ACTIONS:-false}" == 'true' ]]; then
   docker buildx build --cache-from type=gha --cache-to type=gha,mode=max --load \
     -t argondash-qemu-wasm - < "$qemu_dir/Dockerfile"
