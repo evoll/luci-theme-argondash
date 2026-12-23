@@ -152,6 +152,19 @@ PY
   touch "$out_dir/qemu/.complete"
 fi
 
+
+python3 - "$out_dir/qemu/qemu.js" <<'PY'
+from pathlib import Path
+import sys
+source = Path(sys.argv[1]).read_text(errors="replace")
+marker = "function ffi_call_js("
+index = source.find(marker)
+if index < 0:
+    print("Could not locate ffi_call_js in cached QEMU JavaScript")
+else:
+    print("Full generated ffi_call_js implementation:")
+    print(source[max(0, index - 100):index + 7000])
+PY
 get_latest_release_json() {
   local auth_args=()
   if [[ -n "${GH_TOKEN:-}" ]]; then
