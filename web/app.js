@@ -178,7 +178,7 @@ async function startDemo(){
       arguments:['-nographic','-d','guest_errors','-D','/tmp/qemu.log','-m','768M','-smp','1','-accel','tcg,tb-size=500','-L','/pack/',
         '-machine','virt','-cpu','cortex-a57','-kernel','/pack/kernel.bin','-drive','if=virtio,format=raw,file=/pack/rootfs.ext4',
         '-append','console=ttyAMA0,115200 earlycon=pl011,mmio,0x9000000 root=/dev/vda rootfstype=ext4 rootwait rw loglevel=8 no_console_suspend',
-        '-fsdev','local,id=wasm0,path=/.wasmenv,security_model=none','-device','virtio-9p-pci,fsdev=wasm0,mount_tag=wasm0'],
+        '-fsdev','local,id=wasm0,path=/.wasmenv,security_model=none','-device','virtio-9p-device,fsdev=wasm0,mount_tag=wasm0'],
       preRun:[mod=>{mod.FS.mkdir('/pack');mod.FS.mkdir('/.wasmenv');mod.FS.mkdir('/.wasmenv/argondash-bridge');mod.FS.writeFile('/pack/kernel.bin',kernel);mod.FS.writeFile('/pack/efi-virtio.rom',rom);mod.FS.writeFile('/pack/rootfs.ext4',rootfs);mod.FS.mkdir('/.wasmenv/argondash-bridge/requests');mod.FS.mkdir('/.wasmenv/argondash-bridge/responses')}]
     };
     window.Module=Module;
