@@ -30,6 +30,21 @@ jobs:
           sudo ln -sf /usr/bin/install /usr/local/bin/ginstall
       - name: Set up Docker build cache
         uses: docker/setup-buildx-action@v3
+      - name: Resolve synchronized latest ArgonDash releases
+        id: argondash-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          theme_tag="$(curl --fail --silent --show-error -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" https://api.github.com/repos/evoll/luci-theme-argondash/releases/latest | jq -r '.tag_name')"
+          config_tag="$(curl --fail --silent --show-error -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" https://api.github.com/repos/evoll/luci-app-argondash-config/releases/latest | jq -r '.tag_name')"
+          [[ -n "$theme_tag" && "$theme_tag" == "$config_tag" ]] || { echo "Theme and configurator latest releases are not synchronized: $theme_tag vs $config_tag" >&2; exit 1; }
+          echo "tag=$theme_tag" >> "$GITHUB_OUTPUT"
+      - name: Restore OpenWrt guest image cache
+        id: openwrt-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: web/assets/openwrt
+          key: ${{ runner.os }}-openwrt-guests-${{ hashFiles('web/versions.env') }}-${{ steps.argondash-release.outputs.tag }}
       - name: Restore QEMU-Wasm build output
         id: qemu-cache
         uses: actions/cache/restore@v4
@@ -37,11 +52,12 @@ jobs:
           path: |
             web/assets/qemu
             web/assets/vendor
-          # v24 validates the inserted libffi call metadata patch.
-          key: ${{ runner.os }}-qemu-wasm-arm64-demo-flags-v24
+          # v25 converts 32-bit values to BigInt for Emscripten's 16-argument fpcast wrappers.
+          key: ${{ runner.os }}-qemu-wasm-arm64-demo-flags-v25
       - name: Build QEMU-Wasm and the three OpenWrt guests
         env:
           GH_TOKEN: ${{ github.token }}
+          ARGONDASH_EXPECTED_TAG: ${{ steps.argondash-release.outputs.tag }}
         run: bash web/build-emulator.sh
       - name: Save QEMU-Wasm build output
         if: always() && steps.qemu-cache.outputs.cache-hit != 'true' && hashFiles('web/assets/qemu/.complete') != ''
@@ -51,6 +67,12 @@ jobs:
             web/assets/qemu
             web/assets/vendor
           key: ${{ runner.os }}-qemu-wasm-arm64-demo-flags-v24
+      - name: Save OpenWrt guest image cache
+        if: success() && steps.openwrt-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: web/assets/openwrt
+          key: ${{ runner.os }}-openwrt-guests-${{ hashFiles('web/versions.env') }}-${{ steps.argondash-release.outputs.tag }}
       - name: Validate generated emulator bundle
         run: python3 web/check-assets.py web/assets
       - name: Install Chromium for guest smoke tests
