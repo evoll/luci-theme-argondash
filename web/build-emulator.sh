@@ -47,8 +47,8 @@ new = "RUN npm i xterm-pty@v0.10.1 xterm@5.3.0"
 if old not in text:
     raise SystemExit("Pinned QEMU-Wasm Dockerfile no longer has the expected xterm-pty install line")
 dockerfile.write_text(text.replace(old, new, 1))
-old = "RUN git checkout $FFI_VERSION\\n"
-new = old + """RUN sed -i 's|  var result = CALL_FUNCTION_POINTER(fn, args);|  var result; try { result = CALL_FUNCTION_POINTER(fn, args); } catch (error) { throw new Error("LIBFFI_CALL_DIAGNOSTIC " + JSON.stringify({ fn: fn, rtype: rtype_id, nargs: nargs, nfixedargs: nfixedargs, argTypes: Array.from({length: nfixedargs}, (_, i) => FFI_TYPE__TYPEID(DEREF_U32(arg_types_ptr, i))), args: args.map(String) }) + " :: " + error.message); }|' /libffi/src/wasm32/ffi.c && grep -Fq 'LIBFFI_CALL_DIAGNOSTIC' /libffi/src/wasm32/ffi.c\\n"""
+old = "RUN git checkout $FFI_VERSION\n"
+new = old + """RUN sed -i 's|  var result = CALL_FUNCTION_POINTER(fn, args);|  var result; try { result = CALL_FUNCTION_POINTER(fn, args); } catch (error) { throw new Error("LIBFFI_CALL_DIAGNOSTIC " + JSON.stringify({ fn: fn, rtype: rtype_id, nargs: nargs, nfixedargs: nfixedargs, argTypes: Array.from({length: nfixedargs}, (_, i) => FFI_TYPE__TYPEID(DEREF_U32(arg_types_ptr, i))), args: args.map(String) }) + " :: " + error.message); }|' /libffi/src/wasm32/ffi.c && grep -Fq 'LIBFFI_CALL_DIAGNOSTIC' /libffi/src/wasm32/ffi.c\n"""
 if new == old:
     raise SystemExit("Pinned QEMU-Wasm Dockerfile no longer has the expected libffi checkout line")
 dockerfile.write_text(text.replace(old, new, 1))
