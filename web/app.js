@@ -177,7 +177,7 @@ async function startDemo(){
       onAbort:reason=>{console.error('QEMU aborted',String(reason));clearInterval(qemuDiagnosticsTimer);setGuestState('failed')},
       arguments:['-nographic','-m','768M','-smp','1','-accel','tcg,tb-size=500','-L','/pack/',
         '-machine','virt','-kernel','/pack/kernel.bin','-drive','if=virtio,format=raw,file=/pack/rootfs.ext4',
-        '-append','console=ttyAMA0,115200 earlycon=pl011,mmio,0x9000000 root=/dev/vda rootwait rw loglevel=4',
+        '-append','console=ttyAMA0,115200 earlycon=pl011,mmio,0x9000000 root=/dev/vda rootfstype=ext4 rootwait rw loglevel=8 no_console_suspend',
         '-virtfs','local,path=/.wasmenv,mount_tag=wasm0,security_model=none,id=wasm0'],
       preRun:[mod=>{mod.FS.mkdir('/pack');mod.FS.mkdir('/.wasmenv');mod.FS.mkdir('/.wasmenv/argondash-bridge');mod.FS.writeFile('/pack/kernel.bin',kernel);mod.FS.writeFile('/pack/efi-virtio.rom',rom);mod.FS.writeFile('/pack/rootfs.ext4',rootfs);mod.FS.mkdir('/.wasmenv/argondash-bridge/requests');mod.FS.mkdir('/.wasmenv/argondash-bridge/responses')}]
     };
@@ -190,8 +190,8 @@ async function startDemo(){
       const pty=runtime?.pty;
       const oldPoll=runtime?.TTY?.stream_ops?.poll;
       if(oldPoll&&pty)runtime.TTY.stream_ops.poll=function(stream,timeout){
-        if(!pty.readable)return (pty.writable?4:0);
-        return oldPoll.call(this,stream,timeout);
+        if(!pty.readable)return (pty.readable?1:0)|(pty.writable?4:0);
+        return oldPoll.call(stream,timeout);
       };
       const listFiles=path=>{try{return runtime.FS.readdir(path).filter(name=>name!=='.'&&name!=='..').slice(0,8)}catch(error){return [String(error)]}};
       qemuDiagnosticsTimer=setInterval(()=>console.info('QEMU guest bridge status',JSON.stringify({ptyReadable:Boolean(pty?.readable),ptyWritable:Boolean(pty?.writable),requests:listFiles('/.wasmenv/argondash-bridge/requests'),responses:listFiles('/.wasmenv/argondash-bridge/responses'),guestState:guestStateKey})),15000);
