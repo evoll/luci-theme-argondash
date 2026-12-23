@@ -46,7 +46,7 @@ while :; do
 			/*) ;;
 			*) printf '400\n' > "$response_status"; : > "$response_body"; rm -f "$work" "$body"; continue ;;
 		esac
-		set -- --silent --show-error --compressed --max-time 120 --request "$method" \
+		set -- --silent --show-error --max-time 120 --request "$method" \
 			--dump-header "$response_headers" --output "$response_body" \
 			--write-out '%{http_code}' --header 'Host: 192.168.1.1'
 		line_number=0
