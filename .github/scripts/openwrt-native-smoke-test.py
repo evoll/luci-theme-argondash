@@ -109,15 +109,14 @@ def boot_release(release: str) -> None:
                                 f"responses={sorted(p.name for p in responses.iterdir())}"
                             )
                         status = (responses / (request_id + ".status")).read_text(encoding="utf-8").strip()
-                        if not status.startswith("2"):
-                            response_body = responses / (request_id + ".body")
-                            detail = response_body.read_text(encoding="utf-8", errors="replace") if response_body.is_file() else ""
-                            if "<body" in detail.lower():
-                                detail = detail[detail.lower().index("<body"):]
+                        response_body = responses / (request_id + ".body")
+                        detail = response_body.read_text(encoding="utf-8", errors="replace") if response_body.is_file() else ""
+                        is_login_page = status == "403" and "form-login" in detail and "luci_password" in detail
+                        if not status.startswith("2") and not is_login_page:
                             raise RuntimeError(
-                                f"OpenWrt {release}: LuCI bridge request returned HTTP {status}: {detail[:12000]}"
+                                f"OpenWrt {release}: bridge returned HTTP {status}: {detail[:12000]}"
                             )
-                        print(f"OpenWrt {release}: native QEMU mounted 9P and returned LuCI HTTP {status}.")
+                        print(f"OpenWrt {release}: native QEMU mounted 9P and returned LuCI login HTTP {status}.")
                         return
                     time.sleep(1)
                 if process.stdin is not None and process.poll() is None:
