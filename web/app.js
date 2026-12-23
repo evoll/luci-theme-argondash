@@ -177,7 +177,7 @@ async function startDemo(){
       onRuntimeInitialized:()=>console.info('QEMU runtime initialized'),
       onExit:code=>{console.error('QEMU exited',code);clearInterval(qemuDiagnosticsTimer);if(!luciReady)setGuestState('failed')},
       onAbort:reason=>{console.error('QEMU aborted',String(reason));clearInterval(qemuDiagnosticsTimer);setGuestState('failed')},
-      arguments:['-display','none','-monitor','none','-serial','file:/tmp/guest-serial.log','-d','guest_errors','-D','/tmp/qemu.log','-m','768M','-smp','1','-accel','tcg,tb-size=500','-L','/pack/',
+      arguments:['-display','none','-monitor','none','-serial','file:/tmp/guest-serial.log','-d','guest_errors,unimp,cpu_reset','-D','/tmp/qemu.log','-m','768M','-smp','1','-accel','tcg,tb-size=500','-L','/pack/',
         '-machine','virt','-cpu','cortex-a57','-kernel','/pack/kernel.bin','-drive','if=virtio,format=raw,file=/pack/rootfs.ext4',
         '-append','console=ttyAMA0,115200 earlycon=pl011,mmio,0x9000000 root=/dev/vda rootfstype=ext4 rootwait rw loglevel=8 no_console_suspend',
         '-fsdev','local,id=wasm0,path=/.wasmenv,security_model=none','-device','virtio-9p-device,fsdev=wasm0,mount_tag=wasm0'],
@@ -205,7 +205,8 @@ async function startDemo(){
         const serial=guestSerialText();
         if(serial.length<guestSerialOffset)guestSerialOffset=0;
         if(serial.length>guestSerialOffset){terminal.write(serial.slice(guestSerialOffset));guestSerialOffset=serial.length;}
-        console.info('QEMU guest bridge status',JSON.stringify({ptyReadable:Boolean(pty?.readable),ptyWritable:Boolean(pty?.writable),bridgeReady:bridgeReady(),bridgeStatus:bridgeStatus(),requests:listFiles('/.wasmenv/argondash-bridge/requests'),responses:listFiles('/.wasmenv/argondash-bridge/responses'),guestSerial:serial.slice(-2000),guestState:guestStateKey}));
+        let qemuLog='';try{qemuLog=runtime.FS.readFile('/tmp/qemu.log',{encoding:'utf8'}).slice(-2000)}catch{}
+        console.info('QEMU guest bridge status',JSON.stringify({ptyReadable:Boolean(pty?.readable),ptyWritable:Boolean(pty?.writable),bridgeReady:bridgeReady(),bridgeStatus:bridgeStatus(),requests:listFiles('/.wasmenv/argondash-bridge/requests'),responses:listFiles('/.wasmenv/argondash-bridge/responses'),guestSerial:serial.slice(-1000),qemuLog,guestState:guestStateKey}));
       },1000);
     }).catch(error=>{console.error('QEMU runtime rejected',error);setGuestState('failed')});
     const bridgeWaitStarted=Date.now();
@@ -219,7 +220,7 @@ async function startDemo(){
         byId('luci').src=new URL('__luci__/cgi-bin/luci/',baseUrl).href;
         byId('luci').hidden=false;
         setGuestState('connecting');
-      }else if(Date.now()-bridgeWaitStarted>360000){
+      }else if(Date.now()-bridgeWaitStarted>180000){
         clearInterval(bridgeWaitTimer);
         console.error('OpenWrt bridge did not report ready within six minutes');
         setGuestState('failed');
