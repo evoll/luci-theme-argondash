@@ -10,7 +10,7 @@ builder_name="argondash-qemu-wasm-builder"
 
 mkdir -p "$work_dir" "$out_dir" "$out_dir/openwrt"
 qemu_ready=false
-if [[ -f "$out_dir/qemu/.complete" && "$(cat "$out_dir/qemu/.complete")" == "fpcast-bigint-sjlj-v11" && -s "$out_dir/qemu/qemu.js" && -s "$out_dir/qemu/qemu-system-aarch64.wasm" && \
+if [[ -f "$out_dir/qemu/.complete" && "$(cat "$out_dir/qemu/.complete")" == "fpcast-bigint-sjlj-v7" && -s "$out_dir/qemu/qemu.js" && -s "$out_dir/qemu/qemu-system-aarch64.wasm" && \
       -s "$out_dir/qemu/qemu-system-aarch64.worker.js" && -s "$out_dir/qemu/efi-virtio.rom" && \
       -s "$out_dir/vendor/xterm/lib/xterm.js" && -s "$out_dir/vendor/xterm/css/xterm.css" && \
       -s "$out_dir/vendor/xterm-pty/index.js" ]]; then
