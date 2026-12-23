@@ -7,7 +7,13 @@ cr=$(printf '\r')
 mkdir -p /mnt/wasm0
 modprobe 9pnet_virtio 2>/dev/null || true
 while ! mountpoint -q /mnt/wasm0; do
-	mount -t 9p -o trans=virtio,version=9p2000.L,cache=none wasm0 /mnt/wasm0 2>/dev/null || sleep 1
+	if mount -t 9p -o trans=virtio,version=9p2000.L,cache=none wasm0 /mnt/wasm0; then
+		break
+	else
+		status=$?
+		echo "argondash-webbridge: 9P mount failed (status $status)" >&2
+		sleep 1
+	fi
 done
 while [ ! -d "$requests" ] || [ ! -d "$responses" ]; do
 	sleep 1
