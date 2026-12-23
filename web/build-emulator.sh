@@ -176,7 +176,14 @@ call_block = ("var entry=getWasmTableEntry(fn);var result;try{result=(0,entry.ap
               "for(var bi=0;bi<indices.length;bi++){if(mask&(1<<bi))retryArgs[indices[bi]]=BigInt(retryArgs[indices[bi]])}"
               "try{result=(0,entry.apply(null,retryArgs));recovered=true}catch(retryError){attempts.push(mask+':'+retryError.name+':'+retryError.message);"
               "if(!(retryError instanceof TypeError&&/Cannot convert .* to a BigInt/.test(retryError.message)))throw retryError}}}"
-              "if(!recovered){console.error('FFI_DIAG '+JSON.stringify({fn,abi,nargs,nfixedargs,rtype_id,shouldRetry,indices,attempts,"
+              "if(!recovered&&attempts.some(message=>message.includes('Cannot convert undefined to a BigInt'))){"
+              "for(var pi=0;pi<debugArgTypes.length&&!recovered;pi++){var pointer=args[pi];if(debugArgTypes[pi]===14&&typeof pointer==='number'&&"
+              "Number.isSafeInteger(pointer)&&pointer%16===0&&pointer+16<=HEAPU8.length){var low=HEAPU64[pointer>>>3];var high=HEAPU64[(pointer>>>3)+1];"
+              "for(var order=0;order<2&&!recovered;order++){var expanded=args.slice();expanded.splice(pi,1,order===0?low:high,order===0?high:low);"
+              "try{result=(0,entry.apply(null,expanded));recovered=true}catch(structError){attempts.push('struct'+pi+':'+structError.name+':'+structError.message);"
+              "if(!(structError instanceof TypeError&&/Cannot convert .* to a BigInt/.test(structError.message))&&"
+              "!(structError instanceof WebAssembly.RuntimeError&&/function signature mismatch/.test(structError.message)))throw structError}}}}}"
+              "if(!recovered){console.error('FFI_DIAG '+JSON.stringify({fn,abi,nargs,nfixedargs,rtype_id,shouldRetry,indices,attempts,
               "argTypes:debugArgTypes,args:args.map(value=>typeof value+':'+String(value)),entryName:entry.name,entry: String(entry).slice(0,240)}));throw ffiError}}")
 
 raw_call = "var result=(0,getWasmTableEntry(fn).apply(null,args));"
