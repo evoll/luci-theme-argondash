@@ -172,6 +172,7 @@ async function startDemo(){
     const Module={
       pty:slave,
       mainScriptUrlOrBlob:new URL('assets/qemu/qemu.js',baseUrl).href,
+      locateFile:path=>new URL(path,new URL('assets/qemu/',baseUrl)).href,
       print:text=>{terminal.writeln(String(text));console.info('QEMU stdout',String(text).slice(0,500))},
       printErr:text=>{terminal.write('\\x1b[31m');terminal.writeln(String(text));terminal.write('\\x1b[0m');console.error('QEMU stderr',String(text).slice(0,500))},
       onRuntimeInitialized:()=>console.info('QEMU runtime initialized'),
