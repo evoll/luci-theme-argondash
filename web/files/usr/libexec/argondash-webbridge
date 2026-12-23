@@ -63,7 +63,10 @@ while :; do
 		if [ -f "$body" ] && [ -s "$body" ]; then
 			set -- "$@" --data-binary "@$body"
 		fi
-		status=$(curl "$@" "http://127.0.0.1$path" 2>"$response_error") || status=502
+		status=$(curl "$@" "http://127.0.0.1$path" 2>"$response_error") || {
+			status=502
+			cat "$response_error" > "$response_body"
+		}
 		case "$status" in ''|*[!0-9]*) status=502 ;; esac
 		printf '%s\n' "$status" > "$response_status"
 		rm -f "$work" "$body" "$response_error"
