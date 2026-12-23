@@ -100,7 +100,7 @@ def boot_release(release: str) -> None:
                             encoding="utf-8",
                         )
                         probe_deadline = time.monotonic() + 30
-                        while time.monotonic() < probe_deadline and not (responses / (request_id + ".status")).is_file():
+                        while time.monotonic() < probe_deadline and (not (responses / (request_id + ".status")).is_file() or (responses / (request_id + ".status")).stat().st_size == 0):
                             time.sleep(0.1)
                         if not (responses / (request_id + ".status")).is_file():
                             raise RuntimeError(
