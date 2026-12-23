@@ -193,7 +193,10 @@ async function startDemo(){
       console.info('QEMU runtime ready',JSON.stringify({calledRun:runtime?.calledRun,runtimeInitialized:runtime?.runtimeInitialized,ttyReady:Boolean(runtime?.TTY),setThrew:typeof runtime?._setThrew}));
       const pty=runtime?.pty;
       const oldPoll=runtime?.TTY?.stream_ops?.poll;
-      if(oldPoll)runtime.TTY.stream_ops.poll=(stream,timeout)=>oldPoll.call(stream,0);
+      if(oldPoll&&pty)runtime.TTY.stream_ops.poll=function(stream,timeout){
+        if(!pty.readable)return (pty.readable?1:0)|(pty.writable?4:0);
+        return oldPoll.call(stream,timeout);
+      };
       const listFiles=path=>{try{return runtime.FS.readdir(path).filter(name=>name!=='.'&&name!=='..').slice(0,8)}catch(error){return [String(error)]}};
       const bridgeReady=()=>{try{return runtime.FS.analyzePath('/.wasmenv/argondash-bridge/status').exists}catch{return false}};
       const bridgeStatus=()=>{try{return runtime.FS.readFile('/.wasmenv/argondash-bridge/status',{encoding:'utf8'}).trim()}catch{return ''}};
