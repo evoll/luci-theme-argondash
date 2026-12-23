@@ -48,7 +48,7 @@ jobs:
         run: |
           npm install --prefix "$RUNNER_TEMP/argondash-playwright" --no-save playwright@1.58.2
           "$RUNNER_TEMP/argondash-playwright/node_modules/.bin/playwright" install --with-deps chromium
-      - name: Boot all guest releases and switch LuCI language
+      - name: Boot all guest releases and verify RU and EN LuCI
         env:
           PLAYWRIGHT_MODULE: ${{ runner.temp }}/argondash-playwright/node_modules/playwright/index.mjs
           SCREENSHOT_DIR: ${{ runner.temp }}/argondash-e2e
