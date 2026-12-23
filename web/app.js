@@ -173,7 +173,7 @@ async function startDemo(){
       arguments:['-nographic','-m','768M','-smp','2','-accel','tcg,tb-size=500','-L','/pack/',
         '-machine','virt','-kernel','/pack/kernel.bin','-drive','if=virtio,format=raw,file=/pack/rootfs.ext4',
         '-append','console=ttyAMA0,115200 earlycon=pl011,mmio,0x9000000 root=/dev/vda rootwait rw loglevel=4',
-        '-virtfs','local,path=/.wasmenv,mount_tag=wasm0,security_model=none,id=wasm0'],
+      ],
       preRun:[mod=>{mod.FS.mkdir('/pack');mod.FS.mkdir('/.wasmenv');mod.FS.mkdir('/.wasmenv/argondash-bridge');mod.FS.writeFile('/pack/kernel.bin',kernel);mod.FS.writeFile('/pack/efi-virtio.rom',rom);mod.FS.writeFile('/pack/rootfs.ext4',rootfs);mod.FS.mkdir('/.wasmenv/argondash-bridge/requests');mod.FS.mkdir('/.wasmenv/argondash-bridge/responses')}]
     };
     window.Module=Module;
