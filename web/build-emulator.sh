@@ -118,14 +118,27 @@ docker exec -e EXTRA_CFLAGS="$extra_cflags" "$builder_name" sh -ec '
     --without-default-features --enable-system --enable-tcg-interpreter --with-coroutine=fiber --enable-virtfs \
     --extra-cflags="$EXTRA_CFLAGS" --extra-cxxflags="$EXTRA_CFLAGS" \
     --extra-ldflags="-sEMULATE_FUNCTION_POINTER_CASTS=1 -sEXPORTED_RUNTIME_METHODS=getTempRet0,setTempRet0,addFunction,removeFunction,TTY,FS"
-  if grep -Eq "^#define CONFIG_INT128(_TYPE)? 1$" /build/config-host.h; then
+  echo "Generated QEMU int128 configuration:"
+  int128_config="$(grep -E "^#define CONFIG_INT128(_TYPE)?([[:space:]]|$)" /build/config-host.h || true)"
+  if [[ -n "$int128_config" ]]; then
+    printf '%s\n' "$int128_config" >&2
     echo "QEMU int128 support is still enabled in the generated Emscripten configuration" >&2
-    grep -E "^#define CONFIG_INT128(_TYPE)? 1$" /build/config-host.h >&2
     exit 1
   fi
-  echo "Generated QEMU int128 configuration:"
-  grep -E "^#define CONFIG_INT128(_TYPE)? 1$" /build/config-host.h || echo "CONFIG_INT128_TYPE and CONFIG_INT128 are disabled"
+  echo "CONFIG_INT128_TYPE and CONFIG_INT128 are disabled"
   emmake make -j2 qemu-system-aarch64
+  python3 - <<'PY'
+from pathlib import Path
+source = Path("/build/qemu-system-aarch64").read_text(errors="replace")
+for marker in ("function ffi_call_js", "ffi_call_js = function", "ffi_call_js("):
+    index = source.find(marker)
+    if index >= 0:
+        print("Generated libffi JavaScript excerpt:")
+        print(source[max(0, index - 180):index + 520])
+        break
+else:
+    print("Could not locate ffi_call_js in generated JavaScript")
+PY
 '
   docker cp "$builder_name:/build/qemu-system-aarch64" "$out_dir/qemu/qemu.js"
   docker cp "$builder_name:/qemu/pc-bios/efi-virtio.rom" "$out_dir/qemu/efi-virtio.rom"
