@@ -30,25 +30,6 @@ if [[ "$qemu_ready" != true ]]; then
   fi
   git -C "$qemu_dir" checkout --detach --force "$QEMU_WASM_COMMIT"
   git -C "$qemu_dir" reset --hard "$QEMU_WASM_COMMIT"
-# Upstream QEMU disables __int128 detection on Emscripten: libffi cannot marshal
-# these values through the browser JS boundary and otherwise crashes at runtime.
-python3 - "$qemu_dir/meson.build" <<'PY'
-from pathlib import Path
-import sys
-
-meson = Path(sys.argv[1])
-text = meson.read_text()
-old = "has_int128_type = cc.compiles('''\n  __int128_t a;\n  __uint128_t b;\n  int main(void) { b = a; }''')"
-new = "has_int128_type = false"
-if new not in text:
-    if old not in text:
-        raise SystemExit("Pinned QEMU meson.build no longer has the expected int128 probe")
-    text = text.replace(old, new, 1)
-    meson.write_text(text)
-    print("Disabled QEMU __int128 detection on Emscripten to avoid libffi BigInt crashes")
-else:
-    print("QEMU Emscripten __int128 workaround is already present")
-PY
 # zlib.net does not reliably serve the archived tarball to CI; use the upstream GitHub release.
 python3 - "$qemu_dir/Dockerfile" <<'PY'
 from pathlib import Path
@@ -112,20 +93,12 @@ docker run --rm -d --name "$builder_name" -v "$qemu_dir:/qemu" argondash-qemu-wa
 cleanup() { docker rm -f "$builder_name" >/dev/null 2>&1 || true; }
 trap cleanup EXIT
 
-extra_cflags='-O3 -sEMULATE_FUNCTION_POINTER_CASTS=1 -Wno-error=unused-command-line-argument -matomics -mbulk-memory -DNDEBUG -DG_DISABLE_ASSERT -D_GNU_SOURCE -sASYNCIFY=1 -pthread -sPROXY_TO_PTHREAD=1 -sFORCE_FILESYSTEM -sALLOW_TABLE_GROWTH -sTOTAL_MEMORY=2300MB -sWASM_BIGINT -sMALLOC=mimalloc --js-library=/build/node_modules/xterm-pty/emscripten-pty.js -sEXPORT_ES6=1 -sASYNCIFY_IMPORTS=ffi_call_js'
+extra_cflags='-O3  -Wno-error=unused-command-line-argument -matomics -mbulk-memory -DNDEBUG -DG_DISABLE_ASSERT -D_GNU_SOURCE -sASYNCIFY=1 -pthread -sPROXY_TO_PTHREAD=1 -sFORCE_FILESYSTEM -sALLOW_TABLE_GROWTH -sTOTAL_MEMORY=2300MB -sWASM_BIGINT -sMALLOC=mimalloc --js-library=/build/node_modules/xterm-pty/emscripten-pty.js -sEXPORT_ES6=1 -sASYNCIFY_IMPORTS=ffi_call_js'
 docker exec -e EXTRA_CFLAGS="$extra_cflags" "$builder_name" sh -ec '
   emconfigure /qemu/configure --static --target-list=aarch64-softmmu --cpu=wasm32 --cross-prefix= \
     --without-default-features --enable-system --with-coroutine=fiber --enable-virtfs \
     --extra-cflags="$EXTRA_CFLAGS" --extra-cxxflags="$EXTRA_CFLAGS" \
-    --extra-ldflags="-sEMULATE_FUNCTION_POINTER_CASTS=1 -sEXPORTED_RUNTIME_METHODS=getTempRet0,setTempRet0,addFunction,removeFunction,TTY,FS"
-  echo "Generated QEMU int128 configuration:"
-  int128_config="$(grep -E "^#define CONFIG_INT128(_TYPE)?([[:space:]]|$)" /build/config-host.h || true)"
-  if [[ -n "$int128_config" ]]; then
-    printf '%s\n' "$int128_config" >&2
-    echo "QEMU int128 support is still enabled in the generated Emscripten configuration" >&2
-    exit 1
-  fi
-  echo "CONFIG_INT128_TYPE and CONFIG_INT128 are disabled"
+    --extra-ldflags=" -sEXPORTED_RUNTIME_METHODS=getTempRet0,setTempRet0,addFunction,removeFunction,TTY,FS"
   emmake make -j2 qemu-system-aarch64
 '
   docker cp "$builder_name:/build/qemu-system-aarch64" "$out_dir/qemu/qemu.js"
