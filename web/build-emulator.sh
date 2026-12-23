@@ -141,6 +141,31 @@ else:
 PY
 '
   docker cp "$builder_name:/build/qemu-system-aarch64" "$out_dir/qemu/qemu.js"
+  python3 - "$out_dir/qemu/qemu.js" <<'PY'
+from pathlib import Path
+import sys
+
+path = Path(sys.argv[1])
+text = path.read_text()
+needle = "var arg_type_id=arg_unboxed[1];"
+replacement = needle + "debugArgTypes.push(arg_type_id);"
+if text.count(needle) != 1:
+    raise SystemExit(f"Expected one ffi_call_js argument-type site, found {text.count(needle)}")
+text = text.replace(needle, replacement, 1)
+needle = "var args=[];var ret_by_arg=false;"
+replacement = "var args=[];var debugArgTypes=[];var ret_by_arg=false;"
+if text.count(needle) != 1:
+    raise SystemExit(f"Expected one ffi_call_js args initializer, found {text.count(needle)}")
+text = text.replace(needle, replacement, 1)
+needle = "var result=(0,getWasmTableEntry(fn).apply(null,args));"
+replacement = ("var result;try{result=(0,getWasmTableEntry(fn).apply(null,args));}"
+               "catch(ffiError){console.error('FFI_DIAG '+JSON.stringify({fn,abi,nargs,nfixedargs,rtype_id,"
+               "argTypes:debugArgTypes,args:args.map(value=>typeof value+':'+String(value))}));throw ffiError}")
+if text.count(needle) != 1:
+    raise SystemExit(f"Expected one ffi_call_js dispatch site, found {text.count(needle)}")
+path.write_text(text.replace(needle, replacement, 1))
+print("Added a one-line runtime ABI diagnostic around ffi_call_js dispatch")
+PY
   docker cp "$builder_name:/qemu/pc-bios/efi-virtio.rom" "$out_dir/qemu/efi-virtio.rom"
   docker cp "$builder_name:/build/node_modules/xterm" "$out_dir/vendor/xterm"
   docker cp "$builder_name:/build/node_modules/xterm-pty" "$out_dir/vendor/xterm-pty"
