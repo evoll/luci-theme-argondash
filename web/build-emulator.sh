@@ -112,12 +112,12 @@ docker run --rm -d --name "$builder_name" -v "$qemu_dir:/qemu" argondash-qemu-wa
 cleanup() { docker rm -f "$builder_name" >/dev/null 2>&1 || true; }
 trap cleanup EXIT
 
-extra_cflags='-O3 -Wno-error=unused-command-line-argument -matomics -mbulk-memory -DNDEBUG -DG_DISABLE_ASSERT -D_GNU_SOURCE -sASYNCIFY=1 -pthread -sPROXY_TO_PTHREAD=1 -sFORCE_FILESYSTEM -sALLOW_TABLE_GROWTH -sTOTAL_MEMORY=2300MB -sWASM_BIGINT -sMALLOC=mimalloc --js-library=/build/node_modules/xterm-pty/emscripten-pty.js -sEXPORT_ES6=1 -sASYNCIFY_IMPORTS=ffi_call_js'
+extra_cflags='-O3 -sEMULATE_FUNCTION_POINTER_CASTS=1 -Wno-error=unused-command-line-argument -matomics -mbulk-memory -DNDEBUG -DG_DISABLE_ASSERT -D_GNU_SOURCE -sASYNCIFY=1 -pthread -sPROXY_TO_PTHREAD=1 -sFORCE_FILESYSTEM -sALLOW_TABLE_GROWTH -sTOTAL_MEMORY=2300MB -sWASM_BIGINT -sMALLOC=mimalloc --js-library=/build/node_modules/xterm-pty/emscripten-pty.js -sEXPORT_ES6=1 -sASYNCIFY_IMPORTS=ffi_call_js'
 docker exec -e EXTRA_CFLAGS="$extra_cflags" "$builder_name" sh -ec '
   emconfigure /qemu/configure --static --target-list=aarch64-softmmu --cpu=wasm32 --cross-prefix= \
     --without-default-features --enable-system --enable-tcg-interpreter --with-coroutine=fiber --enable-virtfs \
     --extra-cflags="$EXTRA_CFLAGS" --extra-cxxflags="$EXTRA_CFLAGS" \
-    --extra-ldflags="-sEXPORTED_RUNTIME_METHODS=getTempRet0,setTempRet0,addFunction,removeFunction,TTY,FS"
+    --extra-ldflags="-sEMULATE_FUNCTION_POINTER_CASTS=1 -sEXPORTED_RUNTIME_METHODS=getTempRet0,setTempRet0,addFunction,removeFunction,TTY,FS"
   echo "Generated QEMU int128 configuration:"
   int128_config="$(grep -E "^#define CONFIG_INT128(_TYPE)?([[:space:]]|$)" /build/config-host.h || true)"
   if [[ -n "$int128_config" ]]; then
@@ -169,9 +169,14 @@ if text.count(needle) != 1:
   raise SystemExit(f"Expected one ffi_call_js args initializer, found {text.count(needle)}")
 text = text.replace(needle, replacement, 1)
 needle = "var result=(0,getWasmTableEntry(fn).apply(null,args));"
-replacement = ("var result;try{result=(0,getWasmTableEntry(fn).apply(null,args));}"
-             "catch(ffiError){console.error('FFI_DIAG '+JSON.stringify({fn,abi,nargs,nfixedargs,rtype_id,"
-             "argTypes:debugArgTypes,args:args.map(value=>typeof value+':'+String(value))}));throw ffiError}")
+replacement = ("var entry=getWasmTableEntry(fn);var result;try{result=(0,entry.apply(null,args));}"
+             "catch(ffiError){var indices=[];for(var ai=0;ai<args.length;ai++){if(typeof args[ai]==='number'&&Number.isSafeInteger(args[ai]))indices.push(ai)}"
+             "var recovered=false;if(ffiError instanceof TypeError&&/Cannot convert .* to a BigInt/.test(ffiError.message)&&indices.length<=8){"
+             "for(var mask=1;mask<(1<<indices.length)&&!recovered;mask++){var retryArgs=args.slice();for(var bi=0;bi<indices.length;bi++){"
+             "if(mask&(1<<bi))retryArgs[indices[bi]]=BigInt(retryArgs[indices[bi]])}try{result=(0,entry.apply(null,retryArgs));recovered=true}"
+             "catch(retryError){if(!(retryError instanceof TypeError&&/Cannot convert .* to a BigInt/.test(retryError.message)))throw retryError}}}"
+             "if(!recovered){console.error('FFI_DIAG '+JSON.stringify({fn,abi,nargs,nfixedargs,rtype_id,"
+             "argTypes:debugArgTypes,args:args.map(value=>typeof value+':'+String(value)),entryName:entry.name,entry: String(entry).slice(0,240)}));throw ffiError}}")
 if text.count(needle) != 1:
   raise SystemExit(f"Expected one ffi_call_js dispatch site, found {text.count(needle)}")
 path.write_text(text.replace(needle, replacement, 1))
