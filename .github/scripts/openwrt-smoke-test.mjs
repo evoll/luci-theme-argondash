@@ -211,7 +211,7 @@ try {
             return /LuCI отвечает/.test(guest) || /Не удалось запустить/.test(guest);
           },
           null,
-          { timeout: 720_000 }
+          { timeout: 240_000 }
         ),
         fatalRuntimeError
       ]);
