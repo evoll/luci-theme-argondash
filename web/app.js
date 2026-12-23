@@ -193,8 +193,8 @@ async function startDemo(){
         if(!pty.readable)return (pty.writable?4:0);
         return oldPoll.call(this,stream,timeout);
       };
-      const countFiles=path=>{try{return runtime.FS.readdir(path).filter(name=>name!=='.'&&name!=='..').length}catch{return -1}};
-      qemuDiagnosticsTimer=setInterval(()=>console.info('QEMU guest bridge status',JSON.stringify({ptyReadable:Boolean(pty?.readable),ptyWritable:Boolean(pty?.writable),requests:countFiles('/.wasmenv/argondash-bridge/requests'),responses:countFiles('/.wasmenv/argondash-bridge/responses'),guestState:guestStateKey})),15000);
+      const listFiles=path=>{try{return runtime.FS.readdir(path).filter(name=>name!=='.'&&name!=='..').slice(0,8)}catch(error){return [String(error)]}};
+      qemuDiagnosticsTimer=setInterval(()=>console.info('QEMU guest bridge status',JSON.stringify({ptyReadable:Boolean(pty?.readable),ptyWritable:Boolean(pty?.writable),requests:listFiles('/.wasmenv/argondash-bridge/requests'),responses:listFiles('/.wasmenv/argondash-bridge/responses'),guestState:guestStateKey})),15000);
     }).catch(error=>{console.error('QEMU runtime rejected',error);setGuestState('failed')});
     setTimeout(()=>{
       luciNavigationLanguage=language;
