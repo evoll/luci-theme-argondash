@@ -170,6 +170,10 @@ async function startDemo(){
     const Module={
       pty:slave,
       mainScriptUrlOrBlob:new URL('assets/qemu/qemu.js',baseUrl).href,
+      print:text=>{terminal.write(String(text)+'\\r\\n');console.info('QEMU stdout',String(text).slice(0,500))},
+      printErr:text=>{terminal.write('\\x1b[31m'+String(text)+'\\x1b[0m\\r\\n');console.error('QEMU stderr',String(text).slice(0,500))},
+      onExit:code=>{console.error('QEMU exited',code);if(!luciReady)setGuestState('failed')},
+      onAbort:reason=>{console.error('QEMU aborted',String(reason));setGuestState('failed')},
       arguments:['-nographic','-m','768M','-smp','1','-accel','tcg,tb-size=500','-L','/pack/',
         '-machine','virt','-kernel','/pack/kernel.bin','-drive','if=virtio,format=raw,file=/pack/rootfs.ext4',
         '-append','console=ttyAMA0,115200 earlycon=pl011,mmio,0x9000000 root=/dev/vda rootwait rw loglevel=4',
@@ -179,18 +183,7 @@ async function startDemo(){
     window.Module=Module;
     window.argondashModule=Module;
     const {default:initQemu}=await import(new URL('assets/qemu/qemu.js',baseUrl));
-    initQemu(Module).then(()=>{
-      const setThrew=Module._setThrew;
-      let setThrewCalls=0;
-      console.info('QEMU setThrew export type',typeof setThrew);
-      if(typeof setThrew==='function')Module._setThrew=function(...args){setThrewCalls++;if(setThrewCalls<=20)console.warn('QEMU setThrew call',setThrewCalls,args);return setThrew.apply(this,args)};
-      const pty=Module.pty;
-      const oldPoll=Module.TTY?.stream_ops?.poll;
-      if(oldPoll&&pty)Module.TTY.stream_ops.poll=function(stream,timeout){
-        if(!pty.readable)return (pty.writable?4:0);
-        return oldPoll.call(this,stream,timeout);
-      };
-    }).catch(error=>{console.error(error);setGuestState('failed')});
+    initQemu(Module).then(code=>{console.info('QEMU main loop ended',code)}).catch(error=>{console.error('QEMU runtime rejected',error);setGuestState('failed')});
     setTimeout(()=>{
       luciNavigationLanguage=language;
       byId('luci').src=new URL('__luci__/cgi-bin/luci/',baseUrl).href;
