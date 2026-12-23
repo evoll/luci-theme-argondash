@@ -37,8 +37,8 @@ jobs:
           path: |
             web/assets/qemu
             web/assets/vendor
-          # v12 switches to QEMU-Wasm's standard WebAssembly TCG backend and removes temporary FFI diagnostics.
-          key: ${{ runner.os }}-qemu-wasm-wasm-tcg-v12
+          # v13 tests Emscripten function-pointer cast emulation with the WebAssembly TCG backend.
+          key: ${{ runner.os }}-qemu-wasm-wasm-tcg-casts-v13
       - name: Build QEMU-Wasm and the three OpenWrt guests
         env:
           GH_TOKEN: ${{ github.token }}
@@ -50,7 +50,7 @@ jobs:
           path: |
             web/assets/qemu
             web/assets/vendor
-          key: ${{ runner.os }}-qemu-wasm-wasm-tcg-v12
+          key: ${{ runner.os }}-qemu-wasm-wasm-tcg-casts-v13
       - name: Validate generated emulator bundle
         run: python3 web/check-assets.py web/assets
       - name: Install Chromium for guest smoke tests
