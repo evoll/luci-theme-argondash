@@ -64,6 +64,7 @@ def main() -> None:
         "qemu/qemu.js",
         "qemu/qemu-system-aarch64.wasm",
         "qemu/qemu-system-aarch64.worker.js",
+        "qemu/efi-virtio.rom",
         "vendor/xterm/lib/xterm.js",
         "vendor/xterm/css/xterm.css",
         "vendor/xterm-pty/index.js",
