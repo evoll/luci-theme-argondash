@@ -196,14 +196,27 @@ async function startDemo(){
         return oldPoll.call(stream,timeout);
       };
       const listFiles=path=>{try{return runtime.FS.readdir(path).filter(name=>name!=='.'&&name!=='..').slice(0,8)}catch(error){return [String(error)]}};
-      qemuDiagnosticsTimer=setInterval(()=>console.info('QEMU guest bridge status',JSON.stringify({ptyReadable:Boolean(pty?.readable),ptyWritable:Boolean(pty?.writable),requests:listFiles('/.wasmenv/argondash-bridge/requests'),responses:listFiles('/.wasmenv/argondash-bridge/responses'),guestState:guestStateKey})),15000);
+      const bridgeReady=()=>{try{return runtime.FS.analyzePath('/.wasmenv/argondash-bridge/status').exists}catch{return false}};
+      const bridgeStatus=()=>{try{return runtime.FS.readFile('/.wasmenv/argondash-bridge/status',{encoding:'utf8'}).trim()}catch{return ''}};
+      qemuDiagnosticsTimer=setInterval(()=>console.info('QEMU guest bridge status',JSON.stringify({ptyReadable:Boolean(pty?.readable),ptyWritable:Boolean(pty?.writable),bridgeReady:bridgeReady(),bridgeStatus:bridgeStatus(),requests:listFiles('/.wasmenv/argondash-bridge/requests'),responses:listFiles('/.wasmenv/argondash-bridge/responses'),guestState:guestStateKey})),15000);
     }).catch(error=>{console.error('QEMU runtime rejected',error);setGuestState('failed')});
-    setTimeout(()=>{
-      luciNavigationLanguage=language;
-      byId('luci').src=new URL('__luci__/cgi-bin/luci/',baseUrl).href;
-      byId('luci').hidden=false;
-      setGuestState('connecting');
-    },90000);
+    const bridgeWaitStarted=Date.now();
+    const bridgeWaitTimer=setInterval(()=>{
+      const fs=window.argondashModule?.FS;
+      let ready=false;
+      try{ready=Boolean(fs?.analyzePath('/.wasmenv/argondash-bridge/status').exists)}catch{}
+      if(ready){
+        clearInterval(bridgeWaitTimer);
+        luciNavigationLanguage=language;
+        byId('luci').src=new URL('__luci__/cgi-bin/luci/',baseUrl).href;
+        byId('luci').hidden=false;
+        setGuestState('connecting');
+      }else if(Date.now()-bridgeWaitStarted>360000){
+        clearInterval(bridgeWaitTimer);
+        console.error('OpenWrt bridge did not report ready within six minutes');
+        setGuestState('failed');
+      }
+    },1000);
   }catch(error){
     console.error(error);say('failed');byId('welcome').classList.remove('hidden');byId('emulator').classList.add('hidden');start.disabled=false;releaseSelect.disabled=false;
   }
