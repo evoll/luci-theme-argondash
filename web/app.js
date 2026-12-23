@@ -160,12 +160,15 @@ async function startDemo(){
     if(!kernel.byteLength||!rootfs.byteLength)throw new Error('OpenWrt image is empty');
     byId('guest-title').textContent=`OpenWrt ${series}`;
     await import(new URL('assets/vendor/xterm/lib/xterm.js',baseUrl));
+    await import(new URL('assets/vendor/xterm-pty/index.js',baseUrl));
     const Terminal=globalThis.Terminal;
-    if(!Terminal)throw new Error('Terminal dependency did not load');
+    if(!Terminal||typeof globalThis.openpty!=='function')throw new Error('Terminal dependencies did not load');
     terminal=new Terminal({convertEol:true,cursorBlink:true,fontSize:13,theme:{background:'#0b0d13',foreground:'#e7edf9'}});
     terminal.open(byId('terminal'));
+    const {master,slave}=openpty();terminal.loadAddon(master);
     say('starting');
     const Module={
+      pty:slave,
       mainScriptUrlOrBlob:new URL('assets/qemu/qemu.js',baseUrl).href,
       locateFile:path=>new URL(path,new URL('assets/qemu/',baseUrl)).href,
       print:text=>{terminal.writeln(String(text));console.info('QEMU stdout',String(text).slice(0,500))},
