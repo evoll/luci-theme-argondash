@@ -183,7 +183,7 @@ call_block = ("var entry=getWasmTableEntry(fn);var result;try{result=(0,entry.ap
               "try{result=(0,entry.apply(null,expanded));recovered=true}catch(structError){attempts.push('struct'+pi+':'+structError.name+':'+structError.message);"
               "if(!(structError instanceof TypeError&&/Cannot convert .* to a BigInt/.test(structError.message))&&"
               "!(structError instanceof WebAssembly.RuntimeError&&/function signature mismatch/.test(structError.message)))throw structError}}}}}"
-              "if(!recovered){console.error('FFI_DIAG '+JSON.stringify({fn,abi,nargs,nfixedargs,rtype_id,shouldRetry,indices,attempts,
+              "if(!recovered){console.error('FFI_DIAG '+JSON.stringify({fn,abi,nargs,nfixedargs,rtype_id,shouldRetry,indices,attempts,"
               "argTypes:debugArgTypes,args:args.map(value=>typeof value+':'+String(value)),entryName:entry.name,entry: String(entry).slice(0,240)}));throw ffiError}}")
 
 raw_call = "var result=(0,getWasmTableEntry(fn).apply(null,args));"
