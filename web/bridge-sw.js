@@ -24,7 +24,7 @@ self.addEventListener('fetch',event=>{
     event.respondWith(proxyRequest(event.request,event.clientId,url));
     return;
   }
-  if(event.request.mode==='navigate')event.respondWith(fetch(event.request).then(withIsolationHeaders));
+  event.respondWith(fetch(event.request).then(withIsolationHeaders));
 });
 
 async function withIsolationHeaders(response){
