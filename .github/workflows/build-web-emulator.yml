@@ -42,6 +42,8 @@ jobs:
             Linux-qemu-wasm-60100a45f8b104f3d86b25a22777e1bb6f635c6f525ca05968e34ba60dd79721
       - name: Build QEMU-Wasm and the three OpenWrt guests
         run: bash web/build-emulator.sh
+      - name: Validate generated emulator bundle
+        run: python3 web/check-assets.py web/assets
       - name: Save QEMU-Wasm build output
         if: always() && steps.qemu-cache.outputs.cache-hit != 'true' && hashFiles('web/assets/qemu/.complete') != ''
         uses: actions/cache/save@v4
