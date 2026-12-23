@@ -134,10 +134,10 @@ fi
 
 get_latest_release_json() {
   local auth_args=()
-  if [[ -n "\${GH_TOKEN:-}" ]]; then
-    auth_args=(-H "Authorization: Bearer \${GH_TOKEN}" -H "Accept: application/vnd.github+json")
+  if [[ -n "${GH_TOKEN:-}" ]]; then
+    auth_args=(-H "Authorization: Bearer ${GH_TOKEN}" -H "Accept: application/vnd.github+json")
   fi
-  curl --fail --silent --show-error --location "\${auth_args[@]}" \
+  curl --fail --silent --show-error --location "${auth_args[@]}" \
     "https://api.github.com/repos/evoll/$1/releases/latest"
 }
 theme_release="$(get_latest_release_json luci-theme-argondash)"
