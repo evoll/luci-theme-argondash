@@ -92,7 +92,26 @@ def boot_release(release: str) -> None:
                 while time.monotonic() < deadline and process.poll() is None:
                     text = log_path.read_text(encoding="utf-8", errors="replace")
                     if BOOT_MARKER in text and (bridge / "argondash-bridge" / "status").is_file():
-                        print(f"OpenWrt {release}: native QEMU reached init and mounted the ArgonDash 9P bridge.")
+                        request_id = "native-smoke-" + release.replace(".", "-")
+                        requests = bridge / "argondash-bridge" / "requests"
+                        responses = bridge / "argondash-bridge" / "responses"
+                        (requests / (request_id + ".meta")).write_text(
+                            "GET\n/cgi-bin/luci/\nHost: 192.168.1.1\nAccept: text/html\n\n",
+                            encoding="utf-8",
+                        )
+                        probe_deadline = time.monotonic() + 30
+                        while time.monotonic() < probe_deadline and not (responses / (request_id + ".status")).is_file():
+                            time.sleep(0.1)
+                        if not (responses / (request_id + ".status")).is_file():
+                            raise RuntimeError(
+                                f"OpenWrt {release}: 9P mounted but guest did not answer a bridge request; "
+                                f"requests={sorted(p.name for p in requests.iterdir())}, "
+                                f"responses={sorted(p.name for p in responses.iterdir())}"
+                            )
+                        status = (responses / (request_id + ".status")).read_text(encoding="utf-8").strip()
+                        if not status.startswith("2"):
+                            raise RuntimeError(f"OpenWrt {release}: LuCI bridge request returned HTTP {status}")
+                        print(f"OpenWrt {release}: native QEMU mounted 9P and returned LuCI HTTP {status}.")
                         return
                     time.sleep(1)
                 if process.stdin is not None and process.poll() is None:
