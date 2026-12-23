@@ -94,7 +94,9 @@ function bridgeRequest(message,port){
         [`.status`,`.headers`,`.body`].forEach(ext=>{try{fs.unlink(`${res}${ext}`)}catch{}});
         port.postMessage({status,headers,body:payload},[payload]);
         if(message.path.startsWith('/cgi-bin/luci')){
-          if(status===200){
+          const loginHtml=status===403?new TextDecoder().decode(body):'';
+          const isLoginPage=status===403&&loginHtml.includes('form-login')&&loginHtml.includes('luci_password');
+          if(status===200||isLoginPage){
             if(luciNavigationLanguage!==language){
               luciReady=true;
               sendGuestLanguage();
