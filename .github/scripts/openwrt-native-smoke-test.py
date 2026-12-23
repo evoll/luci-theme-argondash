@@ -100,12 +100,9 @@ def boot_release(release: str) -> None:
                     process.stdin.flush()
                     time.sleep(1)
                     commands = (
-                        b"echo __9P_FILES__; find /lib/modules -type f | grep -E '/(9p|virtio)' | head -40; ls /etc/modules.d/*9p* 2>/dev/null\n"
-                        b"echo __VIRTIO_IDS__; for d in /sys/bus/virtio/devices/*; do echo DEVICE:$d; cat $d/device $d/vendor 2>/dev/null; readlink $d/driver; done\n"
+                        b"echo __VIRTIO_IDS_AND_TAGS__; for d in /sys/bus/virtio/devices/*; do echo DEVICE:$d; cat $d/device $d/vendor $d/mount_tag 2>/dev/null; readlink $d/driver; done\n"
                         b"echo __VIRTIO_DRIVERS__; ls -la /sys/bus/virtio/drivers 2>/dev/null\n"
-                        b"echo __MODPROBE__; modprobe -v 9pnet_virtio; echo modprobe_status:$?\n"
-                        b"echo __KERNEL_CONFIG__; zcat /proc/config.gz 2>/dev/null | grep -E 'CONFIG_NET_9P|CONFIG_VIRTIO_9P'; echo config_status:$?\n"
-                        b"echo __9P_DMESG__; dmesg | grep -iE 'virtio|9p' | tail -20\n"
+                        b"echo __9P_DMESG__; dmesg | grep -iE 'virtio|9p' | tail -15\n"
                     )
                     process.stdin.write(commands)
                     process.stdin.flush()
