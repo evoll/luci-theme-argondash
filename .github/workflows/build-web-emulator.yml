@@ -37,10 +37,9 @@ jobs:
           path: |
             web/assets/qemu
             web/assets/vendor
-          # Bump tci-v1 when the pinned QEMU source or compiler flags change.
-          key: ${{ runner.os }}-qemu-wasm-tci-v1
-          restore-keys: |
-            Linux-qemu-wasm-60100a45f8b104f3d86b25a22777e1bb6f635c6f525ca05968e34ba60dd79721
+          # v2 forces a clean QEMU-Wasm rebuild; v1 contained a worker that
+          # crashes in Chromium with a WebAssembly indirect-call signature mismatch.
+          key: ${{ runner.os }}-qemu-wasm-tci-v2
       - name: Build QEMU-Wasm and the three OpenWrt guests
         run: bash web/build-emulator.sh
       - name: Validate generated emulator bundle
@@ -61,7 +60,7 @@ jobs:
           path: |
             web/assets/qemu
             web/assets/vendor
-          key: ${{ runner.os }}-qemu-wasm-tci-v1
+          key: ${{ runner.os }}-qemu-wasm-tci-v2
       - name: Upload emulator and guest images
         uses: actions/upload-artifact@v4
         with:
