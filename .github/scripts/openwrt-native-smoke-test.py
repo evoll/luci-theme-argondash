@@ -83,10 +83,10 @@ def boot_release(release: str) -> None:
             "-drive", f"file={rootfs},format=raw,if=virtio",
             "-append", "console=ttyAMA0,115200 earlycon=pl011,mmio,0x9000000 root=/dev/vda rootfstype=ext4 rootwait rw loglevel=8 no_console_suspend",
             "-fsdev", f"local,id=wasm0,path={bridge},security_model=none",
-            "-device", "virtio-9p-pci,fsdev=wasm0,mount_tag=wasm0,disable-modern=on",
+            "-device", "virtio-9p-device,fsdev=wasm0,mount_tag=wasm0",
         ]
         with log_path.open("wb") as log:
-            process = subprocess.Popen(command, stdout=log, stderr=subprocess.STDOUT)
+            process = subprocess.Popen(command, stdout=log, stderr=subprocess.STDOUT, stdin=subprocess.PIPE)
             deadline = time.monotonic() + 120
             try:
                 while time.monotonic() < deadline and process.poll() is None:
@@ -95,6 +95,24 @@ def boot_release(release: str) -> None:
                         print(f"OpenWrt {release}: native QEMU reached init and mounted the ArgonDash 9P bridge.")
                         return
                     time.sleep(1)
+                if process.stdin is not None and process.poll() is None:
+                    process.stdin.write(b"\\n")
+                    process.stdin.flush()
+                    time.sleep(1)
+                    commands = (
+                        b"echo __GUEST_DIAG_START__\\n"
+                        b"for d in /sys/bus/virtio/devices/*; do echo VIRTIO:$d; cat $d/device 2>/dev/null; readlink $d/driver 2>/dev/null; done\\n"
+                        b"echo __PCI_DIAG__\\n"
+                        b"for d in /sys/bus/pci/devices/*; do echo PCI:$d; cat $d/vendor $d/device 2>/dev/null; readlink $d/driver 2>/dev/null; done\\n"
+                        b"echo __MODULE_DIAG__\\n"
+                        b"ls /sys/module | grep -E 'virtio|9p'; cat /proc/modules\\n"
+                        b"echo __KERNEL_DIAG__\\n"
+                        b"dmesg | grep -iE 'virtio|9p' | tail -100\\n"
+                        b"echo __GUEST_DIAG_END__\\n"
+                    )
+                    process.stdin.write(commands)
+                    process.stdin.flush()
+                    time.sleep(2)
                 text = log_path.read_text(encoding="utf-8", errors="replace")
                 tree = query_qemu_tree(monitor_path)
                 raise RuntimeError(
