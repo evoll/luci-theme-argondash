@@ -103,7 +103,8 @@ def boot_release(release: str) -> None:
                         b"echo __MOUNT_TEST__; mkdir -p /mnt/wasm0; mount -t 9p -o trans=virtio,version=9p2000.L,cache=none wasm0 /mnt/wasm0 2>&1; echo MOUNT_STATUS:$?; mount | grep /mnt/wasm0; dmesg | tail -25\n"
                         b"echo __VIRTIO_IDS_AND_TAGS__; for d in /sys/bus/virtio/devices/*; do echo DEVICE:$d; cat $d/device $d/vendor $d/mount_tag 2>/dev/null; readlink $d/driver; done\n"
                         b"echo __9P_LOGS__; logread -e argondash-webbridge 2>/dev/null; dmesg | grep -iE 'virtio|9p' | tail -20\n"
-                    )                    process.stdin.write(commands)
+                    )
+                    process.stdin.write(commands)
                     process.stdin.flush()
                     time.sleep(2)
                 text = log_path.read_text(encoding="utf-8", errors="replace")
