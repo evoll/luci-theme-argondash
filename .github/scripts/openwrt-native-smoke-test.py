@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import gzip
 import shutil
+import socket
 import subprocess
 import tempfile
 import time
@@ -13,6 +14,48 @@ REPO = Path(__file__).resolve().parents[2]
 ASSETS = REPO / "web" / "assets"
 RELEASES = ("23.05", "24.10", "25.12")
 BOOT_MARKER = "procd: - init complete -"
+
+
+def query_qemu_tree(monitor_path: Path) -> str:
+    """Return QEMU's actual device tree, including the configured 9P mount tag."""
+    deadline = time.monotonic() + 5
+    client: socket.socket | None = None
+    while time.monotonic() < deadline:
+        try:
+            client = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+            client.settimeout(2)
+            client.connect(str(monitor_path))
+            break
+        except OSError:
+            if client is not None:
+                client.close()
+            client = None
+            time.sleep(0.1)
+    if client is None:
+        return "QEMU monitor socket was unavailable."
+    try:
+        try:
+            client.recv(4096)
+        except socket.timeout:
+            pass
+        client.sendall(b"info qtree\n")
+        chunks: list[bytes] = []
+        end = time.monotonic() + 3
+        while time.monotonic() < end:
+            try:
+                chunk = client.recv(65536)
+            except socket.timeout:
+                break
+            if not chunk:
+                break
+            chunks.append(chunk)
+            if b"(qemu)" in chunk:
+                break
+        return b"".join(chunks).decode("utf-8", errors="replace")
+    except OSError as error:
+        return f"QEMU monitor query failed: {error}"
+    finally:
+        client.close()
 
 
 def boot_release(release: str) -> None:
@@ -27,6 +70,7 @@ def boot_release(release: str) -> None:
             shutil.copyfileobj(source, target)
 
         log_path = temp / "qemu-serial.log"
+        monitor_path = temp / "qemu-monitor.sock"
         command = [
             "qemu-system-aarch64",
             "-machine", "virt",
@@ -34,6 +78,7 @@ def boot_release(release: str) -> None:
             "-m", "768M",
             "-smp", "1",
             "-nographic",
+            "-monitor", f"unix:{monitor_path},server=on,wait=off",
             "-kernel", str(image_dir / "kernel.bin"),
             "-drive", f"file={rootfs},format=raw,if=virtio",
             "-append", "console=ttyAMA0,115200 earlycon=pl011,mmio,0x9000000 root=/dev/vda rootfstype=ext4 rootwait rw loglevel=8 no_console_suspend",
@@ -51,9 +96,11 @@ def boot_release(release: str) -> None:
                         return
                     time.sleep(1)
                 text = log_path.read_text(encoding="utf-8", errors="replace")
+                tree = query_qemu_tree(monitor_path)
                 raise RuntimeError(
                     f"OpenWrt {release} did not reach init with a ready 9P bridge "
-                    f"(qemu exit={process.poll()}). Serial log tail:\n{text[-12000:]}"
+                    f"(qemu exit={process.poll()}). Serial log tail:\n{text[-12000:]}\n"
+                    f"QEMU info qtree:\n{tree[-16000:]}"
                 )
             finally:
                 if process.poll() is None:
