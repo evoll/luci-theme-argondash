@@ -40,6 +40,8 @@ jobs:
           # v7 rebuilds QEMU with int128 disabled for Emscripten.
           key: ${{ runner.os }}-qemu-wasm-tci-v7
       - name: Build QEMU-Wasm and the three OpenWrt guests
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: bash web/build-emulator.sh
       - name: Save QEMU-Wasm build output
         if: always() && steps.qemu-cache.outputs.cache-hit != 'true' && hashFiles('web/assets/qemu/.complete') != ''
@@ -48,7 +50,7 @@ jobs:
           path: |
             web/assets/qemu
             web/assets/vendor
-          key: ${{ runner.os }}-qemu-wasm-tci-v5
+          key: ${{ runner.os }}-qemu-wasm-tci-v7
       - name: Validate generated emulator bundle
         run: python3 web/check-assets.py web/assets
       - name: Install Chromium for guest smoke tests
