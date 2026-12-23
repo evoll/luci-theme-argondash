@@ -170,7 +170,7 @@ async function startDemo(){
     const Module={
       pty:slave,
       mainScriptUrlOrBlob:new URL('assets/qemu/qemu.js',baseUrl).href,
-      arguments:['-nographic','-m','768M','-smp','2','-accel','tcg,tb-size=500','-L','/pack/',
+      arguments:['-nographic','-m','768M','-smp','1','-accel','tcg,tb-size=500','-L','/pack/',
         '-machine','virt','-kernel','/pack/kernel.bin','-drive','if=virtio,format=raw,file=/pack/rootfs.ext4',
         '-append','console=ttyAMA0,115200 earlycon=pl011,mmio,0x9000000 root=/dev/vda rootwait rw loglevel=4',
         '-virtfs','local,path=/.wasmenv,mount_tag=wasm0,security_model=none,id=wasm0'],
