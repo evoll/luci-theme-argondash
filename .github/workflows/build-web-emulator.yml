@@ -44,7 +44,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: web/assets/openwrt
-          key: ${{ runner.os }}-openwrt-guests-${{ hashFiles('web/versions.env') }}-${{ steps.argondash-release.outputs.tag }}
+          key: ${{ runner.os }}-openwrt-guests-${{ hashFiles('web/versions.env', 'web/files/**') }}-${{ steps.argondash-release.outputs.tag }}
       - name: Restore QEMU-Wasm build output
         id: qemu-cache
         uses: actions/cache/restore@v4
@@ -72,7 +72,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: web/assets/openwrt
-          key: ${{ runner.os }}-openwrt-guests-${{ hashFiles('web/versions.env') }}-${{ steps.argondash-release.outputs.tag }}
+          key: ${{ runner.os }}-openwrt-guests-${{ hashFiles('web/versions.env', 'web/files/**') }}-${{ steps.argondash-release.outputs.tag }}
       - name: Validate generated emulator bundle
         run: python3 web/check-assets.py web/assets
       - name: Install Chromium for guest smoke tests
