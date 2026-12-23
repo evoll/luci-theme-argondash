@@ -44,6 +44,15 @@ jobs:
         run: bash web/build-emulator.sh
       - name: Validate generated emulator bundle
         run: python3 web/check-assets.py web/assets
+      - name: Install Chromium for guest smoke tests
+        run: |
+          npm install --prefix "$RUNNER_TEMP/argondash-playwright" --no-save playwright@1.58.2
+          "$RUNNER_TEMP/argondash-playwright/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Boot all guest releases and switch LuCI language
+        env:
+          PLAYWRIGHT_MODULE: ${{ runner.temp }}/argondash-playwright/node_modules/playwright/index.mjs
+          SCREENSHOT_DIR: ${{ runner.temp }}/argondash-e2e
+        run: node .github/scripts/openwrt-smoke-test.mjs
       - name: Save QEMU-Wasm build output
         if: always() && steps.qemu-cache.outputs.cache-hit != 'true' && hashFiles('web/assets/qemu/.complete') != ''
         uses: actions/cache/save@v4
@@ -58,4 +67,12 @@ jobs:
           name: argondash-openwrt-arm-emulator
           path: web/assets
           if-no-files-found: error
+          retention-days: 7
+      - name: Upload browser failure screenshots
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: argondash-openwrt-browser-failures
+          path: ${{ runner.temp }}/argondash-e2e
+          if-no-files-found: ignore
           retention-days: 7
