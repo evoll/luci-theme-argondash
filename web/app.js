@@ -188,7 +188,9 @@ async function startDemo(){
     const {default:initQemu}=await import(new URL('assets/qemu/qemu.js',baseUrl));
     let qemuDiagnosticsTimer;
     initQemu(Module).then(runtime=>{
-      console.info('QEMU runtime ready',JSON.stringify({calledRun:runtime?.calledRun,runtimeInitialized:runtime?.runtimeInitialized,ttyReady:Boolean(runtime?.TTY),setThrew:typeof runtime?._setThrew}));
+      const pthread=runtime?.PThread;
+      const fileSize=path=>{try{return runtime.FS.stat(path).size}catch{return null}};
+      console.info('QEMU runtime ready',JSON.stringify({calledRun:runtime?.calledRun,runtimeInitialized:runtime?.runtimeInitialized,ttyReady:Boolean(runtime?.TTY),setThrew:typeof runtime?._setThrew,pthreadKeys:Object.keys(pthread||{}),runningWorkers:pthread?.runningWorkers?.length,unusedWorkers:pthread?.unusedWorkers?.length,threadCount:pthread?.pthreads?Object.keys(pthread.pthreads).length:null,kernelBytes:fileSize('/pack/kernel.bin'),rootfsBytes:fileSize('/pack/rootfs.ext4')}));
       const pty=runtime?.pty;
       const oldPoll=runtime?.TTY?.stream_ops?.poll;
       if(oldPoll&&pty)runtime.TTY.stream_ops.poll=function(stream,timeout){
