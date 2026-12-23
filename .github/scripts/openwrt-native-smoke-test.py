@@ -37,7 +37,8 @@ def boot_release(release: str) -> None:
             "-kernel", str(image_dir / "kernel.bin"),
             "-drive", f"file={rootfs},format=raw,if=virtio",
             "-append", "console=ttyAMA0,115200 earlycon=pl011,mmio,0x9000000 root=/dev/vda rootfstype=ext4 rootwait rw loglevel=8 no_console_suspend",
-            "-virtfs", f"local,path={bridge},mount_tag=wasm0,security_model=none,id=wasm0",
+            "-fsdev", f"local,id=wasm0,path={bridge},security_model=none",
+            "-device", "virtio-9p-pci,fsdev=wasm0,mount_tag=wasm0",
         ]
         with log_path.open("wb") as log:
             process = subprocess.Popen(command, stdout=log, stderr=subprocess.STDOUT)
