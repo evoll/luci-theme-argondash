@@ -160,7 +160,14 @@ try {
       const failedFunctionIndex = Number(error.message.match(/\"fn\":(\d+)/)?.[1]);
       const wasmIndices = [3344, 3345, 2795, 4423, ...(Number.isInteger(failedFunctionIndex) ? [failedFunctionIndex] : [])];
       const wasmNames = await wasmFunctionNames(wasmIndices).catch(error => `unavailable: ${error.message}`);
-      throw new Error(`OpenWrt ${release} browser smoke test failed: ${error.message}\nPage state: ${pageState}\nGuest state: ${guestState}\nLuCI body: ${guestPage.slice(0, 4000)}\nQEMU runtime: ${runtime}\nQEMU terminal text:\n${terminal.slice(-8000)}\nWASM function names: ${wasmNames}\nBrowser log:\n${browserLog.slice(-100).join('\n')}`);
+      const tableEntry = Number.isInteger(failedFunctionIndex) ? await page.evaluate(index => {
+        const module = window.argondashModule;
+        try {
+          const fn = module?.getWasmTableEntry?.(index);
+          return fn ? JSON.stringify({ name: fn.name, length: fn.length, source: String(fn).slice(0, 500) }) : 'unavailable';
+        } catch (error) { return `unavailable: ${error.message}`; }
+      }, failedFunctionIndex).catch(error => `unavailable: ${error.message}`) : 'no function index';
+      throw new Error(`OpenWrt ${release} browser smoke test failed: ${error.message}\nPage state: ${pageState}\nGuest state: ${guestState}\nLuCI body: ${guestPage.slice(0, 4000)}\nQEMU runtime: ${runtime}\nQEMU terminal text:\n${terminal.slice(-8000)}\nWASM function names: ${wasmNames}\nActual WASM table entry: ${tableEntry}\nBrowser log:\n${browserLog.slice(-100).join('\n')}`);
     } finally {
       await context.close();
     }
