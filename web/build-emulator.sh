@@ -8,9 +8,7 @@ out_dir="${repo_root}/web/assets"
 qemu_dir="${work_dir}/qemu-wasm"
 builder_name="argondash-qemu-wasm-builder"
 
-mkdir -p "$work_dir" "$out_dir"
-rm -rf "$out_dir/openwrt"
-mkdir -p "$out_dir/openwrt"
+mkdir -p "$work_dir" "$out_dir" "$out_dir/openwrt"
 qemu_ready=false
 if [[ -f "$out_dir/qemu/.complete" && -s "$out_dir/qemu/qemu.js" && -s "$out_dir/qemu/qemu-system-aarch64.wasm" && \
       -s "$out_dir/qemu/qemu-system-aarch64.worker.js" && -s "$out_dir/qemu/efi-virtio.rom" && \
@@ -48,7 +46,7 @@ if old not in text:
     raise SystemExit("Pinned QEMU-Wasm Dockerfile no longer has the expected xterm-pty install line")
 dockerfile.write_text(text.replace(old, new, 1))
 old = "RUN git checkout $FFI_VERSION\n"
-new = old + """RUN sed -i 's|  var result = CALL_FUNCTION_POINTER(fn, args);|  var result; try { result = CALL_FUNCTION_POINTER(fn, args); } catch (error) { throw new Error("LIBFFI_CALL_DIAGNOSTIC " + JSON.stringify({ fn: fn, rtype: rtype_id, nargs: nargs, nfixedargs: nfixedargs, argTypes: Array.from({length: nfixedargs}, (_, i) => FFI_TYPE__TYPEID(DEREF_U32(arg_types_ptr, i))), args: args.map(String) }) + " :: " + error.message); }|' /libffi/src/wasm32/ffi.c && grep -Fq 'LIBFFI_CALL_DIAGNOSTIC' /libffi/src/wasm32/ffi.c\n"""
+new = old + """RUN sed -i 's|  var result = CALL_FUNCTION_POINTER(fn, args);|  var result; try { var callTarget = getWasmTableEntry(fn); var callArgs = callTarget.length === 16 && args.length < 16 ? args.map(function (value) { return typeof value === "number" ? BigInt(value) : value; }) : args; result = callTarget.apply(null, callArgs); } catch (error) { throw new Error("LIBFFI_CALL_DIAGNOSTIC " + JSON.stringify({ fn: fn, rtype: rtype_id, nargs: nargs, nfixedargs: nfixedargs, argTypes: Array.from({length: nfixedargs}, (_, i) => FFI_TYPE__TYPEID(DEREF_U32(arg_types_ptr, i))), args: args.map(function (value) { return typeof value + ":" + String(value); }) }) + " :: " + error.message); }|' /libffi/src/wasm32/ffi.c && grep -Fq 'LIBFFI_CALL_DIAGNOSTIC' /libffi/src/wasm32/ffi.c\\n"""
 if new == old:
     raise SystemExit("Pinned QEMU-Wasm Dockerfile no longer has the expected libffi checkout line")
 dockerfile.write_text(text.replace(old, new, 1))
@@ -149,12 +147,23 @@ if [[ "$theme_tag" != "$config_tag" ]]; then
   echo "ArgonDash theme and configurator releases are out of sync: $theme_tag vs $config_tag" >&2
   exit 1
 fi
+if [[ -n "${ARGONDASH_EXPECTED_TAG:-}" && "$theme_tag" != "$ARGONDASH_EXPECTED_TAG" ]]; then
+  echo "ArgonDash latest release changed while preparing the guest cache: expected $ARGONDASH_EXPECTED_TAG, found $theme_tag" >&2
+  exit 1
+fi
 
 build_release() {
   local series="$1" version="$2" suffix archive theme_pattern config_pattern
   local release_dir="$work_dir/imagebuilder-$series" imagebuilder_url packages_dir
   local theme_package config_package theme_ru config_ru kernel rootfs
-  local guest_packages
+  local guest_packages cached_manifest="$out_dir/openwrt/$series/manifest.json"
+  if [[ -s "$out_dir/openwrt/$series/kernel.bin" && -s "$out_dir/openwrt/$series/rootfs.ext4.gz" && -s "$cached_manifest" ]] && \
+     jq -e --arg series "$series" --arg release "$version" --arg theme "$theme_tag" --arg config "$config_tag" \
+       '.series == $series and .release == $release and .theme == $theme and .configurator == $config' "$cached_manifest" >/dev/null; then
+    echo "Using cached OpenWrt $series guest image ($version, $theme_tag)"
+    return 0
+  fi
+  rm -rf "$out_dir/openwrt/$series"
   guest_packages="curl luci luci-ssl luci-i18n-base-ru luci-theme-argondash luci-app-argondash-config luci-i18n-argondash-ru luci-i18n-argondash-config-ru kmod-9pnet kmod-fs-9p"
   if [[ "$series" != '23.05' ]]; then
     guest_packages+=' kmod-9pvirtio'
