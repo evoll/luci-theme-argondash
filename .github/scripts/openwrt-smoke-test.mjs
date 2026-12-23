@@ -22,6 +22,52 @@ async function waitForServer() {
   throw new Error('Local web server did not start');
 }
 
+async function wasmFunctionNames(indices) {
+  const response = await fetch(new URL('/assets/qemu/qemu-system-aarch64.wasm', origin));
+  if (!response.ok) throw new Error(`QEMU-Wasm download failed: ${response.status}`);
+  const bytes = new Uint8Array(await response.arrayBuffer());
+  let offset = 8;
+  const readU32 = end => {
+    let value = 0;
+    let shift = 0;
+    while (offset < end) {
+      const byte = bytes[offset++];
+      value |= (byte & 0x7f) << shift;
+      if (!(byte & 0x80)) return value >>> 0;
+      shift += 7;
+    }
+    throw new Error('Invalid WebAssembly LEB128 value');
+  };
+  const readString = end => {
+    const length = readU32(end);
+    const value = new TextDecoder().decode(bytes.subarray(offset, offset + length));
+    offset += length;
+    return value;
+  };
+  const names = new Map();
+  while (offset < bytes.length) {
+    const sectionId = bytes[offset++];
+    const sectionEnd = offset + readU32(bytes.length);
+    if (sectionId === 0 && readString(sectionEnd) === 'name') {
+      while (offset < sectionEnd) {
+        const subsectionId = bytes[offset++];
+        const subsectionEnd = offset + readU32(sectionEnd);
+        if (subsectionId === 1) {
+          const count = readU32(subsectionEnd);
+          for (let i = 0; i < count; i++) {
+            const index = readU32(subsectionEnd);
+            names.set(index, readString(subsectionEnd));
+          }
+        }
+        offset = subsectionEnd;
+      }
+    } else {
+      offset = sectionEnd;
+    }
+  }
+  return indices.map(index => `${index}=${names.get(index) || '(no name section entry)'}`).join(', ');
+}
+
 async function guestText(page) {
   return page.evaluate(() => {
     const frame = document.querySelector('#luci');
@@ -109,7 +155,8 @@ try {
           frameTextLength: frame?.contentDocument?.body?.innerText?.length || 0
         });
       }).catch(() => 'unavailable');
-      throw new Error(`OpenWrt ${release} browser smoke test failed: ${error.message}\nPage state: ${pageState}\nGuest state: ${guestState}\nLuCI body: ${guestPage.slice(0, 4000)}\nQEMU runtime: ${runtime}\nQEMU terminal text:\n${terminal.slice(-8000)}\nBrowser log:\n${browserLog.slice(-100).join('\n')}`);
+      const wasmNames = await wasmFunctionNames([3344, 3345, 2795, 4423]).catch(error => `unavailable: ${error.message}`);
+      throw new Error(`OpenWrt ${release} browser smoke test failed: ${error.message}\nPage state: ${pageState}\nGuest state: ${guestState}\nLuCI body: ${guestPage.slice(0, 4000)}\nQEMU runtime: ${runtime}\nQEMU terminal text:\n${terminal.slice(-8000)}\nWASM function names: ${wasmNames}\nBrowser log:\n${browserLog.slice(-100).join('\n')}`);
     } finally {
       await context.close();
     }
