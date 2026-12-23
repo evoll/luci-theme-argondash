@@ -8,7 +8,10 @@ self.addEventListener('message',event=>{
   if(event.data?.type==='argondash-language'&&event.source?.id){
     const language=event.data.language==='en'?'en':'ru';
     languageByClient.set(event.source.id,language);
-    event.waitUntil?.(saveLanguage(event.source.id,language));
+    event.waitUntil((async()=>{
+      await saveLanguage(event.source.id,language);
+      event.ports[0]?.postMessage({type:'argondash-language-saved',language});
+    })());
   }
 });
 self.addEventListener('install',event=>event.waitUntil(self.skipWaiting()));
