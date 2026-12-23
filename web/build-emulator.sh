@@ -112,12 +112,12 @@ docker run --rm -d --name "$builder_name" -v "$qemu_dir:/qemu" argondash-qemu-wa
 cleanup() { docker rm -f "$builder_name" >/dev/null 2>&1 || true; }
 trap cleanup EXIT
 
-extra_cflags='-O3 -sEMULATE_FUNCTION_POINTER_CASTS=1 -Wno-error=unused-command-line-argument -matomics -mbulk-memory -DNDEBUG -DG_DISABLE_ASSERT -D_GNU_SOURCE -sASYNCIFY=1 -pthread -sPROXY_TO_PTHREAD=1 -sFORCE_FILESYSTEM -sALLOW_TABLE_GROWTH -sTOTAL_MEMORY=2300MB -sWASM_BIGINT -sMALLOC=mimalloc --js-library=/build/node_modules/xterm-pty/emscripten-pty.js -sEXPORT_ES6=1 -sASYNCIFY_IMPORTS=ffi_call_js'
+extra_cflags='-O3  -Wno-error=unused-command-line-argument -matomics -mbulk-memory -DNDEBUG -DG_DISABLE_ASSERT -D_GNU_SOURCE -sASYNCIFY=1 -pthread -sPROXY_TO_PTHREAD=1 -sFORCE_FILESYSTEM -sALLOW_TABLE_GROWTH -sTOTAL_MEMORY=2300MB -sWASM_BIGINT -sMALLOC=mimalloc --js-library=/build/node_modules/xterm-pty/emscripten-pty.js -sEXPORT_ES6=1 -sASYNCIFY_IMPORTS=ffi_call_js'
 docker exec -e EXTRA_CFLAGS="$extra_cflags" "$builder_name" sh -ec '
   emconfigure /qemu/configure --static --target-list=aarch64-softmmu --cpu=wasm32 --cross-prefix= \
-    --without-default-features --enable-system --enable-tcg-interpreter --with-coroutine=fiber --enable-virtfs \
+    --without-default-features --enable-system --with-coroutine=fiber --enable-virtfs \
     --extra-cflags="$EXTRA_CFLAGS" --extra-cxxflags="$EXTRA_CFLAGS" \
-    --extra-ldflags="-sEMULATE_FUNCTION_POINTER_CASTS=1 -sEXPORTED_RUNTIME_METHODS=getTempRet0,setTempRet0,addFunction,removeFunction,TTY,FS"
+    --extra-ldflags=" -sEXPORTED_RUNTIME_METHODS=getTempRet0,setTempRet0,addFunction,removeFunction,TTY,FS"
   echo "Generated QEMU int128 configuration:"
   int128_config="$(grep -E "^#define CONFIG_INT128(_TYPE)?([[:space:]]|$)" /build/config-host.h || true)"
   if [[ -n "$int128_config" ]]; then
@@ -127,19 +127,7 @@ docker exec -e EXTRA_CFLAGS="$extra_cflags" "$builder_name" sh -ec '
   fi
   echo "CONFIG_INT128_TYPE and CONFIG_INT128 are disabled"
   emmake make -j2 qemu-system-aarch64
-  python3 - <<'PY'
-from pathlib import Path
-source = Path("/build/qemu-system-aarch64").read_text(errors="replace")
-for marker in ("function ffi_call_js", "ffi_call_js = function", "ffi_call_js("):
-    index = source.find(marker)
-    if index >= 0:
-        print("Generated libffi JavaScript excerpt:")
-        print(source[max(0, index - 180):index + 520])
-        break
-else:
-    print("Could not locate ffi_call_js in generated JavaScript")
-PY
-'
+
   docker cp "$builder_name:/build/qemu-system-aarch64" "$out_dir/qemu/qemu.js"
   docker cp "$builder_name:/qemu/pc-bios/efi-virtio.rom" "$out_dir/qemu/efi-virtio.rom"
   docker cp "$builder_name:/build/node_modules/xterm" "$out_dir/vendor/xterm"
@@ -152,69 +140,6 @@ PY
   touch "$out_dir/qemu/.complete"
 fi
 
-python3 - "$out_dir/qemu/qemu.js" <<'PY'
-from pathlib import Path
-import sys
-
-path = Path(sys.argv[1])
-text = path.read_text()
-if "var debugArgTypes=[];" not in text:
-    args_needle = "var args=[];var ret_by_arg=false;"
-    if text.count(args_needle) != 1:
-        raise SystemExit(f"Expected one ffi_call_js args initializer, found {text.count(args_needle)}")
-    text = text.replace(args_needle, "var args=[];var debugArgTypes=[];var ret_by_arg=false;", 1)
-if "debugArgTypes.push(arg_type_id);" not in text:
-    type_needle = "var arg_type_id=arg_unboxed[1];"
-    if text.count(type_needle) < 1:
-        raise SystemExit("No ffi_call_js argument-type sites found")
-    text = text.replace(type_needle, type_needle + "debugArgTypes.push(arg_type_id);")
-
-call_block = ("var entry=getWasmTableEntry(fn);var result;try{result=(0,entry.apply(null,args));}"
-              "catch(ffiError){var indices=[];var attempts=[];for(var ai=0;ai<args.length;ai++){if(typeof args[ai]==='number'&&Number.isSafeInteger(args[ai]))indices.push(ai)}"
-              "var recovered=false;var shouldRetry=/Cannot convert .* to a BigInt/.test(ffiError.message);"
-              "if(shouldRetry&&indices.length<=8){for(var mask=1;mask<(1<<indices.length)&&!recovered;mask++){var retryArgs=args.slice();"
-              "for(var bi=0;bi<indices.length;bi++){if(mask&(1<<bi))retryArgs[indices[bi]]=BigInt(retryArgs[indices[bi]])}"
-              "try{result=(0,entry.apply(null,retryArgs));recovered=true}catch(retryError){attempts.push(mask+':'+retryError.name+':'+retryError.message);"
-              "if(!(retryError instanceof TypeError&&/Cannot convert .* to a BigInt/.test(retryError.message)))throw retryError}}}"
-              "if(!recovered&&attempts.some(message=>message.includes('Cannot convert undefined to a BigInt'))){"
-              "for(var pi=0;pi<debugArgTypes.length&&!recovered;pi++){var pointer=args[pi];if(debugArgTypes[pi]===14&&typeof pointer==='number'&&"
-              "Number.isSafeInteger(pointer)&&pointer%16===0&&pointer+16<=HEAPU8.length){var low=HEAPU64[pointer>>>3];var high=HEAPU64[(pointer>>>3)+1];"
-              "for(var order=0;order<2&&!recovered;order++){var expanded=args.slice();expanded.splice(pi,1,order===0?low:high,order===0?high:low);"
-              "try{result=(0,entry.apply(null,expanded));recovered=true}catch(structError){attempts.push('struct'+pi+':'+structError.name+':'+structError.message);"
-              "if(!(structError instanceof TypeError&&/Cannot convert .* to a BigInt/.test(structError.message))&&"
-              "!(structError instanceof WebAssembly.RuntimeError&&/function signature mismatch/.test(structError.message)))throw structError}}}}}"
-              "if(!recovered){console.error('FFI_DIAG '+JSON.stringify({fn,abi,nargs,nfixedargs,rtype_id,shouldRetry,indices,attempts,"
-              "argTypes:debugArgTypes,args:args.map(value=>typeof value+':'+String(value)),entryName:entry.name,entry: String(entry).slice(0,240)}));throw ffiError}}")
-
-raw_call = "var result=(0,getWasmTableEntry(fn).apply(null,args));"
-if raw_call in text:
-    if text.count(raw_call) != 1:
-        raise SystemExit("ffi_call_js dispatch site is not unique")
-    text = text.replace(raw_call, call_block, 1)
-else:
-    start = text.find("var entry=getWasmTableEntry(fn);var result;")
-    if start < 0:
-        raise SystemExit("Could not locate ffi_call_js dispatch site")
-    end = text.find("stackRestore(orig_stack_ptr);if(ret_by_arg)", start)
-    if end < 0:
-        raise SystemExit("Could not locate end of cached ffi_call_js dispatch block")
-    text = text[:start] + call_block + text[end:]
-
-path.write_text(text)
-print("Applied idempotent ffi_call_js BigInt adaptation")
-PY
-python3 - "$out_dir/qemu/qemu.js" <<'PY'
-from pathlib import Path
-import sys
-source = Path(sys.argv[1]).read_text(errors="replace")
-marker = "function ffi_call_js("
-index = source.find(marker)
-if index < 0:
-    print("Could not locate ffi_call_js in cached QEMU JavaScript")
-else:
-    print("Full generated ffi_call_js implementation:")
-    print(source[max(0, index - 100):index + 7000])
-PY
 get_latest_release_json() {
   local auth_args=()
   if [[ -n "${GH_TOKEN:-}" ]]; then
