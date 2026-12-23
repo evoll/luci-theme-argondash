@@ -37,8 +37,8 @@ jobs:
           path: |
             web/assets/qemu
             web/assets/vendor
-          # v8 verifies the generated QEMU int128 configuration for Emscripten.
-          key: ${{ runner.os }}-qemu-wasm-tci-v8
+          # v9 prints the generated QEMU int128 configuration and libffi JavaScript.
+          key: ${{ runner.os }}-qemu-wasm-tci-v9
       - name: Build QEMU-Wasm and the three OpenWrt guests
         env:
           GH_TOKEN: ${{ github.token }}
@@ -50,7 +50,7 @@ jobs:
           path: |
             web/assets/qemu
             web/assets/vendor
-          key: ${{ runner.os }}-qemu-wasm-tci-v8
+          key: ${{ runner.os }}-qemu-wasm-tci-v9
       - name: Validate generated emulator bundle
         run: python3 web/check-assets.py web/assets
       - name: Install Chromium for guest smoke tests
