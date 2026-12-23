@@ -49,12 +49,13 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/argondash-playwright" --no-save playwright@1.58.2
           "$RUNNER_TEMP/argondash-playwright/node_modules/.bin/playwright" install --with-deps chromium
       - name: Boot all guest releases and verify RU and EN LuCI
+        id: browser-smoke
         env:
           PLAYWRIGHT_MODULE: ${{ runner.temp }}/argondash-playwright/node_modules/playwright/index.mjs
           SCREENSHOT_DIR: ${{ runner.temp }}/argondash-e2e
         run: node .github/scripts/openwrt-smoke-test.mjs
       - name: Save QEMU-Wasm build output
-        if: always() && steps.qemu-cache.outputs.cache-hit != 'true' && hashFiles('web/assets/qemu/.complete') != ''
+        if: always() && steps.qemu-cache.outputs.cache-hit != 'true' && steps.browser-smoke.outcome == 'success' && hashFiles('web/assets/qemu/.complete') != ''
         uses: actions/cache/save@v4
         with:
           path: |
