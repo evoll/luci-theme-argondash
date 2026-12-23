@@ -98,7 +98,7 @@ docker exec -e EXTRA_CFLAGS="$extra_cflags" "$builder_name" sh -ec '
   emconfigure /qemu/configure --static --target-list=aarch64-softmmu --cpu=wasm32 --cross-prefix= \
     --without-default-features --enable-system --with-coroutine=fiber --enable-virtfs \
     --extra-cflags="$EXTRA_CFLAGS" --extra-cxxflags="$EXTRA_CFLAGS" \
-    --extra-ldflags=" -sEXPORTED_RUNTIME_METHODS=getTempRet0,setTempRet0,addFunction,removeFunction,TTY,FS"
+    --extra-ldflags=" -g2 -sEXPORTED_RUNTIME_METHODS=getTempRet0,setTempRet0,addFunction,removeFunction,TTY,FS"
   emmake make -j2 qemu-system-aarch64
 '
   docker cp "$builder_name:/build/qemu-system-aarch64" "$out_dir/qemu/qemu.js"
