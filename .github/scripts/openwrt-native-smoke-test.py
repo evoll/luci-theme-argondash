@@ -113,7 +113,7 @@ def boot_release(release: str) -> None:
                             response_body = responses / (request_id + ".body")
                             detail = response_body.read_text(encoding="utf-8", errors="replace") if response_body.is_file() else ""
                             raise RuntimeError(
-                                f"OpenWrt {release}: LuCI bridge request returned HTTP {status}: {detail[:1000]}"
+                                f"OpenWrt {release}: LuCI bridge request returned HTTP {status}: {detail[:12000]}"
                             )
                         print(f"OpenWrt {release}: native QEMU mounted 9P and returned LuCI HTTP {status}.")
                         return
