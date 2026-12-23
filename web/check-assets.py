@@ -26,17 +26,27 @@ def read_versions(path: Path) -> dict[str, str]:
     return values
 
 
-def read_gzip_ext4(path: Path) -> int:
+def read_gzip_ext4(path: Path, package_markers: tuple[bytes, ...]) -> int:
     try:
         with gzip.open(path, "rb") as image:
             first = image.read(1082)
             if len(first) < 1082 or first[1080:1082] != b"\x53\xef":
                 fail(f"{path} is not an ext4 root filesystem")
             total = len(first)
+            tail = b""
+            found = set(marker for marker in package_markers if marker in first)
+            keep = max(map(len, package_markers), default=1) - 1
             while chunk := image.read(1024 * 1024):
                 total += len(chunk)
+                window = tail + chunk
+                found.update(marker for marker in package_markers if marker in window)
+                tail = window[-keep:] if keep else b""
     except (OSError, EOFError) as error:
         fail(f"cannot decompress {path}: {error}")
+    missing = set(package_markers) - found
+    if missing:
+        names = ", ".join(marker.decode("ascii", errors="replace").strip() for marker in sorted(missing))
+        fail(f"{path} does not list required installed packages: {names}")
     return total
 
 
@@ -87,7 +97,17 @@ def main() -> None:
             kernel.seek(0x38)
             if kernel.read(4) != b"ARM\x64":
                 fail(f"OpenWrt {series} kernel is not an ARM64 Image")
-        expanded_size = read_gzip_ext4(rootfs_path)
+        package_prefix = b"P:" if series == "25.12" else b"Package: "
+        package_markers = tuple(
+            package_prefix + name.encode("ascii") + b"\n"
+            for name in (
+                "luci-theme-argondash",
+                "luci-app-argondash-config",
+                "luci-i18n-argondash-ru",
+                "luci-i18n-argondash-config-ru",
+            )
+        )
+        expanded_size = read_gzip_ext4(rootfs_path, package_markers)
         print(f"OpenWrt {series} ({release}): ARM64 kernel, ext4 rootfs ({expanded_size:,} bytes), theme {manifest['theme']}, configurator {manifest['configurator']}")
 
     if bundle_manifest.get("releases") != releases:
