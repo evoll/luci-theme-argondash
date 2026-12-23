@@ -11,7 +11,7 @@ done
 while [ ! -d "$requests" ] || [ ! -d "$responses" ]; do
 	sleep 1
 done
-printf 'ready\\n' > "$bridge/status"
+echo ready > "$bridge/status"
 
 while :; do
 	found=0
