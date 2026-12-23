@@ -100,9 +100,10 @@ def boot_release(release: str) -> None:
                     process.stdin.flush()
                     time.sleep(1)
                     commands = (
-                        b"echo __MOUNT_TEST__; mkdir -p /mnt/wasm0; mount -t 9p -o trans=virtio,version=9p2000.L,cache=none wasm0 /mnt/wasm0 2>&1; echo MOUNT_STATUS:$?; mount | grep /mnt/wasm0; dmesg | tail -25\n"
+                        b"echo __MOUNT_AND_BRIDGE__; mount | grep /mnt/wasm0; ls -la /mnt/wasm0; ls -la /mnt/wasm0/argondash-bridge /mnt/wasm0/argondash-bridge/requests /mnt/wasm0/argondash-bridge/responses 2>&1\n"
+                        b"echo __BRIDGE_PROCESS__; ps w | grep '[a]rgondash-webbridge'; logread | tail -40\n"
                         b"echo __VIRTIO_IDS_AND_TAGS__; for d in /sys/bus/virtio/devices/*; do echo DEVICE:$d; cat $d/device $d/vendor $d/mount_tag 2>/dev/null; readlink $d/driver; done\n"
-                        b"echo __9P_LOGS__; logread -e argondash-webbridge 2>/dev/null; dmesg | grep -iE 'virtio|9p' | tail -20\n"
+                        b"echo __9P_LOGS__; dmesg | grep -iE 'virtio|9p' | tail -20\n"
                     )
                     process.stdin.write(commands)
                     process.stdin.flush()
