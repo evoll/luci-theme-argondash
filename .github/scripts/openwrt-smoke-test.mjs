@@ -47,11 +47,13 @@ async function wasmFunctionNames(indices) {
   const names = new Map();
   while (offset < bytes.length) {
     const sectionId = bytes[offset++];
-    const sectionEnd = offset + readU32(bytes.length);
+    const sectionSize = readU32(bytes.length);
+    const sectionEnd = offset + sectionSize;
     if (sectionId === 0 && readString(sectionEnd) === 'name') {
       while (offset < sectionEnd) {
         const subsectionId = bytes[offset++];
-        const subsectionEnd = offset + readU32(sectionEnd);
+        const subsectionSize = readU32(sectionEnd);
+        const subsectionEnd = offset + subsectionSize;
         if (subsectionId === 1) {
           const count = readU32(subsectionEnd);
           for (let i = 0; i < count; i++) {
