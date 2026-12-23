@@ -13,7 +13,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[2]
 ASSETS = REPO / "web" / "assets"
 RELEASES = ("23.05", "24.10", "25.12")
-BOOT_MARKER = "procd: - init complete -"
+BOOT_MARKER = "procd: - init -"
 
 
 def query_qemu_tree(monitor_path: Path) -> str:
