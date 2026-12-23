@@ -37,8 +37,8 @@ jobs:
           path: |
             web/assets/qemu
             web/assets/vendor
-          # v13 tests Emscripten function-pointer cast emulation with the WebAssembly TCG backend.
-          key: ${{ runner.os }}-qemu-wasm-wasm-tcg-casts-v13
+          # v14 follows the pinned upstream QEMU-Wasm build flags without local ABI overrides.
+          key: ${{ runner.os }}-qemu-wasm-upstream-flags-v14
       - name: Build QEMU-Wasm and the three OpenWrt guests
         env:
           GH_TOKEN: ${{ github.token }}
@@ -50,7 +50,7 @@ jobs:
           path: |
             web/assets/qemu
             web/assets/vendor
-          key: ${{ runner.os }}-qemu-wasm-wasm-tcg-casts-v13
+          key: ${{ runner.os }}-qemu-wasm-upstream-flags-v14
       - name: Validate generated emulator bundle
         run: python3 web/check-assets.py web/assets
       - name: Install Chromium for guest smoke tests
