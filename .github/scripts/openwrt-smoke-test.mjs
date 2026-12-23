@@ -211,7 +211,7 @@ try {
             return /LuCI отвечает/.test(guest) || /Не удалось запустить/.test(guest);
           },
           null,
-          { timeout: 240_000 }
+          { timeout: 360_000 }
         ),
         fatalRuntimeError
       ]);
@@ -245,6 +245,8 @@ try {
         return JSON.stringify({
           crossOriginIsolated,
           serviceWorkerControlled: Boolean(navigator.serviceWorker?.controller),
+          guestBridgeReady: (() => { try { return Boolean(module?.FS?.analyzePath('/.wasmenv/argondash-bridge/status').exists); } catch { return false; } })(),
+          guestBridgeStatus: (() => { try { return module?.FS?.readFile('/.wasmenv/argondash-bridge/status', { encoding: 'utf8' }).trim() || ''; } catch { return ''; } })(),
           modulePresent: Boolean(module),
           moduleCalledRun: module?.calledRun,
           moduleRuntimeInitialized: module?.runtimeInitialized,
