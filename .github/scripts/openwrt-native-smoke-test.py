@@ -96,19 +96,19 @@ def boot_release(release: str) -> None:
                         return
                     time.sleep(1)
                 if process.stdin is not None and process.poll() is None:
-                    process.stdin.write(b"\\n")
+                    process.stdin.write(b"\n")
                     process.stdin.flush()
                     time.sleep(1)
                     commands = (
-                        b"echo __GUEST_DIAG_START__\\n"
-                        b"for d in /sys/bus/virtio/devices/*; do echo VIRTIO:$d; cat $d/device 2>/dev/null; readlink $d/driver 2>/dev/null; done\\n"
-                        b"echo __PCI_DIAG__\\n"
-                        b"for d in /sys/bus/pci/devices/*; do echo PCI:$d; cat $d/vendor $d/device 2>/dev/null; readlink $d/driver 2>/dev/null; done\\n"
-                        b"echo __MODULE_DIAG__\\n"
-                        b"ls /sys/module | grep -E 'virtio|9p'; cat /proc/modules\\n"
-                        b"echo __KERNEL_DIAG__\\n"
-                        b"dmesg | grep -iE 'virtio|9p' | tail -100\\n"
-                        b"echo __GUEST_DIAG_END__\\n"
+                        b"echo __GUEST_DIAG_START__\n"
+                        b"for d in /sys/bus/virtio/devices/*; do echo VIRTIO:$d; cat $d/device 2>/dev/null; readlink $d/driver 2>/dev/null; done\n"
+                        b"echo __PCI_DIAG__\n"
+                        b"for d in /sys/bus/pci/devices/*; do echo PCI:$d; cat $d/vendor $d/device 2>/dev/null; readlink $d/driver 2>/dev/null; done\n"
+                        b"echo __MODULE_DIAG__\n"
+                        b"ls /sys/module | grep -E 'virtio|9p'; cat /proc/modules\n"
+                        b"echo __KERNEL_DIAG__\n"
+                        b"dmesg | grep -iE 'virtio|9p' | tail -100\n"
+                        b"echo __GUEST_DIAG_END__\n"
                     )
                     process.stdin.write(commands)
                     process.stdin.flush()
