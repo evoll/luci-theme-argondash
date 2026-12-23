@@ -23,6 +23,8 @@ jobs:
     steps:
       - name: Check out theme repository
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
       - name: Download verified emulator assets
         uses: actions/download-artifact@v4
         with:
