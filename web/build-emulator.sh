@@ -67,21 +67,22 @@ print(f"Disabled {disabled} unused 32-bit ARM boards; kept the ARM64 virt machin
 PY
 python3 - "$qemu_dir/configs/devices/aarch64-softmmu/default.mak" <<'PY'
 from pathlib import Path
+import re
 import sys
 
 config = Path(sys.argv[1])
 text = config.read_text()
 for symbol in ("CONFIG_XLNX_ZYNQMP_ARM", "CONFIG_XLNX_VERSAL"):
-    disabled = f"{symbol}=n"
-    commented = f"# {disabled}"
-    if disabled not in text:
-        if commented not in text:
-            raise SystemExit(f"Pinned QEMU AArch64 profile is missing {commented}")
-        text = text.replace(commented, disabled, 1)
+    setting = f"{symbol}=n"
+    active = re.compile(rf"(?m)^{re.escape(setting)}$")
+    commented = re.compile(rf"(?m)^# {re.escape(setting)}$")
+    if not active.search(text):
+        if not commented.search(text):
+            raise SystemExit(f"Pinned QEMU AArch64 profile is missing # {setting}")
+        text = commented.sub(setting, text, count=1)
 config.write_text(text)
 print("Disabled unused Xilinx ARM boards")
 PY
-
 if [[ "${GITHUB_ACTIONS:-false}" == 'true' ]]; then
   docker buildx build --cache-from type=gha --cache-to type=gha,mode=max --load \
     -t argondash-qemu-wasm - < "$qemu_dir/Dockerfile"
