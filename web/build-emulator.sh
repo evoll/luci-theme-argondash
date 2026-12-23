@@ -38,7 +38,7 @@ import sys
 
 meson = Path(sys.argv[1])
 text = meson.read_text()
-old = "has_int128_type = cc.compiles('''\\n  __int128_t a;\\n  __uint128_t b;\\n  int main(void) { b = a; }''')"
+old = "has_int128_type = cc.compiles('''\n  __int128_t a;\n  __uint128_t b;\n  int main(void) { b = a; }''')"
 new = "has_int128_type = false"
 if new not in text:
     if old not in text:
