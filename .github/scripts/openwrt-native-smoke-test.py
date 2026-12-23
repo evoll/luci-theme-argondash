@@ -112,6 +112,8 @@ def boot_release(release: str) -> None:
                         if not status.startswith("2"):
                             response_body = responses / (request_id + ".body")
                             detail = response_body.read_text(encoding="utf-8", errors="replace") if response_body.is_file() else ""
+                            if "<body" in detail.lower():
+                                detail = detail[detail.lower().index("<body"):]
                             raise RuntimeError(
                                 f"OpenWrt {release}: LuCI bridge request returned HTTP {status}: {detail[:12000]}"
                             )
