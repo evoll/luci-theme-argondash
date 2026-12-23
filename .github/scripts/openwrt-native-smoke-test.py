@@ -100,13 +100,12 @@ def boot_release(release: str) -> None:
                     process.stdin.flush()
                     time.sleep(1)
                     commands = (
-                        b"echo __GUEST_DIAG_START__\n"
                         b"echo __9P_FILES__; find /lib/modules -type f | grep -E '/(9p|virtio)' | head -40; ls /etc/modules.d/*9p* 2>/dev/null\n"
+                        b"echo __VIRTIO_IDS__; for d in /sys/bus/virtio/devices/*; do echo DEVICE:$d; cat $d/device $d/vendor 2>/dev/null; readlink $d/driver; done\n"
+                        b"echo __VIRTIO_DRIVERS__; ls -la /sys/bus/virtio/drivers 2>/dev/null\n"
                         b"echo __MODPROBE__; modprobe -v 9pnet_virtio; echo modprobe_status:$?\n"
-                        b"echo __VIRTIO_DEVICES__; ls -la /sys/bus/virtio/devices /sys/bus/platform/devices 2>/dev/null | grep -Ei 'virtio|9p|mmio' | head -60\n"
-                        b"echo __MODULES__; ls /sys/module | grep -E 'virtio|9p'\n"
-                        b"echo __9P_DMESG__; dmesg | grep -iE 'virtio|9p' | tail -25\n"
-                        b"echo __GUEST_DIAG_END__\n"
+                        b"echo __KERNEL_CONFIG__; zcat /proc/config.gz 2>/dev/null | grep -E 'CONFIG_NET_9P|CONFIG_VIRTIO_9P'; echo config_status:$?\n"
+                        b"echo __9P_DMESG__; dmesg | grep -iE 'virtio|9p' | tail -20\n"
                     )
                     process.stdin.write(commands)
                     process.stdin.flush()
