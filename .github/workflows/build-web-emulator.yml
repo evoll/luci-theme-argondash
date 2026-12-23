@@ -52,8 +52,8 @@ jobs:
           path: |
             web/assets/qemu
             web/assets/vendor
-          # v34 exports Emscripten's setThrew compiler-runtime function.
-          key: ${{ runner.os }}-qemu-wasm-arm64-demo-flags-v34
+          # v35 adds bounded libffi longjmp tracing.
+          key: ${{ runner.os }}-qemu-wasm-arm64-demo-flags-v35
       - name: Build QEMU-Wasm and the three OpenWrt guests
         env:
           GH_TOKEN: ${{ github.token }}
@@ -66,7 +66,7 @@ jobs:
           path: |
             web/assets/qemu
             web/assets/vendor
-          key: ${{ runner.os }}-qemu-wasm-arm64-demo-flags-v34
+          key: ${{ runner.os }}-qemu-wasm-arm64-demo-flags-v35
       - name: Save OpenWrt guest image cache
         if: success() && steps.openwrt-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
