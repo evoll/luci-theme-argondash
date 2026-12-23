@@ -37,6 +37,10 @@ try {
   for (const release of ['23.05', '24.10', '25.12']) {
     const context = await browser.newContext({ serviceWorkers: 'allow' });
     const page = await context.newPage();
+    const browserLog = [];
+    page.on('console', message => browserLog.push(`[console:${message.type()}] ${message.text()}`));
+    page.on('pageerror', error => browserLog.push(`[pageerror] ${error.stack || error.message}`));
+    page.on('requestfailed', request => browserLog.push(`[requestfailed] ${request.url()} ${request.failure()?.errorText || ''}`));
     page.setDefaultTimeout(30_000);
     try {
       await page.goto(origin, { waitUntil: 'domcontentloaded' });
@@ -44,10 +48,15 @@ try {
       await page.locator('#language').selectOption('ru');
       await page.locator('#start').click();
       await page.waitForFunction(
-        () => /LuCI отвечает/.test(document.querySelector('#guest-state')?.textContent || ''),
+        () => {
+          const guest = document.querySelector('#guest-state')?.textContent || '';
+          return /LuCI отвечает/.test(guest) || /Не удалось запустить/.test(guest);
+        },
         null,
-        { timeout: 600_000 }
+        { timeout: 240_000 }
       );
+      const state = await page.locator('#guest-state').textContent();
+      assert.match(state || '', /LuCI отвечает/, `OpenWrt ${release} reported startup failure: ${state}`);
       const title = await page.locator('#guest-title').textContent();
       assert.equal(title, `OpenWrt ${release}`, `Wrong running guest for ${release}`);
 
@@ -67,7 +76,27 @@ try {
     } catch (error) {
       try { await page.screenshot({ path: path.join(screenshots, `openwrt-${release}.png`), fullPage: true }); } catch {}
       const terminal = await page.locator('#terminal').innerText().catch(() => '');
-      throw new Error(`OpenWrt ${release} browser smoke test failed: ${error.message}\nQEMU terminal text:\n${terminal.slice(-8000)}`);
+      const pageState = await page.locator('#state').innerText().catch(() => '');
+      const guestState = await page.locator('#guest-state').innerText().catch(() => '');
+      const guestPage = await guestText(page).catch(() => '');
+      const runtime = await page.evaluate(() => {
+        const frame = document.querySelector('#luci');
+        const module = window.argondashModule;
+        return JSON.stringify({
+          crossOriginIsolated,
+          serviceWorkerControlled: Boolean(navigator.serviceWorker?.controller),
+          modulePresent: Boolean(module),
+          moduleCalledRun: module?.calledRun,
+          moduleRuntimeInitialized: module?.runtimeInitialized,
+          moduleRunDependencies: module?.runDependencies,
+          moduleFilesystemReady: Boolean(module?.FS),
+          frameVisible: frame ? !frame.hidden : false,
+          frameUrl: frame?.src || '',
+          frameReadyState: frame?.contentDocument?.readyState || '',
+          frameTextLength: frame?.contentDocument?.body?.innerText?.length || 0
+        });
+      }).catch(() => 'unavailable');
+      throw new Error(`OpenWrt ${release} browser smoke test failed: ${error.message}\nPage state: ${pageState}\nGuest state: ${guestState}\nLuCI body: ${guestPage.slice(0, 4000)}\nQEMU runtime: ${runtime}\nQEMU terminal text:\n${terminal.slice(-8000)}\nBrowser log:\n${browserLog.slice(-100).join('\n')}`);
     } finally {
       await context.close();
     }
