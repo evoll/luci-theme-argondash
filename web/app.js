@@ -111,7 +111,7 @@ function bridgeRequest(message,port){
         }
         port.close();return;
       }
-      if(Date.now()-started>130000){port.postMessage({error:'OpenWrt request timed out'});scheduleLuCIRetry();port.close();return;}
+      if(Date.now()-started>535000){port.postMessage({error:'OpenWrt request timed out'});scheduleLuCIRetry();port.close();return;}
       setTimeout(poll,50);
     }catch(error){port.postMessage({error:String(error)});if(message.path.startsWith('/cgi-bin/luci'))scheduleLuCIRetry();port.close();}
   };
