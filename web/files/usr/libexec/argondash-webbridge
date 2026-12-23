@@ -4,7 +4,14 @@ bridge=/mnt/wasm0/argondash-bridge
 requests="$bridge/requests"
 responses="$bridge/responses"
 cr=$(printf '\r')
-mkdir -p "$requests" "$responses"
+mkdir -p /mnt/wasm0
+while ! mountpoint -q /mnt/wasm0; do
+	mount -t 9p -o trans=virtio,version=9p2000.L,cache=none wasm0 /mnt/wasm0 2>/dev/null || sleep 1
+done
+while [ ! -d "$requests" ] || [ ! -d "$responses" ]; do
+	sleep 1
+done
+printf 'ready\\n' > "$bridge/status"
 
 while :; do
 	found=0
