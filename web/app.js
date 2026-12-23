@@ -160,15 +160,12 @@ async function startDemo(){
     if(!kernel.byteLength||!rootfs.byteLength)throw new Error('OpenWrt image is empty');
     byId('guest-title').textContent=`OpenWrt ${series}`;
     await import(new URL('assets/vendor/xterm/lib/xterm.js',baseUrl));
-    await import(new URL('assets/vendor/xterm-pty/index.js',baseUrl));
     const Terminal=globalThis.Terminal;
-    if(!Terminal||typeof globalThis.openpty!=='function')throw new Error('Terminal dependencies did not load');
+    if(!Terminal)throw new Error('Terminal dependency did not load');
     terminal=new Terminal({convertEol:true,cursorBlink:true,fontSize:13,theme:{background:'#0b0d13',foreground:'#e7edf9'}});
     terminal.open(byId('terminal'));
-    const {master,slave}=openpty();terminal.loadAddon(master);
     say('starting');
     const Module={
-      pty:slave,
       mainScriptUrlOrBlob:new URL('assets/qemu/qemu.js',baseUrl).href,
       locateFile:path=>new URL(path,new URL('assets/qemu/',baseUrl)).href,
       print:text=>{terminal.writeln(String(text));console.info('QEMU stdout',String(text).slice(0,500))},
@@ -176,7 +173,7 @@ async function startDemo(){
       onRuntimeInitialized:()=>console.info('QEMU runtime initialized',JSON.stringify({arguments:window.Module?.arguments})),
       onExit:code=>{console.error('QEMU exited',code);clearInterval(qemuDiagnosticsTimer);if(!luciReady)setGuestState('failed')},
       onAbort:reason=>{console.error('QEMU aborted',String(reason));clearInterval(qemuDiagnosticsTimer);setGuestState('failed')},
-      arguments:['-nic','none','-nographic','-d','cpu_reset,guest_errors,unimp','-D','/tmp/qemu.log','-m','768M','-smp','4','-accel','tcg,tb-size=500',
+      arguments:['-nic','none','-display','none','-monitor','none','-serial','file:/tmp/guest-serial.log','-d','cpu_reset,guest_errors,unimp','-D','/tmp/qemu.log','-m','768M','-smp','4','-accel','tcg,tb-size=500',
         '-machine','virt','-cpu','cortex-a53','-kernel','/pack/kernel.bin','-drive','if=virtio,format=raw,file=/pack/rootfs.ext4',
         '-append','console=ttyAMA0,115200 earlycon=pl011,mmio,0x9000000 root=/dev/vda rootfstype=ext4 rootwait rw loglevel=8 no_console_suspend',
         
@@ -191,12 +188,6 @@ async function startDemo(){
       const pthread=runtime?.PThread;
       const fileSize=path=>{try{return runtime.FS.stat(path).size}catch{return null}};
       console.info('QEMU runtime ready',JSON.stringify({calledRun:runtime?.calledRun,runtimeInitialized:runtime?.runtimeInitialized,ttyReady:Boolean(runtime?.TTY),setThrew:typeof runtime?._setThrew,pthreadKeys:Object.keys(pthread||{}),runningWorkers:pthread?.runningWorkers?.length,unusedWorkers:pthread?.unusedWorkers?.length,threadCount:pthread?.pthreads?Object.keys(pthread.pthreads).length:null,kernelBytes:fileSize('/pack/kernel.bin'),rootfsBytes:fileSize('/pack/rootfs.ext4')}));
-      const pty=runtime?.pty;
-      const oldPoll=runtime?.TTY?.stream_ops?.poll;
-      if(oldPoll&&pty)runtime.TTY.stream_ops.poll=function(stream,timeout){
-        if(!pty.readable)return (pty.readable?1:0)|(pty.writable?4:0);
-        return oldPoll.call(stream,timeout);
-      };
       const listFiles=path=>{try{return runtime.FS.readdir(path).filter(name=>name!=='.'&&name!=='..').slice(0,8)}catch(error){return [String(error)]}};
       const bridgeReady=()=>{try{return runtime.FS.analyzePath('/.wasmenv/argondash-bridge/status').exists}catch{return false}};
       const bridgeStatus=()=>{try{return runtime.FS.readFile('/.wasmenv/argondash-bridge/status',{encoding:'utf8'}).trim()}catch{return ''}};
@@ -208,7 +199,7 @@ async function startDemo(){
         if(serial.length<guestSerialOffset)guestSerialOffset=0;
         if(serial.length>guestSerialOffset){terminal.write(serial.slice(guestSerialOffset));guestSerialOffset=serial.length;}
         let qemuLog='',qemuMonitor='';try{qemuLog=runtime.FS.readFile('/tmp/qemu.log',{encoding:'utf8'}).slice(-2000)}catch{}try{qemuMonitor=runtime.FS.readFile('/tmp/qemu-monitor.log',{encoding:'utf8'}).slice(-1000)}catch{}
-        console.info('QEMU guest bridge status',JSON.stringify({ptyReadable:Boolean(pty?.readable),ptyWritable:Boolean(pty?.writable),bridgeReady:bridgeReady(),bridgeStatus:bridgeStatus(),requests:listFiles('/.wasmenv/argondash-bridge/requests'),responses:listFiles('/.wasmenv/argondash-bridge/responses'),guestSerial:serial.slice(-1000),qemuLog,qemuMonitor,guestState:guestStateKey}));
+        console.info('QEMU guest bridge status',JSON.stringify({bridgeReady:bridgeReady(),bridgeStatus:bridgeStatus(),requests:listFiles('/.wasmenv/argondash-bridge/requests'),responses:listFiles('/.wasmenv/argondash-bridge/responses'),guestSerial:serial.slice(-1000),qemuLog,qemuMonitor,guestState:guestStateKey}));
       },1000);
     }).catch(error=>{console.error('QEMU runtime rejected',error);setGuestState('failed')});
     const bridgeWaitStarted=Date.now();
