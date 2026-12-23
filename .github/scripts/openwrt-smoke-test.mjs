@@ -253,6 +253,7 @@ try {
           moduleRunDependencies: module?.runDependencies,
           moduleFilesystemReady: Boolean(module?.FS),
           qemuLog: (() => { try { return module.FS.readFile('/tmp/qemu.log', { encoding: 'utf8' }).slice(-8000); } catch { return ''; } })(),
+          guestSerial: (() => { try { return module.FS.readFile('/tmp/guest-serial.log', { encoding: 'utf8' }).slice(-12000); } catch { return ''; } })(),
           frameVisible: frame ? !frame.hidden : false,
           frameUrl: frame?.src || '',
           frameReadyState: frame?.contentDocument?.readyState || '',
