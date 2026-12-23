@@ -176,11 +176,7 @@ async function startDemo(){
       onRuntimeInitialized:()=>console.info('QEMU runtime initialized',JSON.stringify({arguments:window.Module?.arguments})),
       onExit:code=>{console.error('QEMU exited',code);clearInterval(qemuDiagnosticsTimer);if(!luciReady)setGuestState('failed')},
       onAbort:reason=>{console.error('QEMU aborted',String(reason));clearInterval(qemuDiagnosticsTimer);setGuestState('failed')},
-      arguments:['-nic','none','-display','none','-monitor','none','-serial','file:/tmp/guest-serial.log','-d','cpu_reset,guest_errors,unimp','-D','/tmp/qemu.log','-m','768M','-smp','4','-accel','tcg,tb-size=500',
-        '-machine','virt','-cpu','cortex-a53','-kernel','/pack/kernel.bin','-drive','if=virtio,format=raw,file=/pack/rootfs.ext4',
-        '-append','console=ttyAMA0,115200 earlycon=pl011,mmio,0x9000000 root=/dev/vda rootfstype=ext4 rootwait rw loglevel=8 no_console_suspend',
-        
-] ,
+      arguments:['-version'],
       preRun:[mod=>{mod.FS.mkdir('/pack');mod.FS.mkdir('/.wasmenv');mod.FS.mkdir('/.wasmenv/argondash-bridge');mod.FS.writeFile('/pack/kernel.bin',kernel);mod.FS.writeFile('/pack/rootfs.ext4',rootfs);mod.FS.mkdir('/.wasmenv/argondash-bridge/requests');mod.FS.mkdir('/.wasmenv/argondash-bridge/responses')}]
     };
     window.Module=Module;
