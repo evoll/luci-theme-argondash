@@ -37,8 +37,8 @@ jobs:
           path: |
             web/assets/qemu
             web/assets/vendor
-          # v15 matches the upstream ARM64 browser demo flags.
-          key: ${{ runner.os }}-qemu-wasm-arm64-demo-flags-v15
+          # v16 restores the upstream ARM64 asyncify import required by libffi.
+          key: ${{ runner.os }}-qemu-wasm-arm64-demo-flags-v16
       - name: Build QEMU-Wasm and the three OpenWrt guests
         env:
           GH_TOKEN: ${{ github.token }}
@@ -50,7 +50,7 @@ jobs:
           path: |
             web/assets/qemu
             web/assets/vendor
-          key: ${{ runner.os }}-qemu-wasm-arm64-demo-flags-v15
+          key: ${{ runner.os }}-qemu-wasm-arm64-demo-flags-v16
       - name: Validate generated emulator bundle
         run: python3 web/check-assets.py web/assets
       - name: Install Chromium for guest smoke tests
