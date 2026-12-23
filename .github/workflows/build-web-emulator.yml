@@ -37,10 +37,18 @@ jobs:
           path: |
             web/assets/qemu
             web/assets/vendor
-          # v4 rebuilds QEMU with its ARM64 virt-only profile and function-pointer compatibility.
-          key: ${{ runner.os }}-qemu-wasm-tci-v4
+          # v5 adds the QEMU virtio ROM required by the guest block device.
+          key: ${{ runner.os }}-qemu-wasm-tci-v5
       - name: Build QEMU-Wasm and the three OpenWrt guests
         run: bash web/build-emulator.sh
+      - name: Save QEMU-Wasm build output
+        if: always() && steps.qemu-cache.outputs.cache-hit != 'true' && hashFiles('web/assets/qemu/.complete') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            web/assets/qemu
+            web/assets/vendor
+          key: ${{ runner.os }}-qemu-wasm-tci-v5
       - name: Validate generated emulator bundle
         run: python3 web/check-assets.py web/assets
       - name: Install Chromium for guest smoke tests
@@ -53,15 +61,8 @@ jobs:
           PLAYWRIGHT_MODULE: ${{ runner.temp }}/argondash-playwright/node_modules/playwright/index.mjs
           SCREENSHOT_DIR: ${{ runner.temp }}/argondash-e2e
         run: node .github/scripts/openwrt-smoke-test.mjs
-      - name: Save QEMU-Wasm build output
-        if: always() && steps.qemu-cache.outputs.cache-hit != 'true' && steps.browser-smoke.outcome == 'success' && hashFiles('web/assets/qemu/.complete') != ''
-        uses: actions/cache/save@v4
-        with:
-          path: |
-            web/assets/qemu
-            web/assets/vendor
-          key: ${{ runner.os }}-qemu-wasm-tci-v4
       - name: Upload emulator and guest images
+        if: always() && hashFiles('web/assets/manifest.json') != ''
         uses: actions/upload-artifact@v4
         with:
           name: argondash-openwrt-arm-emulator
