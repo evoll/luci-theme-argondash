@@ -1,18 +1,13 @@
-name: Build and deploy ArgonDash demo
+name: Publish ArgonDash emulator and preview
 
 on:
-  push:
+  workflow_run:
+    workflows: ["Build ARM OpenWrt browser emulator"]
+    types: [completed]
     branches: [main]
-    paths:
-      - 'demo/**'
-      - '.github/workflows/demo-pages.yml'
-  release:
-    types: [published]
-  workflow_dispatch:
-  schedule:
-    - cron: '17 */6 * * *'
 
 permissions:
+  actions: read
   contents: read
   pages: write
   id-token: write
@@ -23,26 +18,45 @@ concurrency:
 
 jobs:
   build:
+    if: github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     steps:
       - name: Check out theme repository
         uses: actions/checkout@v4
-      - name: Prepare latest release packages
+      - name: Download verified emulator assets
+        uses: actions/download-artifact@v4
+        with:
+          name: argondash-openwrt-arm-emulator
+          path: ${{ runner.temp }}/argondash-emulator
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Prepare latest static preview assets
         run: bash demo/prepare-assets.sh
+      - name: Assemble Pages site
+        env:
+          PAGES_ROOT: ${{ runner.temp }}/argondash-pages
+          EMULATOR_ASSETS: ${{ runner.temp }}/argondash-emulator
+        run: |
+          mkdir -p "$PAGES_ROOT/assets" "$PAGES_ROOT/preview"
+          cp web/index.html web/app.js web/app.css web/bridge-sw.js "$PAGES_ROOT/"
+          cp -a "$EMULATOR_ASSETS/." "$PAGES_ROOT/assets/"
+          cp -a demo/. "$PAGES_ROOT/preview/"
+          touch "$PAGES_ROOT/.nojekyll"
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
-      - name: Upload demo site
+      - name: Upload Pages site
         uses: actions/upload-pages-artifact@v3
         with:
-          path: demo
+          path: ${{ runner.temp }}/argondash-pages
 
   deploy:
+    if: github.event.workflow_run.conclusion == 'success'
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     needs: build
     steps:
-      - name: Publish demo site
+      - name: Publish emulator and preview
         id: deployment
         uses: actions/deploy-pages@v4
