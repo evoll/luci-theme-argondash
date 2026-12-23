@@ -151,7 +151,7 @@ async function startDemo(){
     say('registering');await registerBridge();
     say('fetching');
     const series=releaseSelect.value;
-    const [kernelResponse,romResponse,rootfs]=await Promise.all([
+    const [kernelResponse,rootfs]=await Promise.all([
       fetch(new URL(`assets/openwrt/${series}/kernel.bin`,baseUrl)),
       readCompressedImage(new URL(`assets/openwrt/${series}/rootfs.ext4.gz`,baseUrl))
     ]);
