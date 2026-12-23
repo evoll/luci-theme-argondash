@@ -13,7 +13,7 @@ rm -rf "$out_dir/openwrt"
 mkdir -p "$out_dir/openwrt"
 qemu_ready=false
 if [[ -f "$out_dir/qemu/.complete" && -s "$out_dir/qemu/qemu.js" && -s "$out_dir/qemu/qemu-system-aarch64.wasm" && \
-      -s "$out_dir/qemu/qemu-system-aarch64.worker.js" && \
+      -s "$out_dir/qemu/qemu-system-aarch64.worker.js" && -s "$out_dir/qemu/efi-virtio.rom" && \
       -s "$out_dir/vendor/xterm/lib/xterm.js" && -s "$out_dir/vendor/xterm/css/xterm.css" && \
       -s "$out_dir/vendor/xterm-pty/index.js" ]]; then
   qemu_ready=true
@@ -102,6 +102,7 @@ docker exec -e EXTRA_CFLAGS="$extra_cflags" "$builder_name" sh -ec '
   emmake make -j2 qemu-system-aarch64
 '
   docker cp "$builder_name:/build/qemu-system-aarch64" "$out_dir/qemu/qemu.js"
+  docker cp "$builder_name:/qemu/pc-bios/efi-virtio.rom" "$out_dir/qemu/efi-virtio.rom"
   docker cp "$builder_name:/build/node_modules/xterm" "$out_dir/vendor/xterm"
   docker cp "$builder_name:/build/node_modules/xterm-pty" "$out_dir/vendor/xterm-pty"
   for suffix in wasm worker.js data; do
@@ -120,6 +121,10 @@ theme_release="$(get_latest_release_json luci-theme-argondash)"
 config_release="$(get_latest_release_json luci-app-argondash-config)"
 theme_tag="$(jq -r '.tag_name' <<<"$theme_release")"
 config_tag="$(jq -r '.tag_name' <<<"$config_release")"
+if [[ "$theme_tag" != "$config_tag" ]]; then
+  echo "ArgonDash theme and configurator releases are out of sync: $theme_tag vs $config_tag" >&2
+  exit 1
+fi
 
 build_release() {
   local series="$1" version="$2" suffix archive theme_pattern config_pattern
