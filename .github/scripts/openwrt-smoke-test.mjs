@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE);
-const root = fileURLToPath(new URL('.', import.meta.url));
+const root = fileURLToPath(new URL('../../web/', import.meta.url));
 const origin = process.env.DEMO_ORIGIN || 'http://127.0.0.1:4173';
 const screenshots = process.env.SCREENSHOT_DIR || path.join(process.env.RUNNER_TEMP || '/tmp', 'argondash-e2e');
 const server = spawn('python3', ['-m', 'http.server', '4173', '--bind', '127.0.0.1', '--directory', root], { stdio: 'ignore' });
