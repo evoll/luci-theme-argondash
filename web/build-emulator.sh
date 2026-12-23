@@ -39,7 +39,7 @@ import sys
 meson = Path(sys.argv[1])
 text = meson.read_text()
 old = "has_int128_type = cc.compiles('''"
-new = "has_int128_type = cc.get_id() != 'emscripten' and cc.compiles('''"
+new = "has_int128_type = false # Emscripten libffi cannot marshal __int128 safely"
 if new not in text:
     if old not in text:
         raise SystemExit("Pinned QEMU meson.build no longer has the expected int128 probe")
