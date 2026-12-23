@@ -37,8 +37,8 @@ jobs:
           path: |
             web/assets/qemu
             web/assets/vendor
-          # v5 adds the QEMU virtio ROM required by the guest block device.
-          key: ${{ runner.os }}-qemu-wasm-tci-v5
+          # v6 applies QEMU's Emscripten int128/libffi runtime workaround.
+          key: ${{ runner.os }}-qemu-wasm-tci-v6
       - name: Build QEMU-Wasm and the three OpenWrt guests
         run: bash web/build-emulator.sh
       - name: Save QEMU-Wasm build output
