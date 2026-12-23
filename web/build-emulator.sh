@@ -160,9 +160,9 @@ path = Path(sys.argv[1])
 text = path.read_text()
 needle = "var arg_type_id=arg_unboxed[1];"
 replacement = needle + "debugArgTypes.push(arg_type_id);"
-if text.count(needle) != 1:
-  raise SystemExit(f"Expected one ffi_call_js argument-type site, found {text.count(needle)}")
-text = text.replace(needle, replacement, 1)
+if text.count(needle) < 1:
+  raise SystemExit("No ffi_call_js argument-type sites found")
+text = text.replace(needle, replacement)
 needle = "var args=[];var ret_by_arg=false;"
 replacement = "var args=[];var debugArgTypes=[];var ret_by_arg=false;"
 if text.count(needle) != 1:
