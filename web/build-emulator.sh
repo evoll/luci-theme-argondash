@@ -158,32 +158,44 @@ import sys
 
 path = Path(sys.argv[1])
 text = path.read_text()
-needle = "var arg_type_id=arg_unboxed[1];"
-replacement = needle + "debugArgTypes.push(arg_type_id);"
-if text.count(needle) < 1:
-  raise SystemExit("No ffi_call_js argument-type sites found")
-text = text.replace(needle, replacement)
-needle = "var args=[];var ret_by_arg=false;"
-replacement = "var args=[];var debugArgTypes=[];var ret_by_arg=false;"
-if text.count(needle) != 1:
-  raise SystemExit(f"Expected one ffi_call_js args initializer, found {text.count(needle)}")
-text = text.replace(needle, replacement, 1)
-needle = "var result=(0,getWasmTableEntry(fn).apply(null,args));"
-replacement = ("var entry=getWasmTableEntry(fn);var result;try{result=(0,entry.apply(null,args));}"
-             "catch(ffiError){var indices=[];var attempts=[];for(var ai=0;ai<args.length;ai++){if(typeof args[ai]==='number'&&Number.isSafeInteger(args[ai]))indices.push(ai)}"
-             "var recovered=false;var shouldRetry=/Cannot convert .* to a BigInt/.test(ffiError.message);"
-             "if(shouldRetry&&indices.length<=8){for(var mask=1;mask<(1<<indices.length)&&!recovered;mask++){var retryArgs=args.slice();"
-             "for(var bi=0;bi<indices.length;bi++){if(mask&(1<<bi))retryArgs[indices[bi]]=BigInt(retryArgs[indices[bi]])}"
-             "try{result=(0,entry.apply(null,retryArgs));recovered=true}catch(retryError){attempts.push(mask+':'+retryError.name+':'+retryError.message);"
-             "if(!(retryError instanceof TypeError&&/Cannot convert .* to a BigInt/.test(retryError.message)))throw retryError}}}"
-             "if(!recovered){console.error('FFI_DIAG '+JSON.stringify({fn,abi,nargs,nfixedargs,rtype_id,shouldRetry,indices,attempts,"
-             "argTypes:debugArgTypes,args:args.map(value=>typeof value+':'+String(value)),entryName:entry.name,entry: String(entry).slice(0,240)}));throw ffiError}}")
-if text.count(needle) != 1:
-  raise SystemExit(f"Expected one ffi_call_js dispatch site, found {text.count(needle)}")
-path.write_text(text.replace(needle, replacement, 1))
-print("Added a one-line runtime ABI diagnostic around ffi_call_js dispatch")
-PY
+if "var debugArgTypes=[];" not in text:
+    args_needle = "var args=[];var ret_by_arg=false;"
+    if text.count(args_needle) != 1:
+        raise SystemExit(f"Expected one ffi_call_js args initializer, found {text.count(args_needle)}")
+    text = text.replace(args_needle, "var args=[];var debugArgTypes=[];var ret_by_arg=false;", 1)
+if "debugArgTypes.push(arg_type_id);" not in text:
+    type_needle = "var arg_type_id=arg_unboxed[1];"
+    if text.count(type_needle) < 1:
+        raise SystemExit("No ffi_call_js argument-type sites found")
+    text = text.replace(type_needle, type_needle + "debugArgTypes.push(arg_type_id);")
 
+call_block = ("var entry=getWasmTableEntry(fn);var result;try{result=(0,entry.apply(null,args));}"
+              "catch(ffiError){var indices=[];var attempts=[];for(var ai=0;ai<args.length;ai++){if(typeof args[ai]==='number'&&Number.isSafeInteger(args[ai]))indices.push(ai)}"
+              "var recovered=false;var shouldRetry=/Cannot convert .* to a BigInt/.test(ffiError.message);"
+              "if(shouldRetry&&indices.length<=8){for(var mask=1;mask<(1<<indices.length)&&!recovered;mask++){var retryArgs=args.slice();"
+              "for(var bi=0;bi<indices.length;bi++){if(mask&(1<<bi))retryArgs[indices[bi]]=BigInt(retryArgs[indices[bi]])}"
+              "try{result=(0,entry.apply(null,retryArgs));recovered=true}catch(retryError){attempts.push(mask+':'+retryError.name+':'+retryError.message);"
+              "if(!(retryError instanceof TypeError&&/Cannot convert .* to a BigInt/.test(retryError.message)))throw retryError}}}"
+              "if(!recovered){console.error('FFI_DIAG '+JSON.stringify({fn,abi,nargs,nfixedargs,rtype_id,shouldRetry,indices,attempts,"
+              "argTypes:debugArgTypes,args:args.map(value=>typeof value+':'+String(value)),entryName:entry.name,entry: String(entry).slice(0,240)}));throw ffiError}}")
+
+raw_call = "var result=(0,getWasmTableEntry(fn).apply(null,args));"
+if raw_call in text:
+    if text.count(raw_call) != 1:
+        raise SystemExit("ffi_call_js dispatch site is not unique")
+    text = text.replace(raw_call, call_block, 1)
+else:
+    start = text.find("var entry=getWasmTableEntry(fn);var result;")
+    if start < 0:
+        raise SystemExit("Could not locate ffi_call_js dispatch site")
+    end = text.find("stackRestore(orig_stack_ptr);if(ret_by_arg)", start)
+    if end < 0:
+        raise SystemExit("Could not locate end of cached ffi_call_js dispatch block")
+    text = text[:start] + call_block + text[end:]
+
+path.write_text(text)
+print("Applied idempotent ffi_call_js BigInt adaptation")
+PY
 python3 - "$out_dir/qemu/qemu.js" <<'PY'
 from pathlib import Path
 import sys
