@@ -38,8 +38,18 @@ try {
     const context = await browser.newContext({ serviceWorkers: 'allow' });
     const page = await context.newPage();
     const browserLog = [];
-    page.on('console', message => browserLog.push(`[console:${message.type()}] ${message.text()}`));
-    page.on('pageerror', error => browserLog.push(`[pageerror] ${error.stack || error.message}`));
+    let rejectFatalRuntimeError;
+    const fatalRuntimeError = new Promise((_, reject) => { rejectFatalRuntimeError = reject; });
+    page.on('console', message => {
+      browserLog.push(`[console:${message.type()}] ${message.text()}`);
+      if (message.type() === 'error' && /worker sent an error|Cannot convert .* to a BigInt/i.test(message.text())) {
+        rejectFatalRuntimeError(new Error(message.text()));
+      }
+    });
+    page.on('pageerror', error => {
+      browserLog.push(`[pageerror] ${error.stack || error.message}`);
+      if (/Cannot convert .* to a BigInt/i.test(error.message)) rejectFatalRuntimeError(error);
+    });
     page.on('requestfailed', request => browserLog.push(`[requestfailed] ${request.url()} ${request.failure()?.errorText || ''}`));
     page.setDefaultTimeout(30_000);
     try {
@@ -47,14 +57,17 @@ try {
       await page.locator('#release').selectOption(release);
       await page.locator('#language').selectOption('ru');
       await page.locator('#start').click();
-      await page.waitForFunction(
-        () => {
-          const guest = document.querySelector('#guest-state')?.textContent || '';
-          return /LuCI отвечает/.test(guest) || /Не удалось запустить/.test(guest);
-        },
-        null,
-        { timeout: 240_000 }
-      );
+      await Promise.race([
+        page.waitForFunction(
+          () => {
+            const guest = document.querySelector('#guest-state')?.textContent || '';
+            return /LuCI отвечает/.test(guest) || /Не удалось запустить/.test(guest);
+          },
+          null,
+          { timeout: 240_000 }
+        ),
+        fatalRuntimeError
+      ]);
       const state = await page.locator('#guest-state').textContent();
       assert.match(state || '', /LuCI отвечает/, `OpenWrt ${release} reported startup failure: ${state}`);
       const title = await page.locator('#guest-title').textContent();
