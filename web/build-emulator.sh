@@ -55,11 +55,11 @@ import sys
 
 config = Path(sys.argv[1])
 text = config.read_text()
-marker = "# These are selected by default when TCG is enabled, uncomment them to\\n# keep out of the build.\\n"
+marker = "# These are selected by default when TCG is enabled, uncomment them to\n# keep out of the build.\n"
 if marker not in text:
     raise SystemExit("Pinned QEMU ARM device profile no longer has the expected default-board list")
 prefix, board_defaults = text.split(marker, 1)
-board_defaults, disabled = re.subn(r"(?m)^# (CONFIG_[A-Z0-9_]+)=n$", r"\\1=n", board_defaults)
+board_defaults, disabled = re.subn(r"(?m)^# (CONFIG_[A-Z0-9_]+)=n$", r"\1=n", board_defaults)
 if disabled < 20:
     raise SystemExit(f"Expected to disable unused 32-bit ARM boards, found {disabled}")
 config.write_text(prefix + marker + board_defaults)
