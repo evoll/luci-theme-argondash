@@ -5,6 +5,7 @@ on:
     branches: [main, feat/openwrt-wasm-demo]
     paths:
       - 'web/**'
+      - '.github/scripts/**'
       - '.github/workflows/build-web-emulator.yml'
   workflow_dispatch:
 
