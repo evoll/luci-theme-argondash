@@ -4,17 +4,6 @@ START=99
 USE_PROCD=1
 
 start_service() {
-	local attempt=0
-	mkdir -p /mnt/wasm0
-	while [ "$attempt" -lt 30 ]; do
-		if mountpoint -q /mnt/wasm0; then
-			break
-		fi
-		mount -t 9p -o trans=virtio,version=9p2000.L,cache=none wasm0 /mnt/wasm0 2>/dev/null && break
-		attempt=$((attempt + 1))
-		sleep 1
-	done
-	[ -d /mnt/wasm0/argondash-bridge/requests ] || return 1
 	procd_open_instance
 	procd_set_param command /usr/libexec/argondash-webbridge
 	procd_set_param respawn 3600 5 5
