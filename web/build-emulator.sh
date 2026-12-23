@@ -30,6 +30,25 @@ if [[ "$qemu_ready" != true ]]; then
   fi
   git -C "$qemu_dir" checkout --detach --force "$QEMU_WASM_COMMIT"
   git -C "$qemu_dir" reset --hard "$QEMU_WASM_COMMIT"
+# Upstream QEMU disables __int128 detection on Emscripten: libffi cannot marshal
+# these values through the browser JS boundary and otherwise crashes at runtime.
+python3 - "$qemu_dir/meson.build" <<'PY'
+from pathlib import Path
+import sys
+
+meson = Path(sys.argv[1])
+text = meson.read_text()
+old = "has_int128_type = cc.compiles('''"
+new = "has_int128_type = host_os != 'emscripten' and cc.compiles('''"
+if new not in text:
+    if old not in text:
+        raise SystemExit("Pinned QEMU meson.build no longer has the expected int128 probe")
+    text = text.replace(old, new, 1)
+    meson.write_text(text)
+    print("Disabled QEMU __int128 detection on Emscripten to avoid libffi BigInt crashes")
+else:
+    print("QEMU Emscripten __int128 workaround is already present")
+PY
 # zlib.net does not reliably serve the archived tarball to CI; use the upstream GitHub release.
 python3 - "$qemu_dir/Dockerfile" <<'PY'
 from pathlib import Path
