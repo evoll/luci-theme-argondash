@@ -177,7 +177,7 @@ async function startDemo(){
       onRuntimeInitialized:()=>console.info('QEMU runtime initialized'),
       onExit:code=>{console.error('QEMU exited',code);clearInterval(qemuDiagnosticsTimer);if(!luciReady)setGuestState('failed')},
       onAbort:reason=>{console.error('QEMU aborted',String(reason));clearInterval(qemuDiagnosticsTimer);setGuestState('failed')},
-      arguments:['-display','none','-monitor','none','-serial','stdio','-d','guest_errors,unimp,cpu_reset','-D','/tmp/qemu.log','-m','512M','-smp','1','-accel','tcg,tb-size=500','-L','/pack/',
+      arguments:['-nographic','-d','guest_errors,unimp,cpu_reset','-D','/tmp/qemu.log','-m','512M','-smp','1','-accel','tcg,tb-size=500','-L','/pack/',
         '-machine','virt','-cpu','cortex-a57','-kernel','/pack/kernel.bin','-drive','if=virtio,format=raw,file=/pack/rootfs.ext4',
         '-append','console=ttyAMA0,115200 earlycon=pl011,mmio,0x9000000 root=/dev/vda rootfstype=ext4 rootwait rw loglevel=8 no_console_suspend',
         '-fsdev','local,id=wasm0,path=/.wasmenv,security_model=none','-device','virtio-9p-device,fsdev=wasm0,mount_tag=wasmenv',
@@ -192,10 +192,7 @@ async function startDemo(){
       console.info('QEMU runtime ready',JSON.stringify({calledRun:runtime?.calledRun,runtimeInitialized:runtime?.runtimeInitialized,ttyReady:Boolean(runtime?.TTY),setThrew:typeof runtime?._setThrew}));
       const pty=runtime?.pty;
       const oldPoll=runtime?.TTY?.stream_ops?.poll;
-      if(oldPoll&&pty)runtime.TTY.stream_ops.poll=function(stream,timeout){
-        if(!pty.readable)return (pty.readable?1:0)|(pty.writable?4:0);
-        return oldPoll.call(stream,timeout);
-      };
+      if(oldPoll)runtime.TTY.stream_ops.poll=(stream,timeout)=>oldPoll.call(stream,0);
       const listFiles=path=>{try{return runtime.FS.readdir(path).filter(name=>name!=='.'&&name!=='..').slice(0,8)}catch(error){return [String(error)]}};
       const bridgeReady=()=>{try{return runtime.FS.analyzePath('/.wasmenv/argondash-bridge/status').exists}catch{return false}};
       const bridgeStatus=()=>{try{return runtime.FS.readFile('/.wasmenv/argondash-bridge/status',{encoding:'utf8'}).trim()}catch{return ''}};
