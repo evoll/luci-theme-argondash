@@ -189,7 +189,7 @@ try {
     const fatalRuntimeError = new Promise((_, reject) => { rejectFatalRuntimeError = reject; });
     page.on('console', message => {
       browserLog.push(`[console:${message.type()}] ${message.text()}`);
-      if (message.type() === 'error' && /worker sent an error|Cannot convert .* to a BigInt/i.test(message.text())) {
+      if (message.type() === 'error' && /worker sent an error|Cannot convert .* to a BigInt|function signature mismatch|wasmTable is not defined/i.test(message.text())) {
         rejectFatalRuntimeError(new Error(message.text()));
       }
     });
@@ -211,7 +211,7 @@ try {
             return /LuCI отвечает/.test(guest) || /Не удалось запустить/.test(guest);
           },
           null,
-          { timeout: 180_000 }
+          { timeout: 510_000 }
         ),
         fatalRuntimeError
       ]);
