@@ -94,6 +94,12 @@ jobs:
           from pathlib import Path
           import re, sys
           path = Path(sys.argv[1])
+          qemu = path.with_name("qemu.js").read_text()
+          for term in ("function invokeEntryPoint", "var invokeEntryPoint", "dynCall_pp", "function __emscripten_thread_exit"):
+              index = qemu.find(term)
+              print("QEMU JS SECTION", term, index)
+              if index >= 0:
+                  print(qemu[max(0, index-150):index+1800])
           source = path.read_text()
           for label, pattern in [
               ("thread_init", r"Module\['__emscripten_thread_init'\]\([^;\n]*\);"),
