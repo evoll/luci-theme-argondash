@@ -70,7 +70,7 @@ jobs:
           path: web/assets
       - name: Mark the verified QEMU diagnostic artifact
         if: steps.qemu-artifact.outcome == 'success'
-        run: printf '%s\\n' 'fpcast-bigint-sjlj-v8' > web/assets/qemu/.complete
+        run: printf '%s\n' 'fpcast-bigint-sjlj-v8' > web/assets/qemu/.complete
       - name: Build QEMU-Wasm and the three OpenWrt guests
         env:
           GH_TOKEN: ${{ github.token }}
