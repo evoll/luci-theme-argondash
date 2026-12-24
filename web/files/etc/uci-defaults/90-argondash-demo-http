@@ -1,0 +1,6 @@
+#!/bin/sh
+# The browser bridge connects to local HTTP. Avoid generating a TLS key at boot.
+uci -q delete uhttpd.main.listen_https
+uci -q set uhttpd.main.redirect_https='0'
+uci -q set uhttpd.main.rfc1918_filter='0'
+uci -q commit uhttpd
