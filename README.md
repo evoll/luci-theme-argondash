@@ -70,6 +70,9 @@ Frosted-glass topbar · dark gradient sidebar · glassmorphism login page · aut
 
 ## Browser demo
 
+The [ArgonDash demo](https://evoll.github.io/luci-theme-argondash/) runs a selected OpenWrt ARM64 guest in the browser with QEMU-Wasm. Choose 23.05, 24.10 or 25.12 and switch between English and Russian. The Pages workflow publishes verified builds from `main`. The static preview remains available under [preview/](https://evoll.github.io/luci-theme-argondash/preview/). See [`web/`](web/README.md) for build and runtime details.
+
+
 The [ArgonDash demo](https://evoll.github.io/luci-theme-argondash/) is currently a static preview of the LuCI theme and configurator. The real OpenWrt browser emulator is being developed separately in [`web/`](web/README.md); it will replace the preview after the guest boots and LuCI routes are verified on GitHub Pages.
 
 ## Installation
