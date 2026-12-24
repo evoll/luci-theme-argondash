@@ -278,6 +278,8 @@ build_release() {
   local guest_files="$release_dir/argondash-files"
   mkdir -p "$guest_files"
   cp -a "$repo_root/web/files/." "$guest_files/"
+  mkdir -p "$guest_files/www/luci-static/argondash"
+  printf '%s\n' "${theme_tag#v}" > "$guest_files/www/luci-static/argondash/version"
   chmod 0755 "$guest_files/etc/init.d/argondash-webbridge" "$guest_files/usr/libexec/argondash-webbridge"
   chmod 0755 "$guest_files/etc/uci-defaults/90-argondash-demo-http"
   mkdir -p "$guest_files/etc/rc.d"
