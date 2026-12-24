@@ -1,17 +1,22 @@
 #!/bin/sh
 
+exec > /dev/console 2>&1
+echo 'argondash-webbridge: starting 9P bridge'
+
 bridge=/mnt/wasm0/argondash-bridge
 requests="$bridge/requests"
 responses="$bridge/responses"
 cr=$(printf '\r')
 mkdir -p /mnt/wasm0
 modprobe 9pnet_virtio 2>/dev/null || true
+attempt=0
 while ! mountpoint -q /mnt/wasm0; do
 	if mount -t 9p -o trans=virtio,version=9p2000.L,cache=none wasm0 /mnt/wasm0; then
 		break
 	else
 		status=$?
-		echo "argondash-webbridge: 9P mount failed (status $status)" >&2
+		attempt=$((attempt + 1))
+			[ "$attempt" -le 3 ] && echo "argondash-webbridge: 9P mount failed (status $status)" >&2
 		sleep 1
 	fi
 done
@@ -19,6 +24,7 @@ while [ ! -d "$requests" ] || [ ! -d "$responses" ]; do
 	sleep 1
 done
 echo ready > "$bridge/status"
+echo "argondash-webbridge: ready"
 
 while :; do
 	found=0
