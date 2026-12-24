@@ -243,6 +243,7 @@ try {
         const frame = document.querySelector('#luci');
         const module = window.argondashModule;
         return JSON.stringify({
+          bridgeDiagnostics:window.argondashBridgeDiagnostics,
           crossOriginIsolated,
           serviceWorkerControlled: Boolean(navigator.serviceWorker?.controller),
           guestBridgeReady: (() => { try { return Boolean(document.querySelector('#guest-state')?.textContent?.match(/LuCI отвечает|LuCI is responding/)); } catch { return false; } })(),
