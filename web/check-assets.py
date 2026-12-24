@@ -83,6 +83,9 @@ def main() -> None:
         fail("bundle manifest is missing package versions")
     for series, release in releases.items():
         directory = assets / "openwrt" / series
+        static_path = directory / "luci-static.tar.gz"
+        if not static_path.is_file() or not static_path.stat().st_size:
+            fail(f"OpenWrt {series} is missing the LuCI static archive")
         manifest_path = directory / "manifest.json"
         kernel_path = directory / "kernel.bin"
         rootfs_path = directory / "rootfs.ext4.gz"
