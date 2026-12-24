@@ -283,7 +283,7 @@ build_release() {
   chmod 0755 "$guest_files/etc/init.d/argondash-webbridge" "$guest_files/usr/libexec/argondash-webbridge"
   chmod 0755 "$guest_files/etc/uci-defaults/90-argondash-demo-http"
   mkdir -p "$guest_files/etc/rc.d"
-  ln -sfn ../init.d/argondash-webbridge "$guest_files/etc/rc.d/S99argondash-webbridge"
+  ln -sfn ../init.d/argondash-webbridge "$guest_files/etc/rc.d/S51argondash-webbridge"
 
   PATH="/usr/local/bin:/usr/bin:/bin:$PATH" make -C "$release_dir" image PROFILE=generic \
     PACKAGES="$guest_packages" \
