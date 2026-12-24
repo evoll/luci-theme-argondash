@@ -111,7 +111,7 @@ marker = "RUN curl -Lks https://download.gnome.org/sources/glib/${GLIB_MINOR_VER
 if source.count(marker) != 1:
     raise SystemExit("Pinned GLib extraction step not found")
 encoded = base64.b64encode(patch.read_bytes()).decode("ascii")
-dockerfile.write_text(source.replace(marker, marker + "\\nRUN echo " + encoded + " | base64 -d | python3 - /glib", 1))
+dockerfile.write_text(source.replace(marker, marker + "\nRUN echo " + encoded + " | base64 -d | python3 - /glib", 1))
 PY
 if [[ "${GITHUB_ACTIONS:-false}" == 'true' ]]; then
   docker buildx build --cache-from type=gha --cache-to type=gha,mode=max --load \
