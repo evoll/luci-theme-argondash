@@ -76,41 +76,42 @@ let serialBridgeBuffer='';
 let serialBridgeReady=false;
 const serialDecoder=new TextDecoder();
 const bridgeDiagnostics=window.argondashBridgeDiagnostics={requests:0,responses:0,last:null,error:null};
+function finishBridgeResponse(token,status,headers,body){
+  const pending=pendingBridgeRequests.get(token);
+  if(!pending)return;
+  bridgeDiagnostics.responses++;
+  bridgeDiagnostics.last={token,status,matched:true,headerLength:headers.length,bodyLength:body.length};
+  pendingBridgeRequests.delete(token);
+  freeBridgeSlots.add(pending.id);
+  clearTimeout(pending.timer);
+  try{
+    if(pending.message.path.startsWith('/cgi-bin/luci')){
+      const loginHtml=status===403?new TextDecoder().decode(body):'';
+      const isLoginPage=status===403&&loginHtml.includes('form-login')&&loginHtml.includes('luci_password');
+      if(status===200||isLoginPage){
+        if(luciNavigationLanguage!==language){luciReady=true;sendGuestLanguage();}
+        else{
+          luciReady=true;clearTimeout(luciRetryTimer);setGuestState('ready');
+          byId('console-wrap').classList.add('closed');
+          byId('console-toggle').textContent=tr('console');
+        }
+      }else if(status>=500)scheduleLuCIRetry();
+    }
+    const payload=body.buffer.slice(body.byteOffset,body.byteOffset+body.byteLength);
+    pending.port.postMessage({status,headers,body:payload},[payload]);
+  }catch(error){bridgeDiagnostics.error=String(error);pending.port.postMessage({error:String(error)});}
+  pending.port.close();
+}
 function consumeBridgeSerial(bytes){
-  serialBridgeBuffer+=serialDecoder.decode(bytes,{stream:true}).replaceAll('\r','');
+  serialBridgeBuffer+=serialDecoder.decode(bytes,{stream:true}).replaceAll('\\r','');
   if(serialBridgeBuffer.includes('__ARGON_BRIDGE_READY__'))serialBridgeReady=true;
-  const pattern=/__ARGON_BEGIN__ ([a-z0-9-]+) (\d+)\n__ARGON_HEADERS__\n([\s\S]*?)__ARGON_BODY__\n([\s\S]*?)__ARGON_END__ \1(?:\n|$)/;
+  const pattern=/__ARGON_BEGIN__ ([a-z0-9-]+) (\\d+)\\n__ARGON_HEADERS__\\n([\\s\\S]*?)__ARGON_BODY__\\n([\\s\\S]*?)__ARGON_END__ \\1(?:\\n|$)/;
   let match;
+  const decode=value=>Uint8Array.from(atob(value.replace(/\\s/g,'')),char=>char.charCodeAt(0));
   while((match=pattern.exec(serialBridgeBuffer))){
     serialBridgeBuffer=serialBridgeBuffer.slice(match.index+match[0].length);
-    bridgeDiagnostics.responses++;
-    const pending=pendingBridgeRequests.get(match[1]);
-    bridgeDiagnostics.last={token:match[1],status:Number(match[2]),matched:Boolean(pending),headerLength:match[3].length,bodyLength:match[4].length};
-    if(!pending)continue;
-    pendingBridgeRequests.delete(match[1]);
-    freeBridgeSlots.add(pending.id);
-    clearTimeout(pending.timer);
-    const decode=value=>Uint8Array.from(atob(value.replace(/\s/g,'')),char=>char.charCodeAt(0));
-    try{
-      const headers=new TextDecoder().decode(decode(match[3]));
-      const body=decode(match[4]);
-      const status=Number(match[2])||502;
-      const payload=body.buffer;
-      if(pending.message.path.startsWith('/cgi-bin/luci')){
-        const loginHtml=status===403?new TextDecoder().decode(body):'';
-        const isLoginPage=status===403&&loginHtml.includes('form-login')&&loginHtml.includes('luci_password');
-        if(status===200||isLoginPage){
-          if(luciNavigationLanguage!==language){luciReady=true;sendGuestLanguage();}
-          else{
-            luciReady=true;clearTimeout(luciRetryTimer);setGuestState('ready');
-            byId('console-wrap').classList.add('closed');
-            byId('console-toggle').textContent=tr('console');
-          }
-        }else if(status>=500)scheduleLuCIRetry();
-      }
-      pending.port.postMessage({status,headers,body:payload},[payload]);
-    }catch(error){bridgeDiagnostics.error=String(error);console.error('Bridge response failed',error);pending.port.postMessage({error:String(error)});}
-    pending.port.close();
+    try{finishBridgeResponse(match[1],Number(match[2])||502,new TextDecoder().decode(decode(match[3])),decode(match[4]));}
+    catch(error){bridgeDiagnostics.error=String(error);console.error('Serial response failed',error);}
   }
   if(!serialBridgeBuffer.includes('__ARGON_BEGIN__'))serialBridgeBuffer=serialBridgeBuffer.slice(-128);
 }
@@ -119,20 +120,30 @@ function bridgeRequest(message,port){
   if(!fs){port.postMessage({error:'Emulator filesystem is not ready'});port.close();return;}
   const id=freeBridgeSlots.values().next().value;
   if(id===undefined){setTimeout(()=>bridgeRequest(message,port),50);return;}
-  freeBridgeSlots.delete(id);
-  bridgeDiagnostics.requests++;
+  freeBridgeSlots.delete(id);bridgeDiagnostics.requests++;
   const token=crypto.randomUUID();
   const req=`/.wasmenv/argondash-bridge/slots/${id}`;
   try{
-    fs.writeFile(`${req}.meta`,'');
+    for(const ext of ['meta','result','headers','response'])fs.writeFile(`${req}.${ext}`,'');
     fs.writeFile(`${req}.body`,message.body?new Uint8Array(message.body):'');
     const timer=setTimeout(()=>{
       pendingBridgeRequests.delete(token);
       port.postMessage({error:'OpenWrt request timed out'});port.close();
-      // A timed out slot may still be in use by the guest.
     },535000);
     pendingBridgeRequests.set(token,{id,port,message,timer});
-    fs.writeFile(`${req}.meta`,[token,message.method,message.path,...message.headers].join('\n')+'\n');
+    fs.writeFile(`${req}.meta`,[token,message.method,message.path,...message.headers].join('\\n')+'\\n');
+    const poll=()=>{
+      if(!pendingBridgeRequests.has(token))return;
+      try{
+        const result=fs.readFile(`${req}.result`,{encoding:'utf8'}).trim().split(' ');
+        if(result[0]===token&&result[1]){
+          finishBridgeResponse(token,Number(result[1])||502,fs.readFile(`${req}.headers`,{encoding:'utf8'}),fs.readFile(`${req}.response`));
+          return;
+        }
+      }catch(error){bridgeDiagnostics.error=String(error);}
+      setTimeout(poll,100);
+    };
+    poll();
   }catch(error){
     pendingBridgeRequests.delete(token);freeBridgeSlots.add(id);
     port.postMessage({error:String(error)});port.close();
