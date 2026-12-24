@@ -225,6 +225,13 @@ try {
       const submit = frame.locator('input[type="submit"], button[type="submit"]').first();
       await submit.waitFor({ state: 'visible', timeout: 600_000 });
       const label = element => element.value || element.textContent || '';
+      const staticCheck = await page.evaluate(async () => {
+        const response = await fetch(new URL('__luci__/luci-static/argondash/css/cascade.css', location.href));
+        return { status: response.status, source: response.headers.get('X-ArgonDash-Static'), length: (await response.text()).length };
+      });
+      assert.equal(staticCheck.status, 200, 'ArgonDash stylesheet must load');
+      assert.equal(staticCheck.source, '1', 'ArgonDash stylesheet must bypass the guest bridge');
+      assert.ok(staticCheck.length > 1000, 'ArgonDash stylesheet must contain its rules');
       const russian = await submit.evaluate(label);
       assert.match(russian, /войти|вход|авторизац/i, `LuCI did not render Russian login for ${release}: ${russian}`);
 
