@@ -28,7 +28,7 @@ function bridgeVersion(){
     if(!controller){resolve(false);return;}
     const channel=new MessageChannel();
     const timer=setTimeout(()=>{channel.port1.close();resolve(false)},1500);
-    channel.port1.onmessage=event=>{clearTimeout(timer);channel.port1.close();resolve(event.data?.version==='runtime-v1')};
+    channel.port1.onmessage=event=>{clearTimeout(timer);channel.port1.close();resolve(event.data?.version==='runtime-v2')};
     controller.postMessage({type:'argondash-ping'},[channel.port2]);
   });
 }
@@ -42,7 +42,7 @@ async function ensureBridge(){
       const attempts=Number(sessionStorage.getItem('argondash-coi-attempts')||'0');
       if(attempts)throw new Error('Cross-origin isolation is unavailable');
       sessionStorage.setItem('argondash-coi-attempts','1');
-      sessionStorage.setItem('argondash-pending',JSON.stringify({release:release.value,language}));
+      sessionStorage.setItem('argondash-pending',JSON.stringify({release:release.value,language,instance:crypto.randomUUID()}));
       location.reload();return false;
     }
     if(i===4)await registration.update().catch(()=>{});
