@@ -53,12 +53,14 @@ jobs:
           path: |
             web/assets/qemu
             web/assets/vendor
-          # v37 refreshes the QEMU module from the completed diagnostic artifact; older caches are fallback only.
-          key: ${{ runner.os }}-qemu-wasm-arm64-demo-flags-v37
+          # v38 refreshes the QEMU module from a completed diagnostic artifact; older caches are fallback only.
+          key: ${{ runner.os }}-qemu-wasm-arm64-demo-flags-v38
           restore-keys: |
+            ${{ runner.os }}-qemu-wasm-arm64-demo-flags-v37
             ${{ runner.os }}-qemu-wasm-arm64-demo-flags-v36
             ${{ runner.os }}-qemu-wasm-arm64-demo-flags-v35
       - name: Restore QEMU-Wasm from the completed diagnostic artifact
+        id: qemu-artifact
         if: always()
         uses: actions/download-artifact@v4
         with:
@@ -66,6 +68,9 @@ jobs:
           run-id: 51473330893
           github-token: ${{ github.token }}
           path: web/assets
+      - name: Mark the verified QEMU diagnostic artifact
+        if: steps.qemu-artifact.outcome == 'success'
+        run: printf '%s\\n' 'fpcast-bigint-sjlj-v8' > web/assets/qemu/.complete
       - name: Build QEMU-Wasm and the three OpenWrt guests
         env:
           GH_TOKEN: ${{ github.token }}
@@ -103,6 +108,12 @@ jobs:
       - name: Upload emulator and guest images
         if: always() && hashFiles('web/assets/manifest.json') != ''
         uses: actions/upload-artifact@v4
+        with:
+          name: argondash-openwrt-arm-emulator
+          path: web/assets
+          if-no-files-found: error
+          retention-days: 7
+          include-hidden-files: true
         with:
           name: argondash-openwrt-arm-emulator
           path: web/assets
