@@ -62,7 +62,7 @@ async function startDemo(){
     renderState();
     runtime=document.createElement('iframe');runtime.id='runtime';runtime.title='OpenWrt runtime';
     runtime.allow='cross-origin-isolated';
-    runtime.src=new URL('runtime.html?'+new URLSearchParams({release:release.value,language}),baseUrl).href;
+    runtime.src=new URL('runtime.html?'+new URLSearchParams({release:release.value,language,instance:crypto.randomUUID()}),baseUrl).href;
     runtime.addEventListener('load',()=>{
       sendRuntime({type:'argondash-runtime-language',language});
       sendRuntime({type:'argondash-runtime-console',open:consoleOpen});
