@@ -179,7 +179,7 @@ async function guestText(page) {
 try {
   await mkdir(screenshots, { recursive: true });
   await waitForServer();
-  browser = await chromium.launch({ headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
+  browser = await chromium.launch({ headless: true, executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
 
   for (const release of ['23.05', '24.10', '25.12']) {
     const context = await browser.newContext({ serviceWorkers: 'allow' });
