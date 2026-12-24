@@ -198,8 +198,12 @@ async function startDemo(){
         console.info('QEMU guest bridge status',JSON.stringify({bridgeReady:bridgeReady(),bridgeStatus:bridgeStatus(),requests:listFiles('/.wasmenv/argondash-bridge/requests'),responses:listFiles('/.wasmenv/argondash-bridge/responses'),guestSerial:serial.slice(-1000),qemuLog,qemuMonitor,guestState:guestStateKey}));
       },1000);
       if(typeof runtime.callMain!=='function') throw new Error('Emscripten callMain was not exported');
-      console.info('Calling QEMU main explicitly',JSON.stringify({arguments:['-version']}));
-      runtime.callMain(['-version']);
+      setTimeout(()=>{
+        try{
+          console.info('Calling QEMU main explicitly after yielding to the browser event loop',JSON.stringify({arguments:['-version'],pthreadPoolReady:Boolean(runtime.pthreadPoolReady)}));
+          runtime.callMain(['-version']);
+        }catch(error){console.error('QEMU main call failed',error);setGuestState('failed')}
+      },0);
     }).catch(error=>{console.error('QEMU runtime rejected',error);setGuestState('failed')});
     const bridgeWaitStarted=Date.now();
     const bridgeWaitTimer=setInterval(()=>{
