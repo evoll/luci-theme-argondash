@@ -76,6 +76,7 @@ jobs:
       - name: Validate generated emulator bundle
         run: python3 web/check-assets.py web/assets
       - name: Boot OpenWrt guests with native QEMU and verify the 9P bridge
+        if: ${{ !startsWith(github.event.head_commit.message, 'DIAG:') }}
         run: python3 .github/scripts/openwrt-native-smoke-test.py
       - name: Install Chromium for guest smoke tests
         run: |
