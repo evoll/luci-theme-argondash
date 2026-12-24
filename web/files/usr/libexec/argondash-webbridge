@@ -28,64 +28,58 @@ done
 ip link set lo up 2>/dev/null || true
 ip addr add 127.0.0.1/8 dev lo 2>/dev/null || true
 /etc/init.d/uhttpd start
-echo "argondash-webbridge: waiting for HTTP"
-attempt=0
-while :; do
-	if curl --silent --show-error --connect-timeout 3 --max-time 8 --output /dev/null http://127.0.0.1/ 2>/tmp/argondash-curl-error; then
-		break
-	fi
-	attempt=$((attempt + 1))
-	if [ "$attempt" -le 3 ] || [ $((attempt % 10)) -eq 0 ]; then
-		echo "argondash-webbridge: LuCI probe failed ($attempt)"
-		cat /tmp/argondash-curl-error
-		ip addr show lo
-		ps w | grep '[u]httpd'
-		/etc/init.d/uhttpd start
-	fi
-	sleep 2
-done
-echo ready > "$bridge/status"
-echo "argondash-webbridge: ready"
+echo "__ARGON_BRIDGE_READY__"
 
-work=/tmp/argondash-webbridge-meta
+work=/tmp/argondash-webbridge
+mkdir -p "$work"
 while :; do
 	found=0
 	for request in "$bridge"/slots/*.meta; do
 		[ -s "$request" ] || continue
-		found=1
 		slot=${request%.meta}
-		cp "$request" "$work" || continue
-		: > "$request"
+		name=${slot##*/}
+		cp "$request" "$work/meta" || continue
 		{
+			IFS= read -r token || continue
 			IFS= read -r method || method=GET
 			IFS= read -r path || path=/
-		} < "$work"
+		} < "$work/meta"
+		[ "$token" != "$(cat "$work/last-$name" 2>/dev/null)" ] || continue
+		printf '%s' "$token" > "$work/last-$name"
+		found=1
 		status=400
+		: > "$work/headers"
+		: > "$work/body"
 		case "$method:$path" in
 			GET:/*|HEAD:/*|POST:/*|PUT:/*|PATCH:/*|DELETE:/*|OPTIONS:/*)
 				set -- --silent --show-error --max-time 600 --request "$method" \
-					--dump-header "$slot.headers" --output "$slot.response" \
+					--dump-header "$work/headers" --output "$work/body" \
 					--write-out '%{http_code}' --header 'Host: 192.168.1.1'
 				line_number=0
 				while IFS= read -r header || [ -n "$header" ]; do
 					line_number=$((line_number + 1))
-					[ "$line_number" -gt 2 ] || continue
+					[ "$line_number" -gt 3 ] || continue
 					[ -n "$header" ] || continue
 					case "$header" in
 						[Hh][Oo][Ss][Tt]:*|[Cc][Oo][Nn][Tt][Ee][Nn][Tt]-[Ll][Ee][Nn][Gg][Tt][Hh]:*|[Cc][Oo][Nn][Nn][Ee][Cc][Tt][Ii][Oo][Nn]:*) continue ;;
 						*"$cr"*) continue ;;
 					esac
 					set -- "$@" --header "$header"
-				done < "$work"
+				done < "$work/meta"
 				[ ! -s "$slot.body" ] || set -- "$@" --data-binary "@$slot.body"
-				status=$(curl "$@" "http://127.0.0.1$path" 2>"$slot.error") || {
+				status=$(curl "$@" "http://127.0.0.1$path" 2>"$work/error") || {
 					status=502
-					cat "$slot.error" > "$slot.response"
+					cat "$work/error" > "$work/body"
 				}
 				;;
 		esac
 		case "$status" in ''|*[!0-9]*) status=502 ;; esac
-		printf '%s\n' "$status" > "$slot.result"
+		printf '\n__ARGON_BEGIN__ %s %s\n' "$token" "$status"
+		echo "__ARGON_HEADERS__"
+		base64 < "$work/headers"
+		echo "__ARGON_BODY__"
+		base64 < "$work/body"
+		printf '\n__ARGON_END__ %s\n' "$token"
 	done
 	[ "$found" -eq 1 ] || sleep 1
 done
