@@ -2,6 +2,7 @@ const baseUrl=new URL('./',location.href);
 const byId=id=>document.getElementById(id);
 const params=new URLSearchParams(location.search);
 const series=params.get('release');
+const instance=params.get('instance');
 const releaseSelect={value:['23.05','24.10','25.12'].includes(series)?series:'24.10'};
 let language=params.get('language')==='ru'?'ru':'en';
 let terminal;
@@ -155,7 +156,7 @@ function scheduleLuCIRetry(){
     luciRetryTimer=null;
     if(!luciReady){
       luciNavigationLanguage=language;
-      byId('luci').src=new URL('__luci__/cgi-bin/luci/',baseUrl).href;
+      byId('luci').src=new URL('__luci__/'+instance+'/cgi-bin/luci/',baseUrl).href;
     }
   },5000);
 }
@@ -246,7 +247,7 @@ async function startDemo(){
       if(ready){
         clearInterval(bridgeWaitTimer);
         luciNavigationLanguage=language;
-        byId('luci').src=new URL('__luci__/cgi-bin/luci/',baseUrl).href;
+        byId('luci').src=new URL('__luci__/'+instance+'/cgi-bin/luci/',baseUrl).href;
         byId('luci').hidden=false;
         setGuestState('connecting');
       }else if(Date.now()-bridgeWaitStarted>1200000){
