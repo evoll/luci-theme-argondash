@@ -55,10 +55,10 @@ jobs:
           path: |
             web/assets/qemu
             web/assets/vendor
-          # v42 runs QEMU main on the browser thread; v41 is a rebuild source.
-          key: ${{ runner.os }}-qemu-wasm-arm64-demo-flags-v42
+          # v43 runs QEMU main through the browser pthread proxy; earlier entries are rebuild sources.
+          key: ${{ runner.os }}-qemu-wasm-arm64-demo-flags-v43
           restore-keys: |
-            ${{ runner.os }}-qemu-wasm-arm64-demo-flags-v41
+            ${{ runner.os }}-qemu-wasm-arm64-demo-flags-v42
             ${{ runner.os }}-qemu-wasm-arm64-demo-flags-v40
             ${{ runner.os }}-qemu-wasm-arm64-demo-flags-v39
             ${{ runner.os }}-qemu-wasm-arm64-demo-flags-v38
@@ -77,7 +77,7 @@ jobs:
           path: |
             web/assets/qemu
             web/assets/vendor
-          key: ${{ runner.os }}-qemu-wasm-arm64-demo-flags-v42
+          key: ${{ runner.os }}-qemu-wasm-arm64-demo-flags-v43
       - name: Save OpenWrt guest image cache
         if: success() && steps.openwrt-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
