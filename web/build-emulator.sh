@@ -10,7 +10,7 @@ builder_name="argondash-qemu-wasm-builder"
 
 mkdir -p "$work_dir" "$out_dir" "$out_dir/openwrt"
 qemu_ready=false
-if [[ -f "$out_dir/qemu/.complete" && "$(cat "$out_dir/qemu/.complete")" == "fpcast-bigint-sjlj-v13" && -s "$out_dir/qemu/qemu.js" && -s "$out_dir/qemu/qemu-system-aarch64.wasm" && \
+if [[ -f "$out_dir/qemu/.complete" && "$(cat "$out_dir/qemu/.complete")" == "fpcast-bigint-sjlj-v14" && -s "$out_dir/qemu/qemu.js" && -s "$out_dir/qemu/qemu-system-aarch64.wasm" && \
       -s "$out_dir/qemu/qemu-system-aarch64.worker.js" && -s "$out_dir/qemu/efi-virtio.rom" && \
       -s "$out_dir/vendor/xterm/lib/xterm.js" && -s "$out_dir/vendor/xterm/css/xterm.css" && \
       -s "$out_dir/vendor/xterm-pty/index.js" ]]; then
@@ -101,6 +101,18 @@ if new not in text:
     meson.write_text(text)
 print("Disabled libffi int128 support for Emscripten to avoid its unsupported 128-bit JS bridge")
 PY
+# GLib's two-argument list comparators need adapters for Wasm's strict ABI.
+python3 - "$qemu_dir/Dockerfile" "$repo_root/web/patch-glib-wasm.py" <<'PY'
+from pathlib import Path
+import base64, sys
+dockerfile, patch = map(Path, sys.argv[1:])
+source = dockerfile.read_text()
+marker = "RUN curl -Lks https://download.gnome.org/sources/glib/${GLIB_MINOR_VERSION}/glib-$GLIB_VERSION.tar.xz | tar xJC /glib --strip-components=1"
+if source.count(marker) != 1:
+    raise SystemExit("Pinned GLib extraction step not found")
+encoded = base64.b64encode(patch.read_bytes()).decode("ascii")
+dockerfile.write_text(source.replace(marker, marker + "\\nRUN echo " + encoded + " | base64 -d | python3 - /glib", 1))
+PY
 if [[ "${GITHUB_ACTIONS:-false}" == 'true' ]]; then
   docker buildx build --cache-from type=gha --cache-to type=gha,mode=max --load \
     -t argondash-qemu-wasm - < "$qemu_dir/Dockerfile"
@@ -128,7 +140,7 @@ docker exec -e EXTRA_CFLAGS="$extra_cflags" "$builder_name" sh -ec '
       :
     fi
   done
-  printf "%s\n" "fpcast-bigint-sjlj-v13" > "$out_dir/qemu/.complete"
+  printf "%s\n" "fpcast-bigint-sjlj-v14" > "$out_dir/qemu/.complete"
 fi
 
 get_latest_release_json() {
