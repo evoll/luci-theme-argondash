@@ -28,10 +28,10 @@ done
 ip link set lo up 2>/dev/null || true
 ip addr add 127.0.0.1/8 dev lo 2>/dev/null || true
 /etc/init.d/uhttpd start
-echo "argondash-webbridge: waiting for LuCI"
+echo "argondash-webbridge: waiting for HTTP"
 attempt=0
 while :; do
-	if curl --silent --show-error --connect-timeout 3 --max-time 8 --output /dev/null http://127.0.0.1/cgi-bin/luci/ 2>/tmp/argondash-curl-error; then
+	if curl --silent --show-error --connect-timeout 3 --max-time 8 --output /dev/null http://127.0.0.1/ 2>/tmp/argondash-curl-error; then
 		break
 	fi
 	attempt=$((attempt + 1))
@@ -63,7 +63,7 @@ while :; do
 		status=400
 		case "$method:$path" in
 			GET:/*|HEAD:/*|POST:/*|PUT:/*|PATCH:/*|DELETE:/*|OPTIONS:/*)
-				set -- --silent --show-error --max-time 120 --request "$method" \
+				set -- --silent --show-error --max-time 600 --request "$method" \
 					--dump-header "$slot.headers" --output "$slot.response" \
 					--write-out '%{http_code}' --header 'Host: 192.168.1.1'
 				line_number=0
