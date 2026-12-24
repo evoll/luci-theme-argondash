@@ -70,28 +70,33 @@ async function registerBridge(){
   sessionStorage.removeItem('argondash-coi-attempts');
 }
 
+const freeBridgeSlots=new Set(Array.from({length:32},(_,i)=>String(i).padStart(2,'0')));
 function bridgeRequest(message,port){
   const fs=window.argondashModule?.FS;
   if(!fs){port.postMessage({error:'Emulator filesystem is not ready'});if(message.path.startsWith('/cgi-bin/luci'))scheduleLuCIRetry();port.close();return;}
-  const id=crypto.randomUUID().replaceAll('-','');
-  const root='/.wasmenv/argondash-bridge';
-  const req=`${root}/requests/${id}`;
-  const res=`${root}/responses/${id}`;
+  const id=freeBridgeSlots.values().next().value;
+  if(id===undefined){
+    setTimeout(()=>bridgeRequest(message,port),50);
+    return;
+  }
+  freeBridgeSlots.delete(id);
+  const req=`/.wasmenv/argondash-bridge/slots/${id}`;
+  const res=req;
   try{
-    fs.mkdirTree(`${root}/requests`);fs.mkdirTree(`${root}/responses`);
+    for(const ext of ['result','headers','response','error','body','meta']) fs.writeFile(`${req}.${ext}`,'');
     if(message.body?.byteLength) fs.writeFile(`${req}.body`,new Uint8Array(message.body));
     const meta=[message.method,message.path,...message.headers].join('\n')+'\n';
     fs.writeFile(`${req}.meta`,meta);
-  }catch(error){port.postMessage({error:String(error)});if(message.path.startsWith('/cgi-bin/luci'))scheduleLuCIRetry();port.close();return;}
+  }catch(error){freeBridgeSlots.add(id);port.postMessage({error:String(error)});if(message.path.startsWith('/cgi-bin/luci'))scheduleLuCIRetry();port.close();return;}
   const started=Date.now();
   const poll=()=>{
     try{
-      if(fs.analyzePath(`${res}.status`).exists){
-        const status=Number(fs.readFile(`${res}.status`,{encoding:'utf8'}).trim())||502;
-        const headers=fs.analyzePath(`${res}.headers`).exists?fs.readFile(`${res}.headers`,{encoding:'utf8'}):'';
-        const body=fs.analyzePath(`${res}.body`).exists?fs.readFile(`${res}.body`):new Uint8Array();
+      if(fs.readFile(`${res}.result`,{encoding:'utf8'}).trim()){
+        const status=Number(fs.readFile(`${res}.result`,{encoding:'utf8'}).trim())||502;
+        const headers=fs.readFile(`${res}.headers`,{encoding:'utf8'});
+        const body=fs.readFile(`${res}.response`);
         const payload=body.buffer.slice(body.byteOffset,body.byteOffset+body.byteLength);
-        [`.status`,`.headers`,`.body`].forEach(ext=>{try{fs.unlink(`${res}${ext}`)}catch{}});
+        freeBridgeSlots.add(id);
         port.postMessage({status,headers,body:payload},[payload]);
         if(message.path.startsWith('/cgi-bin/luci')){
           const loginHtml=status===403?new TextDecoder().decode(body):'';
@@ -185,7 +190,7 @@ async function startDemo(){
         '-L','/pack','-machine','virt','-cpu','cortex-a57','-kernel','/pack/kernel.bin','-drive','if=virtio,format=raw,file=/pack/rootfs.ext4',
         '-append','console=ttyAMA0,115200 earlycon=pl011,mmio,0x9000000 root=/dev/vda rootfstype=ext4 rootwait rw loglevel=8 no_console_suspend',
         '-fsdev','local,id=wasm0,path=/.wasmenv,security_model=none','-device','virtio-9p-pci,fsdev=wasm0,mount_tag=wasm0'],
-      preRun:[mod=>{mod.FS.mkdir('/pack');mod.FS.mkdir('/.wasmenv');mod.FS.mkdir('/.wasmenv/argondash-bridge');mod.FS.writeFile('/pack/efi-virtio.rom',rom);mod.FS.writeFile('/pack/kernel.bin',kernel);mod.FS.writeFile('/pack/rootfs.ext4',rootfs);mod.FS.mkdir('/.wasmenv/argondash-bridge/requests');mod.FS.mkdir('/.wasmenv/argondash-bridge/responses')}]
+      preRun:[mod=>{mod.FS.mkdir('/pack');mod.FS.mkdir('/.wasmenv');mod.FS.mkdir('/.wasmenv/argondash-bridge');mod.FS.writeFile('/pack/efi-virtio.rom',rom);mod.FS.writeFile('/pack/kernel.bin',kernel);mod.FS.writeFile('/pack/rootfs.ext4',rootfs);mod.FS.mkdir('/.wasmenv/argondash-bridge/slots');mod.FS.writeFile('/.wasmenv/argondash-bridge/status','');for(let i=0;i<32;i++){const slot=String(i).padStart(2,'0');for(const ext of ['meta','body','result','headers','response','error'])mod.FS.writeFile(`/.wasmenv/argondash-bridge/slots/${slot}.${ext}`,'')}}]
     };
     window.Module=Module;
     window.argondashModule=Module;
@@ -215,7 +220,7 @@ async function startDemo(){
     const bridgeWaitTimer=setInterval(()=>{
       const fs=window.argondashModule?.FS;
       let ready=false;
-      try{ready=Boolean(fs?.analyzePath('/.wasmenv/argondash-bridge/status').exists)}catch{}
+      try{ready=fs?.readFile('/.wasmenv/argondash-bridge/status',{encoding:'utf8'}).trim()==='ready'}catch{}
       if(ready){
         clearInterval(bridgeWaitTimer);
         luciNavigationLanguage=language;
