@@ -46,8 +46,6 @@ jobs:
         with:
           path: web/assets/openwrt
           key: ${{ runner.os }}-openwrt-guests-${{ hashFiles('web/versions.env', 'web/files/**', 'web/build-emulator.sh') }}-${{ steps.argondash-release.outputs.tag }}
-          restore-keys: |
-            ${{ runner.os }}-openwrt-guests-
       - name: Restore QEMU-Wasm build output
         id: qemu-cache
         uses: actions/cache/restore@v4
