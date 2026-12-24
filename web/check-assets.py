@@ -75,6 +75,8 @@ def main() -> None:
             fail(f"missing or empty generated asset: {relative}")
 
     bundle_manifest = json.loads((assets / "manifest.json").read_text(encoding="utf-8"))
+    if bundle_manifest.get("profile") != "xiaomi_mi-router-ax3000t":
+        fail("bundle does not use the Xiaomi AX3000T profile")
     if bundle_manifest.get("architecture") != "armsr/armv8":
         fail("bundle architecture is not armsr/armv8")
     if bundle_manifest.get("qemuWasmCommit") != versions["QEMU_WASM_COMMIT"]:
@@ -94,6 +96,8 @@ def main() -> None:
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
         if manifest.get("series") != series or manifest.get("release") != release:
             fail(f"OpenWrt {series} manifest does not match web/versions.env")
+        if manifest.get("profile") != "xiaomi_mi-router-ax3000t":
+            fail(f"OpenWrt {series} is missing the Xiaomi AX3000T profile")
         for package in ("theme", "configurator"):
             if manifest.get(package) != bundle_manifest[package]:
                 fail(f"OpenWrt {series} {package} version differs from bundle manifest")

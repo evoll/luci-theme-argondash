@@ -82,6 +82,8 @@ def boot_release(release: str) -> None:
             "qemu-system-aarch64",
             "-machine", "virt",
             "-cpu", "cortex-a57",
+            "-netdev", "hubport,id=isolated,hubid=0",
+            "-device", "virtio-net-pci,netdev=isolated",
             "-m", "768M",
             "-smp", "1",
             "-nographic",
