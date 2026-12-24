@@ -245,8 +245,8 @@ try {
         return JSON.stringify({
           crossOriginIsolated,
           serviceWorkerControlled: Boolean(navigator.serviceWorker?.controller),
-          guestBridgeReady: (() => { try { return module?.FS?.readFile('/.wasmenv/argondash-bridge/status', { encoding: 'utf8' }).trim() === 'ready'; } catch { return false; } })(),
-          guestBridgeStatus: (() => { try { return module?.FS?.readFile('/.wasmenv/argondash-bridge/status', { encoding: 'utf8' }).trim() || ''; } catch { return ''; } })(),
+          guestBridgeReady: (() => { try { return Boolean(document.querySelector('#guest-state')?.textContent?.match(/LuCI отвечает|LuCI is responding/)); } catch { return false; } })(),
+          guestBridgeStatus: (() => { try { return module?.FS?.readFile('/tmp/guest-serial.log', { encoding: 'utf8' }).includes('__ARGON_BRIDGE_READY__') ? 'ready' : ''; } catch { return ''; } })(),
           modulePresent: Boolean(module),
           moduleCalledRun: module?.calledRun,
           moduleRuntimeInitialized: module?.runtimeInitialized,
