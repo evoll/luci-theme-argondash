@@ -181,7 +181,7 @@ async function startDemo(){
       onRuntimeInitialized:()=>console.info('QEMU runtime initialized',JSON.stringify({arguments:window.Module?.arguments})),
       onExit:code=>{console.error('QEMU exited',code);if(!luciReady)setGuestState('failed')},
       onAbort:reason=>{console.error('QEMU aborted',String(reason));setGuestState('failed')},
-      arguments:['-nographic','-m','768M','-smp','1','-accel','tcg,tb-size=500',
+      arguments:['-display','none','-monitor','none','-serial','file:/tmp/guest-serial.log','-m','768M','-smp','1','-accel','tcg,tb-size=500',
         '-L','/pack','-machine','virt','-cpu','cortex-a57','-kernel','/pack/kernel.bin','-drive','if=virtio,format=raw,file=/pack/rootfs.ext4',
         '-append','console=ttyAMA0,115200 earlycon=pl011,mmio,0x9000000 root=/dev/vda rootfstype=ext4 rootwait rw loglevel=8 no_console_suspend',
         '-fsdev','local,id=wasm0,path=/.wasmenv,security_model=none','-device','virtio-9p-device,fsdev=wasm0,mount_tag=wasm0'],
@@ -194,6 +194,23 @@ async function startDemo(){
       window.argondashModule=runtime;
       console.info('QEMU runtime ready');
     }).catch(error=>{console.error('QEMU runtime rejected',error);setGuestState('failed')});
+    let serialOffset=0;
+    const serialTimer=setInterval(()=>{
+      try{
+        const fs=window.argondashModule?.FS;
+        if(!fs?.analyzePath('/tmp/guest-serial.log').exists)return;
+        const stream=fs.open('/tmp/guest-serial.log','r');
+        try{
+          const size=fs.stat('/tmp/guest-serial.log').size;
+          if(size>serialOffset){
+            const bytes=new Uint8Array(size-serialOffset);
+            const count=fs.read(stream,bytes,0,bytes.length,serialOffset);
+            terminal.write(bytes.subarray(0,count));
+            serialOffset+=count;
+          }
+        }finally{fs.close(stream)}
+      }catch{}
+    },1000);
     const bridgeWaitStarted=Date.now();
     const bridgeWaitTimer=setInterval(()=>{
       const fs=window.argondashModule?.FS;
@@ -205,9 +222,9 @@ async function startDemo(){
         byId('luci').src=new URL('__luci__/cgi-bin/luci/',baseUrl).href;
         byId('luci').hidden=false;
         setGuestState('connecting');
-      }else if(Date.now()-bridgeWaitStarted>180000){
+      }else if(Date.now()-bridgeWaitStarted>480000){
         clearInterval(bridgeWaitTimer);
-        console.error('OpenWrt bridge did not report ready within six minutes');
+        console.error('OpenWrt bridge did not report ready within eight minutes');
         setGuestState('failed');
       }
     },1000);
