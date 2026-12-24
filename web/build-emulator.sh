@@ -10,7 +10,7 @@ builder_name="argondash-qemu-wasm-builder"
 
 mkdir -p "$work_dir" "$out_dir" "$out_dir/openwrt"
 qemu_ready=false
-if [[ -f "$out_dir/qemu/.complete" && "$(cat "$out_dir/qemu/.complete")" == "fpcast-bigint-sjlj-v19" && -s "$out_dir/qemu/qemu.js" && -s "$out_dir/qemu/qemu-system-aarch64.wasm" && \
+if [[ -f "$out_dir/qemu/.complete" && "$(cat "$out_dir/qemu/.complete")" == "fpcast-bigint-sjlj-v20" && -s "$out_dir/qemu/qemu.js" && -s "$out_dir/qemu/qemu-system-aarch64.wasm" && \
       -s "$out_dir/qemu/qemu-system-aarch64.worker.js" && -s "$out_dir/qemu/efi-virtio.rom" && \
       -s "$out_dir/vendor/xterm/lib/xterm.js" && -s "$out_dir/vendor/xterm/css/xterm.css" && \
       -s "$out_dir/vendor/xterm-pty/index.js" ]]; then
@@ -141,6 +141,17 @@ if source.count(marker) != 1:
 encoded = base64.b64encode(patch.read_bytes()).decode("ascii")
 dockerfile.write_text(source.replace(marker, marker + "\nRUN echo " + encoded + " | base64 -d | python3 - /glib", 1))
 PY
+# Compile hot translation blocks earlier during OpenWrt's userspace startup.
+python3 - "$qemu_dir/tcg/wasm32.h" <<'PY'
+from pathlib import Path
+import sys
+path = Path(sys.argv[1])
+source = path.read_text()
+old = "#define INSTANTIATE_NUM 1500"
+if source.count(old) != 1:
+    raise SystemExit("Unexpected QEMU Wasm translation threshold")
+path.write_text(source.replace(old, "#define INSTANTIATE_NUM 100", 1))
+PY
 if [[ "${GITHUB_ACTIONS:-false}" == 'true' ]]; then
   docker buildx build --cache-from type=gha --cache-to type=gha,mode=max --load \
     -t argondash-qemu-wasm - < "$qemu_dir/Dockerfile"
@@ -168,7 +179,7 @@ docker exec -e EXTRA_CFLAGS="$extra_cflags" "$builder_name" sh -ec '
       :
     fi
   done
-  printf "%s\n" "fpcast-bigint-sjlj-v19" > "$out_dir/qemu/.complete"
+  printf "%s\n" "fpcast-bigint-sjlj-v20" > "$out_dir/qemu/.complete"
 fi
 
 get_latest_release_json() {
