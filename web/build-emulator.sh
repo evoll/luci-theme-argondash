@@ -194,7 +194,7 @@ build_release() {
     return 0
   fi
   rm -rf "$out_dir/openwrt/$series"
-  guest_packages="curl luci luci-i18n-base-ru luci-theme-argondash luci-app-argondash-config luci-i18n-argondash-ru luci-i18n-argondash-config-ru kmod-9pnet kmod-fs-9p"
+  guest_packages="coreutils-base64 curl luci luci-i18n-base-ru luci-theme-argondash luci-app-argondash-config luci-i18n-argondash-ru luci-i18n-argondash-config-ru kmod-9pnet kmod-fs-9p"
   if [[ "$series" != '23.05' ]]; then
     guest_packages+=' kmod-9pvirtio'
   fi
