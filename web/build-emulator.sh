@@ -117,7 +117,7 @@ docker exec -e EXTRA_CFLAGS="$extra_cflags" "$builder_name" sh -ec '
     --without-default-features --enable-system --with-coroutine=fiber --enable-virtfs \
     --extra-cflags="$EXTRA_CFLAGS" --extra-cxxflags="$EXTRA_CFLAGS" \
     --extra-ldflags=" -g2 -sSUPPORT_LONGJMP=emscripten -sEMULATE_FUNCTION_POINTER_CASTS=1 -sEXPORTED_RUNTIME_METHODS=getTempRet0,setTempRet0,addFunction,removeFunction,TTY,FS -sEXPORTED_FUNCTIONS=_main,_setThrew"
-  emmake make -j2 qemu-system-aarch64
+  emmake make -j4 qemu-system-aarch64
 '
   docker cp "$builder_name:/build/qemu-system-aarch64" "$out_dir/qemu/qemu.js"
   docker cp "$builder_name:/qemu/pc-bios/efi-virtio.rom" "$out_dir/qemu/efi-virtio.rom"
