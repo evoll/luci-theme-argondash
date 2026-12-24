@@ -131,6 +131,26 @@ docker exec -e EXTRA_CFLAGS="$extra_cflags" "$builder_name" sh -ec '
   printf "%s\n" "fpcast-bigint-sjlj-v12" > "$out_dir/qemu/.complete"
 fi
 
+# Emscripten's function pointer cast emulation can return an i64 BigInt
+# from a wasm32 pthread entry point. pthread_exit requires a wasm32 pointer.
+python3 - "$out_dir/qemu/qemu.js" <<'PY'
+from pathlib import Path
+import sys
+path = Path(sys.argv[1])
+source = path.read_text()
+start = source.index("var invokeEntryPoint =")
+end = source.index('Module["invokeEntryPoint"]', start)
+entry = source[start:end]
+old = "finish(result);"
+new = "finish(typeof result === 'bigint' ? Number(BigInt.asUintN(32, result)) : result);"
+if new not in entry:
+    if entry.count(old) != 1:
+        raise SystemExit("Unexpected Emscripten pthread entrypoint; cannot normalize wasm32 return")
+    entry = entry.replace(old, new)
+    source = source[:start] + entry + source[end:]
+    path.write_text(source)
+PY
+
 get_latest_release_json() {
   local auth_args=()
   if [[ -n "${GH_TOKEN:-}" ]]; then
