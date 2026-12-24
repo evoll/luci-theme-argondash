@@ -40,7 +40,7 @@ jobs:
           EMULATOR_ASSETS: ${{ runner.temp }}/argondash-emulator
         run: |
           mkdir -p "$PAGES_ROOT/assets" "$PAGES_ROOT/preview"
-          cp web/index.html web/app.js web/app.css web/bridge-sw.js "$PAGES_ROOT/"
+          cp web/index.html web/app.js web/app.css web/bridge-sw.js web/runtime.html web/runtime.js "$PAGES_ROOT/"
           cp -a "$EMULATOR_ASSETS/." "$PAGES_ROOT/assets/"
           cp -a demo/. "$PAGES_ROOT/preview/"
           touch "$PAGES_ROOT/.nojekyll"

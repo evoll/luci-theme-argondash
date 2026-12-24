@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="./assets/vendor/xterm/css/xterm.css">
+  <style>
+    *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#10131c;color:#a9b2c8;font:15px system-ui,sans-serif}
+    [hidden]{display:none!important}body{display:flex;flex-direction:column}#boot-placeholder{flex:1;display:grid;place-items:center}
+    #luci{border:0;width:100%;height:100%;flex:1;background:white}
+    #console-wrap{position:absolute;bottom:0;left:0;right:0;height:230px;padding:7px;background:#0b0d13;z-index:2;border-top:1px solid #343c55}
+    #console-wrap.closed{visibility:hidden;pointer-events:none}#terminal{height:100%;width:100%}
+  </style>
+</head>
+<body>
+  <div id="boot-placeholder" role="status">OpenWrt</div>
+  <iframe id="luci" title="OpenWrt LuCI" hidden></iframe>
+  <div id="console-wrap" class="closed"><div id="terminal"></div></div>
+  <script type="module" src="./runtime.js"></script>
+</body>
+</html>

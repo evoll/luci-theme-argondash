@@ -171,7 +171,7 @@ async function wasmTableTargets(indices) {
 
 async function guestText(page) {
   return page.evaluate(() => {
-    const frame = document.querySelector('#luci');
+    const frame = document.querySelector('#runtime')?.contentDocument?.querySelector('#luci');
     return frame?.contentDocument?.body?.innerText || '';
   });
 }
@@ -197,10 +197,22 @@ try {
       browserLog.push(`[pageerror] ${error.stack || error.message}`);
       if (/Cannot convert .* to a BigInt/i.test(error.message)) rejectFatalRuntimeError(error);
     });
+    page.on('response', response => {
+      if (response.url().includes('/__luci__/') && response.status() >= 500) {
+        rejectFatalRuntimeError(new Error(`LuCI bridge returned ${response.status()} for ${response.url()}`));
+      }
+    });
     page.on('requestfailed', request => browserLog.push(`[requestfailed] ${request.url()} ${request.failure()?.errorText || ''}`));
     page.setDefaultTimeout(30_000);
     try {
       await page.goto(origin, { waitUntil: 'domcontentloaded' });
+      assert.equal(await page.locator('#release').inputValue(), '24.10');
+      assert.equal(await page.locator('#language').inputValue(), 'en');
+      await page.locator('#start').click();
+      await page.locator('#runtime').waitFor({ state: 'attached', timeout: 90_000 });
+      await page.locator('#stop').click();
+      assert.equal(await page.locator('#runtime').count(), 0, 'Stop must remove the runtime');
+      assert.equal(await page.locator('#release').isEnabled(), true);
       await page.locator('#release').selectOption(release);
       await page.locator('#language').selectOption('ru');
       await page.locator('#start').click();
@@ -220,13 +232,14 @@ try {
       const title = await page.locator('#guest-title').textContent();
       assert.equal(title, `OpenWrt ${release}`, `Wrong running guest for ${release}`);
 
-      const frame = page.frameLocator('#luci');
+      const frame = page.frameLocator('#runtime').frameLocator('#luci');
       await frame.locator('input[name="luci_password"]').waitFor({ state: 'visible', timeout: 600_000 });
       const submit = frame.locator('input[type="submit"], button[type="submit"]').first();
       await submit.waitFor({ state: 'visible', timeout: 600_000 });
       const label = element => element.value || element.textContent || '';
-      const staticCheck = await page.evaluate(async () => {
-        const response = await fetch(new URL('__luci__/luci-static/argondash/css/cascade.css', location.href));
+      const staticCheck = await page.locator('#runtime').evaluate(async element => {
+        const win = element.contentWindow;
+        const response = await win.fetch(new URL('__luci__/'+new URL(win.location.href).searchParams.get('instance')+'/luci-static/argondash/css/cascade.css', win.location.href));
         return { status: response.status, source: response.headers.get('X-ArgonDash-Static'), length: (await response.text()).length };
       });
       assert.equal(staticCheck.status, 200, 'ArgonDash stylesheet must load');
@@ -238,23 +251,29 @@ try {
       await page.locator('#language').selectOption('en');
       await page.waitForFunction(() => /LuCI is responding/.test(document.querySelector('#guest-state')?.textContent || ''), null, { timeout: 600_000 });
       await page.waitForFunction(() => {
-        const button = document.querySelector('#luci')?.contentDocument?.querySelector('input[type="submit"], button[type="submit"]');
+        const button = document.querySelector('#runtime')?.contentDocument?.querySelector('#luci')?.contentDocument?.querySelector('input[type="submit"], button[type="submit"]');
         return /log in|login|sign in|authenticate/i.test(button?.value || button?.textContent || '');
       }, null, { timeout: 600_000 });
       const english = await submit.evaluate(label);
       assert.notEqual(english, russian, `LuCI login did not change language for ${release}`);
+      await page.locator('#console-toggle').click();
+      await page.waitForFunction(() => document.querySelector('#runtime')?.contentDocument?.querySelector('#console-wrap')?.classList.contains('closed') === false);
+      await page.locator('#console-toggle').click();
+      await page.locator('#stop').click();
+      assert.equal(await page.locator('#runtime').count(), 0);
       console.log(`${release}: LuCI booted and Russian/English login text switched successfully.`);
     } catch (error) {
       try { await page.screenshot({ path: path.join(screenshots, `openwrt-${release}.png`), fullPage: true }); } catch {}
-      const terminal = await page.locator('#terminal').innerText().catch(() => '');
+      const terminal = await page.frameLocator('#runtime').locator('#terminal').innerText({timeout:1000}).catch(() => '');
       const pageState = await page.locator('#state').innerText().catch(() => '');
       const guestState = await page.locator('#guest-state').innerText().catch(() => '');
       const guestPage = await guestText(page).catch(() => '');
       const runtime = await page.evaluate(() => {
-        const frame = document.querySelector('#luci');
-        const module = window.argondashModule;
+        const runtime = document.querySelector('#runtime')?.contentWindow;
+        const frame = runtime?.document.querySelector('#luci');
+        const module = runtime?.argondashModule;
         return JSON.stringify({
-          bridgeDiagnostics:window.argondashBridgeDiagnostics,
+          bridgeDiagnostics:runtime?.argondashBridgeDiagnostics,
           crossOriginIsolated,
           serviceWorkerControlled: Boolean(navigator.serviceWorker?.controller),
           guestBridgeReady: (() => { try { return Boolean(document.querySelector('#guest-state')?.textContent?.match(/LuCI отвечает|LuCI is responding/)); } catch { return false; } })(),
