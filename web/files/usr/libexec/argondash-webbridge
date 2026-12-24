@@ -22,79 +22,58 @@ while ! grep -qs " /mnt/wasm0 " /proc/mounts; do
 	fi
 done
 echo "argondash-webbridge: waiting for queue"
-while [ ! -d "$requests" ] || [ ! -d "$responses" ]; do
+while [ ! -d "$bridge/slots" ] || [ ! -f "$bridge/status" ]; do
 	sleep 1
 done
-# LuCI can start after this service. Publish readiness only after uhttpd responds.
-# Ensure the local HTTP endpoint is available even before the normal rcS sequence finishes.
 ip link set lo up 2>/dev/null || true
 ip addr add 127.0.0.1/8 dev lo 2>/dev/null || true
 /etc/init.d/uhttpd start
 echo "argondash-webbridge: waiting for LuCI"
-attempt=0
 while ! curl --silent --max-time 30 --output /dev/null http://127.0.0.1/cgi-bin/luci/; do
-	attempt=$((attempt + 1))
-	if [ "$attempt" -le 3 ]; then
-		echo "argondash-webbridge: HTTP not ready, attempt $attempt"
-		/etc/init.d/uhttpd status
-		ip addr show lo
-		ps w | grep '[u]httpd'
-	fi
 	sleep 2
 done
 echo ready > "$bridge/status"
 echo "argondash-webbridge: ready"
 
+work=/tmp/argondash-webbridge-meta
 while :; do
 	found=0
-	for request in "$requests"/*.meta; do
-		[ -f "$request" ] || continue
+	for request in "$bridge"/slots/*.meta; do
+		[ -s "$request" ] || continue
 		found=1
-		id=${request##*/}
-		id=${id%.meta}
-		work="$requests/$id.processing"
-		mv "$request" "$work" 2>/dev/null || continue
-		body="$requests/$id.body"
-		response_headers="$responses/$id.headers"
-		response_body="$responses/$id.body"
-		response_status="$responses/$id.status"
-		response_error="$responses/$id.error"
+		slot=${request%.meta}
+		cp "$request" "$work" || continue
+		: > "$request"
 		{
 			IFS= read -r method || method=GET
 			IFS= read -r path || path=/
 		} < "$work"
-		case "$method" in
-			GET|HEAD|POST|PUT|PATCH|DELETE|OPTIONS) ;;
-			*) printf '400\n' > "$response_status"; : > "$response_body"; rm -f "$work" "$body"; continue ;;
+		status=400
+		case "$method:$path" in
+			GET:/*|HEAD:/*|POST:/*|PUT:/*|PATCH:/*|DELETE:/*|OPTIONS:/*)
+				set -- --silent --show-error --max-time 120 --request "$method" \
+					--dump-header "$slot.headers" --output "$slot.response" \
+					--write-out '%{http_code}' --header 'Host: 192.168.1.1'
+				line_number=0
+				while IFS= read -r header || [ -n "$header" ]; do
+					line_number=$((line_number + 1))
+					[ "$line_number" -gt 2 ] || continue
+					[ -n "$header" ] || continue
+					case "$header" in
+						[Hh][Oo][Ss][Tt]:*|[Cc][Oo][Nn][Tt][Ee][Nn][Tt]-[Ll][Ee][Nn][Gg][Tt][Hh]:*|[Cc][Oo][Nn][Nn][Ee][Cc][Tt][Ii][Oo][Nn]:*) continue ;;
+						*"$cr"*) continue ;;
+					esac
+					set -- "$@" --header "$header"
+				done < "$work"
+				[ ! -s "$slot.body" ] || set -- "$@" --data-binary "@$slot.body"
+				status=$(curl "$@" "http://127.0.0.1$path" 2>"$slot.error") || {
+					status=502
+					cat "$slot.error" > "$slot.response"
+				}
+				;;
 		esac
-		case "$path" in
-			/*) ;;
-			*) printf '400\n' > "$response_status"; : > "$response_body"; rm -f "$work" "$body"; continue ;;
-		esac
-		set -- --silent --show-error --max-time 120 --request "$method" \
-			--dump-header "$response_headers" --output "$response_body" \
-			--write-out '%{http_code}' --header 'Host: 192.168.1.1'
-		line_number=0
-		while IFS= read -r header || [ -n "$header" ]; do
-			line_number=$((line_number + 1))
-			[ "$line_number" -gt 2 ] || continue
-			[ -n "$header" ] || continue
-			case "$header" in
-				[Hh][Oo][Ss][Tt]:*|[Cc][Oo][Nn][Tt][Ee][Nn][Tt]-[Ll][Ee][Nn][Gg][Tt][Hh]:*|[Cc][Oo][Nn][Nn][Ee][Cc][Tt][Ii][Oo][Nn]:*) continue ;;
-				*"$cr"*) continue ;;
-			esac
-			set -- "$@" --header "$header"
-		done < "$work"
-		if [ -f "$body" ] && [ -s "$body" ]; then
-			set -- "$@" --data-binary "@$body"
-		fi
-		status=$(curl "$@" "http://127.0.0.1$path" 2>"$response_error") || {
-			status=502
-			cat "$response_error" > "$response_body"
-		}
 		case "$status" in ''|*[!0-9]*) status=502 ;; esac
-		printf '%s\n' "$status" > "$response_status"
-		rm -f "$work" "$body" "$response_error"
+		printf '%s\n' "$status" > "$slot.result"
 	done
 	[ "$found" -eq 1 ] || sleep 1
 done
