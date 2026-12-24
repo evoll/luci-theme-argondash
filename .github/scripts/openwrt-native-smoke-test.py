@@ -64,8 +64,13 @@ def boot_release(release: str) -> None:
         temp = Path(temp_name)
         rootfs = temp / "rootfs.ext4"
         bridge = temp / "wasm0"
-        (bridge / "argondash-bridge" / "requests").mkdir(parents=True)
-        (bridge / "argondash-bridge" / "responses").mkdir(parents=True)
+        bridge_dir = bridge / "argondash-bridge"
+        slots = bridge_dir / "slots"
+        slots.mkdir(parents=True)
+        (bridge_dir / "status").touch()
+        for index in range(32):
+            for extension in ("meta", "body", "result", "headers", "response", "error"):
+                (slots / f"{index:02d}.{extension}").touch()
         with gzip.open(image_dir / "rootfs.ext4.gz", "rb") as source, rootfs.open("wb") as target:
             shutil.copyfileobj(source, target)
 
@@ -91,26 +96,17 @@ def boot_release(release: str) -> None:
             try:
                 while time.monotonic() < deadline and process.poll() is None:
                     text = log_path.read_text(encoding="utf-8", errors="replace")
-                    if BOOT_MARKER in text and (bridge / "argondash-bridge" / "status").is_file():
-                        request_id = "native-smoke-" + release.replace(".", "-")
-                        requests = bridge / "argondash-bridge" / "requests"
-                        responses = bridge / "argondash-bridge" / "responses"
-                        (requests / (request_id + ".meta")).write_text(
+                    if BOOT_MARKER in text and (bridge_dir / "status").read_text().strip() == "ready":
+                        (slots / "00.meta").write_text(
                             "GET\n/cgi-bin/luci/\nHost: 192.168.1.1\nAccept: text/html\n\n",
                             encoding="utf-8",
                         )
-                        probe_deadline = time.monotonic() + 30
-                        while time.monotonic() < probe_deadline and (not (responses / (request_id + ".status")).is_file() or (responses / (request_id + ".status")).stat().st_size == 0):
+                        probe_deadline = time.monotonic() + 120
+                        result = slots / "00.result"
+                        while time.monotonic() < probe_deadline and not result.read_text().strip():
                             time.sleep(0.1)
-                        if not (responses / (request_id + ".status")).is_file():
-                            raise RuntimeError(
-                                f"OpenWrt {release}: 9P mounted but guest did not answer a bridge request; "
-                                f"requests={sorted(p.name for p in requests.iterdir())}, "
-                                f"responses={sorted(p.name for p in responses.iterdir())}"
-                            )
-                        status = (responses / (request_id + ".status")).read_text(encoding="utf-8").strip()
-                        response_body = responses / (request_id + ".body")
-                        detail = response_body.read_text(encoding="utf-8", errors="replace") if response_body.is_file() else ""
+                        status = result.read_text().strip()
+                        detail = (slots / "00.response").read_text(encoding="utf-8", errors="replace")
                         is_login_page = status == "403" and "form-login" in detail and "luci_password" in detail
                         if not status.startswith("2") and not is_login_page:
                             raise RuntimeError(
@@ -124,7 +120,7 @@ def boot_release(release: str) -> None:
                     process.stdin.flush()
                     time.sleep(1)
                     commands = (
-                        b"echo __MOUNT_AND_BRIDGE__; mount | grep /mnt/wasm0; ls -la /mnt/wasm0; ls -la /mnt/wasm0/argondash-bridge /mnt/wasm0/argondash-bridge/requests /mnt/wasm0/argondash-bridge/responses 2>&1\n"
+                        b"echo __MOUNT_AND_BRIDGE__; mount | grep /mnt/wasm0; ls -la /mnt/wasm0; ls -la /mnt/wasm0/argondash-bridge /mnt/wasm0/argondash-bridge/slots 2>&1\n"
                         b"echo __BRIDGE_PROCESS__; ps w | grep '[a]rgondash-webbridge'; logread | tail -40\n"
                         b"echo __VIRTIO_IDS_AND_TAGS__; for d in /sys/bus/virtio/devices/*; do echo DEVICE:$d; cat $d/device $d/vendor $d/mount_tag 2>/dev/null; readlink $d/driver; done\n"
                         b"echo __9P_LOGS__; dmesg | grep -iE 'virtio|9p' | tail -20\n"
