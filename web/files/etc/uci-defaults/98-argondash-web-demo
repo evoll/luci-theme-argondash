@@ -7,9 +7,6 @@ uci -q commit luci
 uci -q set uhttpd.main.redirect_https='0'
 uci -q commit uhttpd
 
-/etc/init.d/uhttpd enable
-/etc/init.d/uhttpd start
-/etc/init.d/argondash-webbridge enable
 
 rm -f /etc/uci-defaults/98-argondash-web-demo
 exit 0
