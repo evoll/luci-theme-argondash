@@ -29,7 +29,19 @@ ip link set lo up 2>/dev/null || true
 ip addr add 127.0.0.1/8 dev lo 2>/dev/null || true
 /etc/init.d/uhttpd start
 echo "argondash-webbridge: waiting for LuCI"
-while ! curl --silent --max-time 30 --output /dev/null http://127.0.0.1/cgi-bin/luci/; do
+attempt=0
+while :; do
+	if curl --silent --show-error --connect-timeout 3 --max-time 8 --output /dev/null http://127.0.0.1/cgi-bin/luci/ 2>/tmp/argondash-curl-error; then
+		break
+	fi
+	attempt=$((attempt + 1))
+	if [ "$attempt" -le 3 ] || [ $((attempt % 10)) -eq 0 ]; then
+		echo "argondash-webbridge: LuCI probe failed ($attempt)"
+		cat /tmp/argondash-curl-error
+		ip addr show lo
+		ps w | grep '[u]httpd'
+		/etc/init.d/uhttpd start
+	fi
 	sleep 2
 done
 echo ready > "$bridge/status"
