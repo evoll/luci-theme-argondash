@@ -10,7 +10,7 @@ builder_name="argondash-qemu-wasm-builder"
 
 mkdir -p "$work_dir" "$out_dir" "$out_dir/openwrt"
 qemu_ready=false
-if [[ -f "$out_dir/qemu/.complete" && "$(cat "$out_dir/qemu/.complete")" == "fpcast-bigint-sjlj-v17" && -s "$out_dir/qemu/qemu.js" && -s "$out_dir/qemu/qemu-system-aarch64.wasm" && \
+if [[ -f "$out_dir/qemu/.complete" && "$(cat "$out_dir/qemu/.complete")" == "fpcast-bigint-sjlj-v18" && -s "$out_dir/qemu/qemu.js" && -s "$out_dir/qemu/qemu-system-aarch64.wasm" && \
       -s "$out_dir/qemu/qemu-system-aarch64.worker.js" && -s "$out_dir/qemu/efi-virtio.rom" && \
       -s "$out_dir/vendor/xterm/lib/xterm.js" && -s "$out_dir/vendor/xterm/css/xterm.css" && \
       -s "$out_dir/vendor/xterm-pty/index.js" ]]; then
@@ -41,6 +41,16 @@ marker = """local_set_cred_passthrough(FsContext *fs_ctx, int dirfd,
 if source.count(marker) != 1:
     raise SystemExit("Unexpected QEMU 9P credential handler")
 source = source.replace(marker, marker + """    if ((fs_ctx->export_flags & V9FS_SEC_MASK) == V9FS_SM_NONE) {
+        return 0;
+    }
+""", 1)
+marker = """static int local_utimensat(FsContext *s, V9fsPath *fs_path,
+                           const struct timespec *buf)
+{
+"""
+if source.count(marker) != 1:
+    raise SystemExit("Unexpected QEMU 9P timestamp handler")
+source = source.replace(marker, marker + """    if ((s->export_flags & V9FS_SEC_MASK) == V9FS_SM_NONE) {
         return 0;
     }
 """, 1)
@@ -158,7 +168,7 @@ docker exec -e EXTRA_CFLAGS="$extra_cflags" "$builder_name" sh -ec '
       :
     fi
   done
-  printf "%s\n" "fpcast-bigint-sjlj-v17" > "$out_dir/qemu/.complete"
+  printf "%s\n" "fpcast-bigint-sjlj-v18" > "$out_dir/qemu/.complete"
 fi
 
 get_latest_release_json() {
