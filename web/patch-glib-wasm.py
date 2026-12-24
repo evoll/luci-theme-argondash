@@ -9,13 +9,20 @@ for stem, typename in (("slist", "GSList"), ("list", "GList")):
     source = path.read_text()
     prefix = "g_" + stem
     marker = "static " + typename + "*\n" + prefix + "_insert_sorted_real ("
-    adapter = """static gint
+    adapter = """#include <emscripten.h>
+
+EM_JS (int, argondash_call_COMPARE_STEM, (unsigned int fn, const void *a, const void *b), {
+  return wasmTable.get(fn)(a, b, 0) | 0;
+});
+
+static gint
 argondash_compare_with_data (gconstpointer a, gconstpointer b, gpointer data)
 {
-  return (*(GCompareFunc *) data) (a, b);
+  return argondash_call_COMPARE_STEM ((unsigned int) *(GCompareFunc *) data, a, b);
 }
 
 """
+    adapter = adapter.replace("COMPARE_STEM", stem)
     if source.count(marker) != 1:
         raise SystemExit(f"Unexpected GLib {stem} insertion point")
     source = source.replace(marker, adapter + marker, 1)
