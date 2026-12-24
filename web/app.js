@@ -168,7 +168,7 @@ async function startDemo(){
     const {master,slave}=openpty();terminal.loadAddon(master);
     say('starting');
     const Module={
-      noInitialRun:true,
+      noInitialRun:false,
       noExitRuntime:false,
       pty:slave,
       mainScriptUrlOrBlob:new URL('assets/qemu/qemu.js',baseUrl).href,
@@ -206,13 +206,7 @@ async function startDemo(){
         let qemuLog='',qemuMonitor='';try{qemuLog=runtime.FS.readFile('/tmp/qemu.log',{encoding:'utf8'}).slice(-2000)}catch{}try{qemuMonitor=runtime.FS.readFile('/tmp/qemu-monitor.log',{encoding:'utf8'}).slice(-1000)}catch{}
         console.info('QEMU guest bridge status',JSON.stringify({bridgeReady:bridgeReady(),bridgeStatus:bridgeStatus(),requests:listFiles('/.wasmenv/argondash-bridge/requests'),responses:listFiles('/.wasmenv/argondash-bridge/responses'),guestSerial:serial.slice(-1000),qemuLog,qemuMonitor,guestState:guestStateKey}));
       },1000);
-      if(typeof runtime.callMain!=='function') throw new Error('Emscripten callMain was not exported');
-      setTimeout(()=>{
-        try{
-          console.info('Calling QEMU main explicitly after yielding to the browser event loop',JSON.stringify({arguments:Module.arguments,pthreadPoolReady:Boolean(runtime.pthreadPoolReady)}));
-          runtime.callMain(Module.arguments);
-        }catch(error){console.error('QEMU main call failed',error);setGuestState('failed')}
-      },0);
+      console.info('QEMU main is started automatically by Emscripten');
     }).catch(error=>{console.error('QEMU runtime rejected',error);setGuestState('failed')});
     const bridgeWaitStarted=Date.now();
     const bridgeWaitTimer=setInterval(()=>{
