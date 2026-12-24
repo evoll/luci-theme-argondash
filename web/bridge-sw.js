@@ -5,6 +5,9 @@ let cookieDb;
 const prefix=new URL('__luci__/',self.registration.scope).pathname;
 
 self.addEventListener('message',event=>{
+  if(event.data?.type==='argondash-ping'){
+    event.ports[0]?.postMessage({version:'runtime-v1'});return;
+  }
   if(event.data?.type==='argondash-series'&&event.source?.id){
     const series=event.data.series;
     if(!['23.05','24.10','25.12'].includes(series))return;
@@ -45,12 +48,14 @@ async function withIsolationHeaders(response){
 }
 
 async function proxyRequest(request,clientId,url){
-  const parentId=frameParents.get(clientId)||clientId;
-  let client=parentId?await self.clients.get(parentId).catch(()=>null):null;
-  if(!client||client.frameType!=='top-level'){
-    const windows=await self.clients.matchAll({type:'window',includeUncontrolled:true});
-    client=windows.find(item=>item.frameType==='top-level'&&item.url.startsWith(self.registration.scope))||null;
+  const runtimePath=new URL('runtime.html',self.registration.scope).pathname;
+  const isRuntime=client=>{try{return new URL(client.url).pathname===runtimePath;}catch{return false;}};
+  let client=clientId?await self.clients.get(clientId).catch(()=>null):null;
+  if(!isRuntime(client)){
+    const parentId=frameParents.get(clientId);
+    client=parentId?await self.clients.get(parentId).catch(()=>null):null;
   }
+  if(!isRuntime(client))client=null;
   if(!client)return new Response('Emulator page is not connected',{status:503});
   if(['GET','HEAD'].includes(request.method)&&url.pathname.startsWith(prefix+'luci-static/')){
     const series=await getSeries(client.id);
