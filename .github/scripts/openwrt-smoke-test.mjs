@@ -257,7 +257,7 @@ try {
       const english = await submit.evaluate(label);
       assert.notEqual(english, russian, `LuCI login did not change language for ${release}`);
       await page.locator('#console-toggle').click();
-      assert.equal(await page.locator('#runtime').evaluate(el => el.contentDocument.querySelector('#console-wrap').classList.contains('closed')), false);
+      await page.waitForFunction(() => document.querySelector('#runtime')?.contentDocument?.querySelector('#console-wrap')?.classList.contains('closed') === false);
       await page.locator('#console-toggle').click();
       await page.locator('#stop').click();
       assert.equal(await page.locator('#runtime').count(), 0);
