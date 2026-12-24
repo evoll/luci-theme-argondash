@@ -86,6 +86,19 @@ jobs:
           key: ${{ runner.os }}-openwrt-guests-${{ hashFiles('web/versions.env', 'web/files/**', 'web/build-emulator.sh') }}-${{ steps.argondash-release.outputs.tag }}
       - name: Validate generated emulator bundle
         run: python3 web/check-assets.py web/assets
+      - name: Capture QEMU worker diagnostics
+        run: |
+          worker=web/assets/qemu/qemu-system-aarch64.worker.js
+          nl -ba "$worker" | sed -n '145,185p'
+          python3 - "$worker" <<'PY'
+          from pathlib import Path
+          import sys
+          path = Path(sys.argv[1])
+          source = path.read_text()
+          prefix = "self.addEventListener('error', e => console.error('QEMU worker stack:', e.error?.stack || e.message));\n"
+          if not source.startswith(prefix):
+              path.write_text(prefix + source)
+          PY
       - name: Boot OpenWrt guests with native QEMU and verify the 9P bridge
         run: python3 .github/scripts/openwrt-native-smoke-test.py
       - name: Install Chromium for guest smoke tests
