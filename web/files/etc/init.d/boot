@@ -1,0 +1,23 @@
+#!/bin/sh /etc/rc.common
+# The browser guest has no physical board. Avoid hardware discovery and
+# loading unrelated ARM server drivers before starting LuCI.
+START=10
+
+boot() {
+	mkdir -p /var/lock /var/log /var/run /var/state /var/tmp /tmp/.uci /tmp/resolv.conf.d
+	chmod 1777 /var/lock
+	chmod 0700 /tmp/.uci
+	touch /var/log/wtmp /var/log/lastlog /tmp/resolv.conf.d/resolv.conf.auto
+	ln -sf /tmp/resolv.conf.d/resolv.conf.auto /tmp/resolv.conf
+	# Load only the filesystem used by the browser bridge.
+	modprobe 9pnet_virtio 2>/dev/null || true
+	modprobe 9p 2>/dev/null || true
+	for file in /etc/uci-defaults/30_luci-theme-argondash \
+		/etc/uci-defaults/luci-argondash-config \
+		/etc/uci-defaults/90-argondash-demo-http \
+		/etc/uci-defaults/98-argondash-web-demo; do
+		[ -f "$file" ] || continue
+		( . "$file" ) && rm -f "$file"
+	done
+	uci -q commit
+}

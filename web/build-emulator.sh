@@ -280,6 +280,7 @@ build_release() {
   cp -a "$repo_root/web/files/." "$guest_files/"
   mkdir -p "$guest_files/www/luci-static/argondash"
   printf '%s\n' "${theme_tag#v}" > "$guest_files/www/luci-static/argondash/version"
+  chmod 0755 "$guest_files/etc/init.d/boot"
   chmod 0755 "$guest_files/etc/init.d/argondash-webbridge" "$guest_files/usr/libexec/argondash-webbridge"
   chmod 0755 "$guest_files/etc/uci-defaults/90-argondash-demo-http"
   mkdir -p "$guest_files/etc/rc.d"
@@ -334,6 +335,19 @@ build_release() {
   for pkg in modules.d modules-boot.d; do
     if [[ -d "$xwork/virt/$pkg" ]]; then sudo cp -a "$xwork/virt/$pkg" "$xwork/root/etc/"; fi
   done
+  # Hardware-specific services from the Xiaomi image cannot run on QEMU virt.
+  # Keep the LuCI service stack and the 9P bridge, and skip board discovery.
+  sudo python3 - "$xwork/root" <<'PYGUEST'
+from pathlib import Path
+import sys
+root = Path(sys.argv[1])
+keep = {"S10boot", "S10system", "S11sysctl", "S12log", "S12rpcd", "S50uhttpd", "S51argondash-webbridge"}
+rc = root / "etc/rc.d"
+for entry in rc.iterdir():
+    if entry.name not in keep and entry.is_symlink():
+        entry.unlink()
+assert all((rc / name).is_symlink() for name in keep), "Missing required guest service"
+PYGUEST
   # The demo is a writable ext4 filesystem. Preserve ownership and symlinks.
   truncate -s 128M "$xwork/demo.ext4"
   sudo mke2fs -q -t ext4 -F -O '^metadata_csum,^64bit,^orphan_file' -d "$xwork/root" "$xwork/demo.ext4"

@@ -10,7 +10,7 @@ The build uses the Xiaomi Mi Router AX3000T (`xiaomi_mi-router-ax3000t`) ImageBu
 
 QEMU's `virt` machine does not emulate the MT7981 SoC. The build extracts the Xiaomi profile's root filesystem and combines it with an `armsr/armv8` kernel and matching kernel modules for the virtual machine. This is a hybrid demo image. It cannot run the Xiaomi kernel, bootloader, Wi-Fi radio or hardware switch. It is not a flashable Xiaomi firmware image.
 
-LuCI is served by the guest's uhttpd. A service worker forwards HTTP requests through a 9P file queue to the guest. The guest signals readiness through 9P and serial output. The console is collapsed by default. Stop removes the runtime without reloading the page. QEMU's isolated virtual network has no internet access.
+LuCI is served by the guest's uhttpd. A service worker forwards HTTP requests through a 9P file queue to the guest. The guest signals readiness through 9P and serial output. The console is collapsed by default. Stop removes the runtime without reloading the page. The guest has no emulated Ethernet adapter or internet access. LuCI requests use loopback and 9P, avoiding virtio-net transmit stalls.
 
 ## Build and test
 
