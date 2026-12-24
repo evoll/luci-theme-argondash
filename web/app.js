@@ -26,7 +26,9 @@ function sendGuestLanguage(){
     if(frame.hidden)return;
     setGuestState('connecting');
     luciNavigationLanguage=language;
-    frame.src=frame.src;
+    const url=new URL(frame.contentWindow?.location?.href || frame.src);
+    url.searchParams.set('__argon_lang',language);
+    frame.src=url.href;
   };
   controller.postMessage({type:'argondash-language',language},[channel.port2]);
 }
