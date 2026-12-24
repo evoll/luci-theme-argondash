@@ -5,6 +5,15 @@ let cookieDb;
 const prefix=new URL('__luci__/',self.registration.scope).pathname;
 
 self.addEventListener('message',event=>{
+  if(event.data?.type==='argondash-series'&&event.source?.id){
+    const series=event.data.series;
+    if(!['23.05','24.10','25.12'].includes(series))return;
+    seriesByClient.set(event.source.id,series);
+    event.waitUntil((async()=>{
+      await saveSeries(event.source.id,series);
+      event.ports[0]?.postMessage({series});
+    })());
+  }
   if(event.data?.type==='argondash-language'&&event.source?.id){
     const language=event.data.language==='en'?'en':'ru';
     languageByClient.set(event.source.id,language);
@@ -43,6 +52,15 @@ async function proxyRequest(request,clientId,url){
     client=windows.find(item=>item.frameType==='top-level'&&item.url.startsWith(self.registration.scope))||null;
   }
   if(!client)return new Response('Emulator page is not connected',{status:503});
+  if(['GET','HEAD'].includes(request.method)&&url.pathname.startsWith(prefix+'luci-static/')){
+    const series=await getSeries(client.id);
+    if(series){
+      try{
+        const response=await staticResponse(series,url.pathname.slice(prefix.length),request.method);
+        if(response)return response;
+      }catch(error){console.warn('LuCI static archive unavailable',error);}
+    }
+  }
   const jar=await getCookieJar(client.id);
   const language=await getLanguage(client.id);
   const path='/'+url.pathname.slice(prefix.length)+url.search;
@@ -88,18 +106,7 @@ async function proxyRequest(request,clientId,url){
   let responseBody=upstream.body?new Uint8Array(upstream.body):new Uint8Array();
   const contentType=responseHeaders.get('content-type')||'';
   if(/text\/html|javascript|json|text\/css/i.test(contentType)){
-    const text=new TextDecoder().decode(responseBody);
-    const root=prefix.slice(0,-1);
-    const rewritten=text
-      .replaceAll('http://192.168.1.1',root)
-      .replaceAll('https://192.168.1.1',root)
-      .replaceAll('/cgi-bin/',`${root}/cgi-bin/`)
-      .replaceAll('/luci-static/',`${root}/luci-static/`)
-      .replace(/(["'])\/ubus(\/?)\1/g,(_,quote,slash)=>`${quote}${root}/ubus${slash}${quote}`)
-      .replaceAll('href="/"',`href="${root}/"`)
-      .replaceAll("href='/",`href='${root}/`)
-      .replaceAll('action="/',`action="${root}/`)
-      .replaceAll("action='/",`action='${root}/`);
+    const rewritten=rewriteLuciText(new TextDecoder().decode(responseBody));
     responseBody=new TextEncoder().encode(rewritten);
   }
   if(request.mode==='navigate'){
@@ -169,4 +176,93 @@ async function saveCookieJar(id,jar){
       transaction.oncomplete=resolve;transaction.onerror=()=>reject(transaction.error);
     });
   }catch{}
+}
+
+
+const seriesByClient=new Map();
+const staticArchives=new Map();
+async function saveSeries(id,series){
+  try{
+    const db=await openCookieDb();
+    await new Promise((resolve,reject)=>{
+      const transaction=db.transaction('preferences','readwrite');
+      transaction.objectStore('preferences').put(series,id+':series');
+      transaction.oncomplete=resolve;transaction.onerror=()=>reject(transaction.error);
+    });
+  }catch{}
+}
+async function getSeries(id){
+  if(seriesByClient.has(id))return seriesByClient.get(id);
+  try{
+    const db=await openCookieDb();
+    const value=await new Promise((resolve,reject)=>{
+      const request=db.transaction('preferences','readonly').objectStore('preferences').get(id+':series');
+      request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);
+    });
+    if(['23.05','24.10','25.12'].includes(value)){seriesByClient.set(id,value);return value;}
+  }catch{}
+  return null;
+}
+function rewriteLuciText(text){
+  const root=prefix.slice(0,-1);
+  return text
+      .replaceAll('http://192.168.1.1',root)
+      .replaceAll('https://192.168.1.1',root)
+      .replaceAll('/cgi-bin/',`${root}/cgi-bin/`)
+      .replaceAll('/luci-static/',`${root}/luci-static/`)
+      .replace(/(["'])\/ubus(\/?)\1/g,(_,quote,slash)=>`${quote}${root}/ubus${slash}${quote}`)
+      .replaceAll('href="/"',`href="${root}/"`)
+      .replaceAll("href='/",`href='${root}/`)
+      .replaceAll('action="/',`action="${root}/`)
+      .replaceAll("action='/",`action='${root}/`);
+
+}
+async function loadStaticArchive(series){
+  if(!staticArchives.has(series)){
+    const loading=(async()=>{
+      const response=await fetch(new URL('assets/openwrt/'+series+'/luci-static.tar.gz',self.registration.scope));
+      if(!response.ok||!response.body)throw new Error('Static archive download failed');
+      const bytes=new Uint8Array(await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+      const decoder=new TextDecoder();
+      const field=(offset,length)=>decoder.decode(bytes.subarray(offset,offset+length)).replace(/\0.*$/s,'');
+      const files=new Map();
+      for(let offset=0;offset+512<=bytes.length;){
+        const name=field(offset,100);
+        if(!name)break;
+        const prefixName=field(offset+345,155);
+        const path=(prefixName?prefixName+'/':'')+name.replace(/^\.\/?/,'');
+        const size=parseInt(field(offset+124,12).trim()||'0',8);
+        const type=field(offset+156,1);
+        if(!Number.isSafeInteger(size)||size<0||offset+512+size>bytes.length)throw new Error('Invalid static archive');
+        if(type===''||type==='0')files.set(path,{data:bytes.subarray(offset+512,offset+512+size)});
+        else if(type==='2'||type==='1')files.set(path,{link:field(offset+157,100),hard:type==='1'});
+        offset+=512+Math.ceil(size/512)*512;
+      }
+      return files;
+    })();
+    staticArchives.set(series,loading);
+    loading.catch(()=>staticArchives.delete(series));
+  }
+  return staticArchives.get(series);
+}
+async function staticResponse(series,path,method){
+  const files=await loadStaticArchive(series);
+  let name;
+  try{name=decodeURIComponent(path.slice('luci-static/'.length));}catch{return null;}
+  if(name.split('/').includes('..'))return null;
+  let entry=files.get(name);
+  for(let i=0;entry?.link&&i<8;i++){
+    const base=entry.hard?'':name.slice(0,name.lastIndexOf('/')+1);
+    const resolved=new URL(base+entry.link,'https://archive.invalid/').pathname.slice(1);
+    name=resolved;entry=files.get(name);
+  }
+  if(!entry?.data)return null;
+  const extension=name.split('.').pop().toLowerCase();
+  const types={js:'application/javascript',css:'text/css',json:'application/json',svg:'image/svg+xml',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',gif:'image/gif',ico:'image/x-icon',webp:'image/webp',woff:'font/woff',woff2:'font/woff2',ttf:'font/ttf',html:'text/html',txt:'text/plain',map:'application/json'};
+  const type=types[extension]||'application/octet-stream';
+  let data=entry.data;
+  if(/javascript|text\/css|text\/html|application\/json/.test(type)){
+    data=new TextEncoder().encode(rewriteLuciText(new TextDecoder().decode(data)));
+  }
+  return withIsolationHeaders(new Response(method==='HEAD'?null:data,{headers:{'Content-Type':type,'X-ArgonDash-Static':'1','Cache-Control':'no-cache'}}));
 }
