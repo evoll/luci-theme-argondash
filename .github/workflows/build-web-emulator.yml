@@ -11,6 +11,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: openwrt-wasm-demo-build
@@ -56,6 +57,14 @@ jobs:
           key: ${{ runner.os }}-qemu-wasm-arm64-demo-flags-v36
           restore-keys: |
             ${{ runner.os }}-qemu-wasm-arm64-demo-flags-v35
+      - name: Restore QEMU-Wasm from the completed diagnostic artifact
+        if: steps.qemu-cache.outputs.cache-hit != 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: argondash-openwrt-arm-emulator
+          run-id: 51473330893
+          github-token: ${{ github.token }}
+          path: web/assets
       - name: Build QEMU-Wasm and the three OpenWrt guests
         env:
           GH_TOKEN: ${{ github.token }}
