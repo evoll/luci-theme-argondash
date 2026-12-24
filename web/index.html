@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -14,10 +14,10 @@
       <a class="brand" id="brand" href="./" aria-label="ArgonDash demo">ArgonDash <span data-i18n="demoLabel">Демонстрация OpenWrt</span></a>
       <div class="selectors">
         <label><span data-i18n="release">Версия OpenWrt</span>
-          <select id="release"><option value="23.05">23.05</option><option value="24.10">24.10</option><option value="25.12">25.12</option></select>
+          <select id="release"><option value="23.05">23.05</option><option value="24.10" selected>24.10</option><option value="25.12">25.12</option></select>
         </label>
         <label><span data-i18n="language">Язык</span>
-          <select id="language"><option value="ru">Русский</option><option value="en">English</option></select>
+          <select id="language"><option value="en" selected>English</option><option value="ru">Русский</option></select>
         </label>
       </div>
     </header>
@@ -36,10 +36,12 @@
     <section class="emulator hidden" id="emulator" aria-label="OpenWrt emulator">
       <div class="toolbar">
         <div><strong id="guest-title">OpenWrt</strong><span class="guest-state" id="guest-state" data-i18n="booting">Запуск виртуального маршрутизатора…</span></div>
-        <button class="quiet" id="console-toggle" type="button" data-i18n="console">Консоль</button>
+        <div class="toolbar-actions">
+          <button class="quiet" id="console-toggle" type="button" data-i18n="console">Console</button>
+          <button class="stop" id="stop" type="button" data-i18n="stop">Stop</button>
+        </div>
       </div>
-      <iframe id="luci" title="OpenWrt LuCI" hidden></iframe>
-      <div class="console-wrap" id="console-wrap"><div id="terminal"></div></div>
+      <div id="runtime-host"></div>
     </section>
 
     <footer><span data-i18n="footer">Работающий экземпляр OpenWrt в браузере · ArgonDash и конфигуратор включены</span></footer>
