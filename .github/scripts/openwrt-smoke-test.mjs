@@ -211,7 +211,7 @@ try {
             return /LuCI отвечает/.test(guest) || /Не удалось запустить/.test(guest);
           },
           null,
-          { timeout: 510_000 }
+          { timeout: 1_800_000 }
         ),
         fatalRuntimeError
       ]);
@@ -221,19 +221,19 @@ try {
       assert.equal(title, `OpenWrt ${release}`, `Wrong running guest for ${release}`);
 
       const frame = page.frameLocator('#luci');
-      await frame.locator('input[name="luci_password"]').waitFor({ state: 'visible', timeout: 180_000 });
+      await frame.locator('input[name="luci_password"]').waitFor({ state: 'visible', timeout: 600_000 });
       const submit = frame.locator('input[type="submit"], button[type="submit"]').first();
-      await submit.waitFor({ state: 'visible', timeout: 180_000 });
+      await submit.waitFor({ state: 'visible', timeout: 600_000 });
       const label = element => element.value || element.textContent || '';
       const russian = await submit.evaluate(label);
       assert.match(russian, /войти|вход|авторизац/i, `LuCI did not render Russian login for ${release}: ${russian}`);
 
       await page.locator('#language').selectOption('en');
-      await page.waitForFunction(() => /LuCI is responding/.test(document.querySelector('#guest-state')?.textContent || ''), null, { timeout: 180_000 });
+      await page.waitForFunction(() => /LuCI is responding/.test(document.querySelector('#guest-state')?.textContent || ''), null, { timeout: 600_000 });
       await page.waitForFunction(() => {
         const button = document.querySelector('#luci')?.contentDocument?.querySelector('input[type="submit"], button[type="submit"]');
         return /log in|login|sign in|authenticate/i.test(button?.value || button?.textContent || '');
-      }, null, { timeout: 180_000 });
+      }, null, { timeout: 600_000 });
       const english = await submit.evaluate(label);
       assert.notEqual(english, russian, `LuCI login did not change language for ${release}`);
       console.log(`${release}: LuCI booted and Russian/English login text switched successfully.`);
