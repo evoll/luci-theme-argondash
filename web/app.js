@@ -75,6 +75,7 @@ const pendingBridgeRequests=new Map();
 let serialBridgeBuffer='';
 let serialBridgeReady=false;
 const serialDecoder=new TextDecoder();
+const bridgeDiagnostics=window.argondashBridgeDiagnostics={requests:0,responses:0,last:null,error:null};
 function consumeBridgeSerial(bytes){
   serialBridgeBuffer+=serialDecoder.decode(bytes,{stream:true}).replaceAll('\r','');
   if(serialBridgeBuffer.includes('__ARGON_BRIDGE_READY__'))serialBridgeReady=true;
@@ -82,7 +83,9 @@ function consumeBridgeSerial(bytes){
   let match;
   while((match=pattern.exec(serialBridgeBuffer))){
     serialBridgeBuffer=serialBridgeBuffer.slice(match.index+match[0].length);
+    bridgeDiagnostics.responses++;
     const pending=pendingBridgeRequests.get(match[1]);
+    bridgeDiagnostics.last={token:match[1],status:Number(match[2]),matched:Boolean(pending),headerLength:match[3].length,bodyLength:match[4].length};
     if(!pending)continue;
     pendingBridgeRequests.delete(match[1]);
     freeBridgeSlots.add(pending.id);
@@ -106,7 +109,7 @@ function consumeBridgeSerial(bytes){
         }else if(status>=500)scheduleLuCIRetry();
       }
       pending.port.postMessage({status,headers,body:payload},[payload]);
-    }catch(error){pending.port.postMessage({error:String(error)});}
+    }catch(error){bridgeDiagnostics.error=String(error);console.error('Bridge response failed',error);pending.port.postMessage({error:String(error)});}
     pending.port.close();
   }
   if(!serialBridgeBuffer.includes('__ARGON_BEGIN__'))serialBridgeBuffer=serialBridgeBuffer.slice(-128);
@@ -117,6 +120,7 @@ function bridgeRequest(message,port){
   const id=freeBridgeSlots.values().next().value;
   if(id===undefined){setTimeout(()=>bridgeRequest(message,port),50);return;}
   freeBridgeSlots.delete(id);
+  bridgeDiagnostics.requests++;
   const token=crypto.randomUUID();
   const req=`/.wasmenv/argondash-bridge/slots/${id}`;
   try{
@@ -221,11 +225,11 @@ async function startDemo(){
             const bytes=new Uint8Array(size-serialOffset);
             const count=fs.read(stream,bytes,0,bytes.length,serialOffset);
             terminal.write(bytes.subarray(0,count));
-            consumeBridgeSerial(bytes.subarray(0,count));
             serialOffset+=count;
+            consumeBridgeSerial(bytes.subarray(0,count));
           }
         }finally{fs.close(stream)}
-      }catch{}
+      }catch(error){bridgeDiagnostics.error=String(error);console.error('Serial bridge failed',error);}
     },1000);
     const bridgeWaitStarted=Date.now();
     const bridgeWaitTimer=setInterval(()=>{
