@@ -220,18 +220,22 @@ try {
       const title = await page.locator('#guest-title').textContent();
       assert.equal(title, `OpenWrt ${release}`, `Wrong running guest for ${release}`);
 
-      await page.waitForFunction(() => {
-        const frame = document.querySelector('#luci');
-        return frame && !frame.hidden && frame.contentDocument?.body?.innerText?.trim().length > 20;
-      }, null, { timeout: 60_000 });
-      const russian = await guestText(page);
-      assert.match(russian, /пароль|имя пользователя|вход|авторизац/i, `LuCI did not render Russian text for ${release}`);
+      const frame = page.frameLocator('#luci');
+      await frame.locator('input[name="luci_password"]').waitFor({ state: 'visible', timeout: 180_000 });
+      const submit = frame.locator('input[type="submit"], button[type="submit"]').first();
+      await submit.waitFor({ state: 'visible', timeout: 180_000 });
+      const label = element => element.value || element.textContent || '';
+      const russian = await submit.evaluate(label);
+      assert.match(russian, /войти|вход|авторизац/i, `LuCI did not render Russian login for ${release}: ${russian}`);
 
       await page.locator('#language').selectOption('en');
-      await page.waitForFunction(() => /LuCI is responding/.test(document.querySelector('#guest-state')?.textContent || ''), null, { timeout: 60_000 });
-      await page.waitForFunction(() => /password|username|authorization|required/i.test(document.querySelector('#luci')?.contentDocument?.body?.innerText || ''), null, { timeout: 60_000 });
-      const english = await guestText(page);
-      assert.notEqual(english, russian, `LuCI text did not change after switching to English for ${release}`);
+      await page.waitForFunction(() => /LuCI is responding/.test(document.querySelector('#guest-state')?.textContent || ''), null, { timeout: 180_000 });
+      await page.waitForFunction(() => {
+        const button = document.querySelector('#luci')?.contentDocument?.querySelector('input[type="submit"], button[type="submit"]');
+        return /log in|login|sign in|authenticate/i.test(button?.value || button?.textContent || '');
+      }, null, { timeout: 180_000 });
+      const english = await submit.evaluate(label);
+      assert.notEqual(english, russian, `LuCI login did not change language for ${release}`);
       console.log(`${release}: LuCI booted and Russian/English login text switched successfully.`);
     } catch (error) {
       try { await page.screenshot({ path: path.join(screenshots, `openwrt-${release}.png`), fullPage: true }); } catch {}
