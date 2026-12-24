@@ -57,7 +57,7 @@ async function proxyRequest(request,clientId,url){
   const body=['GET','HEAD'].includes(request.method)?null:await request.arrayBuffer();
   const channel=new MessageChannel();
   const result=new Promise((resolve,reject)=>{
-    const timer=setTimeout(()=>reject(new Error('Bridge timeout')),540000);
+    const timer=setTimeout(()=>reject(new Error('Bridge timeout')),1810000);
     channel.port1.onmessage=event=>{clearTimeout(timer);event.data?.error?reject(new Error(event.data.error)):resolve(event.data)};
   });
   const transfer=[channel.port2];if(body)transfer.push(body);
