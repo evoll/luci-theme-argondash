@@ -71,58 +71,68 @@ async function registerBridge(){
 }
 
 const freeBridgeSlots=new Set(Array.from({length:32},(_,i)=>String(i).padStart(2,'0')));
-function bridgeRequest(message,port){
-  const fs=window.argondashModule?.FS;
-  if(!fs){port.postMessage({error:'Emulator filesystem is not ready'});if(message.path.startsWith('/cgi-bin/luci'))scheduleLuCIRetry();port.close();return;}
-  const id=freeBridgeSlots.values().next().value;
-  if(id===undefined){
-    setTimeout(()=>bridgeRequest(message,port),50);
-    return;
-  }
-  freeBridgeSlots.delete(id);
-  const req=`/.wasmenv/argondash-bridge/slots/${id}`;
-  const res=req;
-  try{
-    for(const ext of ['result','headers','response','error','body','meta']) fs.writeFile(`${req}.${ext}`,'');
-    if(message.body?.byteLength) fs.writeFile(`${req}.body`,new Uint8Array(message.body));
-    const meta=[message.method,message.path,...message.headers].join('\n')+'\n';
-    fs.writeFile(`${req}.meta`,meta);
-  }catch(error){freeBridgeSlots.add(id);port.postMessage({error:String(error)});if(message.path.startsWith('/cgi-bin/luci'))scheduleLuCIRetry();port.close();return;}
-  const started=Date.now();
-  const poll=()=>{
+const pendingBridgeRequests=new Map();
+let serialBridgeBuffer='';
+let serialBridgeReady=false;
+const serialDecoder=new TextDecoder();
+function consumeBridgeSerial(bytes){
+  serialBridgeBuffer+=serialDecoder.decode(bytes,{stream:true}).replaceAll('\r','');
+  if(serialBridgeBuffer.includes('__ARGON_BRIDGE_READY__'))serialBridgeReady=true;
+  const pattern=/__ARGON_BEGIN__ ([a-z0-9-]+) (\d+)\n__ARGON_HEADERS__\n([\s\S]*?)__ARGON_BODY__\n([\s\S]*?)__ARGON_END__ \1(?:\n|$)/;
+  let match;
+  while((match=pattern.exec(serialBridgeBuffer))){
+    serialBridgeBuffer=serialBridgeBuffer.slice(match.index+match[0].length);
+    const pending=pendingBridgeRequests.get(match[1]);
+    if(!pending)continue;
+    pendingBridgeRequests.delete(match[1]);
+    freeBridgeSlots.add(pending.id);
+    clearTimeout(pending.timer);
+    const decode=value=>Uint8Array.from(atob(value.replace(/\s/g,'')),char=>char.charCodeAt(0));
     try{
-      if(fs.readFile(`${res}.result`,{encoding:'utf8'}).trim()){
-        const status=Number(fs.readFile(`${res}.result`,{encoding:'utf8'}).trim())||502;
-        const headers=fs.readFile(`${res}.headers`,{encoding:'utf8'});
-        const body=fs.readFile(`${res}.response`);
-        const payload=body.buffer.slice(body.byteOffset,body.byteOffset+body.byteLength);
-        freeBridgeSlots.add(id);
-        port.postMessage({status,headers,body:payload},[payload]);
-        if(message.path.startsWith('/cgi-bin/luci')){
-          const loginHtml=status===403?new TextDecoder().decode(body):'';
-          const isLoginPage=status===403&&loginHtml.includes('form-login')&&loginHtml.includes('luci_password');
-          if(status===200||isLoginPage){
-            if(luciNavigationLanguage!==language){
-              luciReady=true;
-              sendGuestLanguage();
-              port.close();return;
-            }
-            luciReady=true;
-            clearTimeout(luciRetryTimer);
-            setGuestState('ready');
+      const headers=new TextDecoder().decode(decode(match[3]));
+      const body=decode(match[4]);
+      const status=Number(match[2])||502;
+      const payload=body.buffer;
+      if(pending.message.path.startsWith('/cgi-bin/luci')){
+        const loginHtml=status===403?new TextDecoder().decode(body):'';
+        const isLoginPage=status===403&&loginHtml.includes('form-login')&&loginHtml.includes('luci_password');
+        if(status===200||isLoginPage){
+          if(luciNavigationLanguage!==language){luciReady=true;sendGuestLanguage();}
+          else{
+            luciReady=true;clearTimeout(luciRetryTimer);setGuestState('ready');
             byId('console-wrap').classList.add('closed');
             byId('console-toggle').textContent=tr('console');
-          }else if(status>=500){
-            scheduleLuCIRetry();
           }
-        }
-        port.close();return;
+        }else if(status>=500)scheduleLuCIRetry();
       }
-      if(Date.now()-started>535000){port.postMessage({error:'OpenWrt request timed out'});scheduleLuCIRetry();port.close();return;}
-      setTimeout(poll,50);
-    }catch(error){port.postMessage({error:String(error)});if(message.path.startsWith('/cgi-bin/luci'))scheduleLuCIRetry();port.close();}
-  };
-  poll();
+      pending.port.postMessage({status,headers,body:payload},[payload]);
+    }catch(error){pending.port.postMessage({error:String(error)});}
+    pending.port.close();
+  }
+  if(!serialBridgeBuffer.includes('__ARGON_BEGIN__'))serialBridgeBuffer=serialBridgeBuffer.slice(-128);
+}
+function bridgeRequest(message,port){
+  const fs=window.argondashModule?.FS;
+  if(!fs){port.postMessage({error:'Emulator filesystem is not ready'});port.close();return;}
+  const id=freeBridgeSlots.values().next().value;
+  if(id===undefined){setTimeout(()=>bridgeRequest(message,port),50);return;}
+  freeBridgeSlots.delete(id);
+  const token=crypto.randomUUID();
+  const req=`/.wasmenv/argondash-bridge/slots/${id}`;
+  try{
+    fs.writeFile(`${req}.meta`,'');
+    fs.writeFile(`${req}.body`,message.body?new Uint8Array(message.body):'');
+    const timer=setTimeout(()=>{
+      pendingBridgeRequests.delete(token);
+      port.postMessage({error:'OpenWrt request timed out'});port.close();
+      // A timed out slot may still be in use by the guest.
+    },535000);
+    pendingBridgeRequests.set(token,{id,port,message,timer});
+    fs.writeFile(`${req}.meta`,[token,message.method,message.path,...message.headers].join('\n')+'\n');
+  }catch(error){
+    pendingBridgeRequests.delete(token);freeBridgeSlots.add(id);
+    port.postMessage({error:String(error)});port.close();
+  }
 }
 function scheduleLuCIRetry(){
   if(luciReady||luciRetryTimer||byId('luci').hidden)return;
@@ -211,6 +221,7 @@ async function startDemo(){
             const bytes=new Uint8Array(size-serialOffset);
             const count=fs.read(stream,bytes,0,bytes.length,serialOffset);
             terminal.write(bytes.subarray(0,count));
+            consumeBridgeSerial(bytes.subarray(0,count));
             serialOffset+=count;
           }
         }finally{fs.close(stream)}
@@ -220,7 +231,7 @@ async function startDemo(){
     const bridgeWaitTimer=setInterval(()=>{
       const fs=window.argondashModule?.FS;
       let ready=false;
-      try{ready=fs?.readFile('/.wasmenv/argondash-bridge/status',{encoding:'utf8'}).trim()==='ready'}catch{}
+      try{ready=serialBridgeReady}catch{}
       if(ready){
         clearInterval(bridgeWaitTimer);
         luciNavigationLanguage=language;
