@@ -151,13 +151,16 @@ async function startDemo(){
     say('registering');await registerBridge();
     say('fetching');
     const series=releaseSelect.value;
-    const [kernelResponse,rootfs]=await Promise.all([
+    const [kernelResponse,rootfs,romResponse]=await Promise.all([
       fetch(new URL(`assets/openwrt/${series}/kernel.bin`,baseUrl)),
-      readCompressedImage(new URL(`assets/openwrt/${series}/rootfs.ext4.gz`,baseUrl))
+      readCompressedImage(new URL(`assets/openwrt/${series}/rootfs.ext4.gz`,baseUrl)),
+      fetch(new URL('assets/qemu/efi-virtio.rom',baseUrl))
     ]);
     if(!kernelResponse.ok)throw new Error(`Kernel download failed: ${kernelResponse.status}`);
-    const kernel=new Uint8Array(await kernelResponse.arrayBuffer());
-    if(!kernel.byteLength||!rootfs.byteLength)throw new Error('OpenWrt image is empty');
+    if(!romResponse.ok)throw new Error(`QEMU firmware download failed: ${romResponse.status}`);
+    const [kernelBuffer,romBuffer]=await Promise.all([kernelResponse.arrayBuffer(),romResponse.arrayBuffer()]);
+    const kernel=new Uint8Array(kernelBuffer),rom=new Uint8Array(romBuffer);
+    if(!kernel.byteLength||!rootfs.byteLength||!rom.byteLength)throw new Error('OpenWrt image is empty');
     byId('guest-title').textContent=`OpenWrt ${series}`;
     await import(new URL('assets/vendor/xterm/lib/xterm.js',baseUrl));
     await import(new URL('assets/vendor/xterm-pty/index.js',baseUrl));
@@ -179,10 +182,10 @@ async function startDemo(){
       onExit:code=>{console.error('QEMU exited',code);clearInterval(qemuDiagnosticsTimer);if(!luciReady)setGuestState('failed')},
       onAbort:reason=>{console.error('QEMU aborted',String(reason));clearInterval(qemuDiagnosticsTimer);setGuestState('failed')},
       arguments:['-nographic','-m','768M','-smp','1','-accel','tcg,tb-size=500',
-        '-machine','virt','-cpu','cortex-a57','-kernel','/pack/kernel.bin','-drive','if=virtio,format=raw,file=/pack/rootfs.ext4',
+        '-L','/pack','-machine','virt','-cpu','cortex-a57','-kernel','/pack/kernel.bin','-drive','if=virtio,format=raw,file=/pack/rootfs.ext4',
         '-append','console=ttyAMA0,115200 earlycon=pl011,mmio,0x9000000 root=/dev/vda rootfstype=ext4 rootwait rw loglevel=8 no_console_suspend',
         '-fsdev','local,id=wasm0,path=/.wasmenv,security_model=none','-device','virtio-9p-device,fsdev=wasm0,mount_tag=wasm0'],
-      preRun:[mod=>{mod.FS.mkdir('/pack');mod.FS.mkdir('/.wasmenv');mod.FS.mkdir('/.wasmenv/argondash-bridge');mod.FS.writeFile('/pack/kernel.bin',kernel);mod.FS.writeFile('/pack/rootfs.ext4',rootfs);mod.FS.mkdir('/.wasmenv/argondash-bridge/requests');mod.FS.mkdir('/.wasmenv/argondash-bridge/responses')}]
+      preRun:[mod=>{mod.FS.mkdir('/pack');mod.FS.mkdir('/.wasmenv');mod.FS.mkdir('/.wasmenv/argondash-bridge');mod.FS.writeFile('/pack/efi-virtio.rom',rom);mod.FS.writeFile('/pack/kernel.bin',kernel);mod.FS.writeFile('/pack/rootfs.ext4',rootfs);mod.FS.mkdir('/.wasmenv/argondash-bridge/requests');mod.FS.mkdir('/.wasmenv/argondash-bridge/responses')}]
     };
     window.Module=Module;
     window.argondashModule=Module;
