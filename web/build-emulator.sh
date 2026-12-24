@@ -10,7 +10,7 @@ builder_name="argondash-qemu-wasm-builder"
 
 mkdir -p "$work_dir" "$out_dir" "$out_dir/openwrt"
 qemu_ready=false
-if [[ -f "$out_dir/qemu/.complete" && "$(cat "$out_dir/qemu/.complete")" == "fpcast-bigint-sjlj-v18" && -s "$out_dir/qemu/qemu.js" && -s "$out_dir/qemu/qemu-system-aarch64.wasm" && \
+if [[ -f "$out_dir/qemu/.complete" && "$(cat "$out_dir/qemu/.complete")" == "fpcast-bigint-sjlj-v19" && -s "$out_dir/qemu/qemu.js" && -s "$out_dir/qemu/qemu-system-aarch64.wasm" && \
       -s "$out_dir/qemu/qemu-system-aarch64.worker.js" && -s "$out_dir/qemu/efi-virtio.rom" && \
       -s "$out_dir/vendor/xterm/lib/xterm.js" && -s "$out_dir/vendor/xterm/css/xterm.css" && \
       -s "$out_dir/vendor/xterm-pty/index.js" ]]; then
@@ -156,7 +156,7 @@ docker exec -e EXTRA_CFLAGS="$extra_cflags" "$builder_name" sh -ec '
   emconfigure /qemu/configure --static --target-list=aarch64-softmmu --cpu=wasm32 --cross-prefix= \
     --without-default-features --enable-system --with-coroutine=fiber --enable-virtfs \
     --extra-cflags="$EXTRA_CFLAGS" --extra-cxxflags="$EXTRA_CFLAGS" \
-    --extra-ldflags=" -g2 -sASSERTIONS=1 -pthread -sPROXY_TO_PTHREAD=1 -sWASM_BIGINT -sASYNCIFY=1 -sSUPPORT_LONGJMP=emscripten -sEXPORTED_RUNTIME_METHODS=getTempRet0,setTempRet0,addFunction,removeFunction,TTY,FS,callMain -sEXPORTED_FUNCTIONS=_main,_setThrew"
+    --extra-ldflags=" -O3 -sASSERTIONS=0 -pthread -sPROXY_TO_PTHREAD=1 -sWASM_BIGINT -sASYNCIFY=1 -sSUPPORT_LONGJMP=emscripten -sEXPORTED_RUNTIME_METHODS=getTempRet0,setTempRet0,addFunction,removeFunction,TTY,FS,callMain -sEXPORTED_FUNCTIONS=_main,_setThrew"
   emmake make -j4 qemu-system-aarch64
 '
   docker cp "$builder_name:/build/qemu-system-aarch64" "$out_dir/qemu/qemu.js"
@@ -168,7 +168,7 @@ docker exec -e EXTRA_CFLAGS="$extra_cflags" "$builder_name" sh -ec '
       :
     fi
   done
-  printf "%s\n" "fpcast-bigint-sjlj-v18" > "$out_dir/qemu/.complete"
+  printf "%s\n" "fpcast-bigint-sjlj-v19" > "$out_dir/qemu/.complete"
 fi
 
 get_latest_release_json() {
@@ -295,6 +295,7 @@ build_release() {
   mkdir -p "$out_dir/openwrt/$series"
   install -m 0644 "$kernel" "$out_dir/openwrt/$series/kernel.bin"
   install -m 0644 "$rootfs" "$out_dir/openwrt/$series/rootfs.ext4.gz"
+  rm -f "$out_dir/openwrt/$series/luci-static.tar.gz"
   jq -n --arg series "$series" --arg release "$version" --arg theme "$theme_tag" --arg config "$config_tag" \
     '{series:$series,release:$release,theme:$theme,configurator:$config}' > "$out_dir/openwrt/$series/manifest.json"
 }
@@ -302,6 +303,28 @@ build_release() {
 build_release 23.05 "$OPENWRT_2305"
 build_release 24.10 "$OPENWRT_2410"
 build_release 25.12 "$OPENWRT_2512"
+
+# Serve immutable LuCI files without making each browser request traverse the guest.
+extract_luci_static() {
+  local series="$1" directory="$out_dir/openwrt/$1" scratch
+  if [[ -s "$directory/luci-static.tar.gz" ]]; then
+    echo "Using cached LuCI static archive for $series"
+    return
+  fi
+  scratch="$(mktemp -d "$work_dir/static-$series.XXXXXX")"
+  gzip -dc "$directory/rootfs.ext4.gz" > "$scratch/rootfs.ext4"
+  mkdir "$scratch/www"
+  debugfs -R "rdump /www/luci-static $scratch/www" "$scratch/rootfs.ext4"
+  if [[ ! -s "$scratch/www/luci-static/argondash/css/cascade.css" ]]; then
+    echo "ArgonDash stylesheet missing from extracted OpenWrt $series" >&2
+    return 1
+  fi
+  tar --format=ustar -czf "$directory/luci-static.tar.gz" -C "$scratch/www/luci-static" .
+  rm -rf "$scratch"
+}
+for series in 23.05 24.10 25.12; do
+  extract_luci_static "$series"
+done
 
 cat > "$out_dir/manifest.json" <<EOF
 {
