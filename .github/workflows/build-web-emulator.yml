@@ -53,12 +53,13 @@ jobs:
           path: |
             web/assets/qemu
             web/assets/vendor
-          # v36 builds the no-proxy QEMU module; fall back to v35 as an incremental source for a new immutable cache.
-          key: ${{ runner.os }}-qemu-wasm-arm64-demo-flags-v36
+          # v37 refreshes the QEMU module from the completed diagnostic artifact; older caches are fallback only.
+          key: ${{ runner.os }}-qemu-wasm-arm64-demo-flags-v37
           restore-keys: |
+            ${{ runner.os }}-qemu-wasm-arm64-demo-flags-v36
             ${{ runner.os }}-qemu-wasm-arm64-demo-flags-v35
       - name: Restore QEMU-Wasm from the completed diagnostic artifact
-        if: steps.qemu-cache.outputs.cache-hit != 'true'
+        if: always()
         uses: actions/download-artifact@v4
         with:
           name: argondash-openwrt-arm-emulator
