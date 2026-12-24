@@ -170,7 +170,6 @@ async function startDemo(){
     const Module={
       noInitialRun:true,
       noExitRuntime:false,
-      pty:slave,
       mainScriptUrlOrBlob:new URL('assets/qemu/qemu.js',baseUrl).href,
       locateFile:path=>new URL(path,new URL('assets/qemu/',baseUrl)).href,
       print:text=>{terminal.writeln(String(text));console.info('QEMU stdout',String(text).slice(0,500))},
@@ -207,7 +206,7 @@ async function startDemo(){
         console.info('QEMU guest bridge status',JSON.stringify({bridgeReady:bridgeReady(),bridgeStatus:bridgeStatus(),requests:listFiles('/.wasmenv/argondash-bridge/requests'),responses:listFiles('/.wasmenv/argondash-bridge/responses'),guestSerial:serial.slice(-1000),qemuLog,qemuMonitor,guestState:guestStateKey}));
       },1000);
       console.info('Calling QEMU main explicitly after runtime initialization',JSON.stringify({arguments:runtime.arguments?.slice(1),calledRun:runtime.calledRun}));
-      setTimeout(()=>{try{const result=runtime.callMain((runtime.arguments||[]).slice(0,-6));console.info('QEMU main call returned',JSON.stringify({resultType:typeof result,result:String(result),calledMain:runtime.calledMain}));if(result&&typeof result.then==='function')result.then(value=>console.info('QEMU main promise resolved',String(value))).catch(error=>{console.error('QEMU main promise rejected',String(error),error?.stack);setGuestState('failed')})}catch(error){console.error('QEMU main call failed',String(error),error?.stack);setGuestState('failed')}},0);
+      setTimeout(()=>{try{const result=runtime.callMain(runtime.arguments||[]);console.info('QEMU main call returned',JSON.stringify({resultType:typeof result,result:String(result),calledMain:runtime.calledMain}));if(result&&typeof result.then==='function')result.then(value=>console.info('QEMU main promise resolved',String(value))).catch(error=>{console.error('QEMU main promise rejected',String(error),error?.stack);setGuestState('failed')})}catch(error){console.error('QEMU main call failed',String(error),error?.stack);setGuestState('failed')}},0);
     }).catch(error=>{console.error('QEMU runtime rejected',error);setGuestState('failed')});
     const bridgeWaitStarted=Date.now();
     const bridgeWaitTimer=setInterval(()=>{
