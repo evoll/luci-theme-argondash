@@ -252,7 +252,7 @@ build_release() {
   cp -a "$repo_root/web/files/." "$guest_files/"
   chmod 0755 "$guest_files/etc/init.d/argondash-webbridge" "$guest_files/usr/libexec/argondash-webbridge"
   mkdir -p "$guest_files/etc/rc.d"
-  ln -sfn ../init.d/argondash-webbridge "$guest_files/etc/rc.d/S99argondash-webbridge"
+  ln -sfn ../init.d/argondash-webbridge "$guest_files/etc/rc.d/S20argondash-webbridge"
 
   PATH="/usr/local/bin:/usr/bin:/bin:$PATH" make -C "$release_dir" image PROFILE=generic \
     PACKAGES="$guest_packages" \
