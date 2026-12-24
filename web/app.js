@@ -47,6 +47,20 @@ languageSelect.value=language;
 setLanguage(language);
 languageSelect.addEventListener('change',()=>setLanguage(languageSelect.value));
 
+async function setGuestSeries(series){
+  const controller=navigator.serviceWorker?.controller;
+  if(!controller)throw new Error('Bridge service worker is unavailable');
+  await new Promise((resolve,reject)=>{
+    const channel=new MessageChannel();
+    const timer=setTimeout(()=>reject(new Error('Bridge configuration timed out')),12000);
+    channel.port1.onmessage=event=>{
+      clearTimeout(timer);channel.port1.close();
+      event.data?.series===series?resolve():reject(new Error('Bridge configuration failed'));
+    };
+    controller.postMessage({type:'argondash-series',series},[channel.port2]);
+  });
+}
+
 async function registerBridge(){
   if(!('serviceWorker' in navigator)) throw new Error('Service workers are unavailable');
   await navigator.serviceWorker.register(new URL('./bridge-sw.js',baseUrl),{scope:baseUrl.pathname,updateViaCache:'none'});
@@ -186,6 +200,7 @@ async function startDemo(){
     say('registering');await registerBridge();
     say('fetching');
     const series=releaseSelect.value;
+    await setGuestSeries(series);
     const [kernelResponse,rootfs,romResponse]=await Promise.all([
       fetch(new URL(`assets/openwrt/${series}/kernel.bin`,baseUrl)),
       readCompressedImage(new URL(`assets/openwrt/${series}/rootfs.ext4.gz`,baseUrl)),
