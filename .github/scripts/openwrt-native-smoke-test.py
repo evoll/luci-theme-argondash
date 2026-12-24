@@ -120,7 +120,10 @@ def boot_release(release: str) -> None:
                         if not match:
                             raise RuntimeError(f"OpenWrt {release}: no serial bridge response: {output[-8000:]}")
                         status = match.group(1)
-                        detail = base64.b64decode(match.group(3)).decode("utf-8", errors="replace")
+                        try:
+                            detail = base64.b64decode(match.group(3)).decode("utf-8", errors="replace")
+                        except ValueError as error:
+                            raise RuntimeError(f"Invalid serial Base64: {match.group(3)[:2000]!r}") from error
                         is_login_page = status == "403" and "form-login" in detail and "luci_password" in detail
                         if not status.startswith("2") and not is_login_page:
                             raise RuntimeError(
