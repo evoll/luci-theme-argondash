@@ -52,7 +52,7 @@ while :; do
 		: > "$work/body"
 		case "$method:$path" in
 			GET:/*|HEAD:/*|POST:/*|PUT:/*|PATCH:/*|DELETE:/*|OPTIONS:/*)
-				set -- --silent --show-error --retry 10 --retry-connrefused --retry-delay 2 --max-time 600 --request "$method" \
+				set -- --silent --show-error --retry 10 --retry-all-errors --retry-delay 2 --connect-timeout 10 --max-time 600 --request "$method" \
 					--dump-header "$work/headers" --output "$work/body" \
 					--write-out '%{http_code}' --header 'Host: 192.168.1.1'
 				line_number=0
