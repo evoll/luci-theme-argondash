@@ -17,3 +17,5 @@ LuCI обслуживается гостевым uhttpd. Service Worker пере
 Workflow `.github/workflows/build-web-emulator.yml` собирает QEMU-Wasm и три гостевых образа, проверяет файлы и запускает тесты в native QEMU и Chromium. Для Linux нужны Docker, Bash, curl, jq, zstd, tar, squashfs-tools, e2fsprogs и sudo. Сгенерированные файлы хранятся во временном артефакте CI и исключены из Git.
 
 Pages публикует эмулятор после успешной сборки в main. Первая загрузка под WebAssembly может занять несколько минут в зависимости от процессора и памяти.
+
+Виртуальный Ethernet отключён. Мост LuCI использует loopback и 9P, поэтому сетевой адаптер virtio для демонстрации не требуется.
