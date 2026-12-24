@@ -234,7 +234,7 @@ try {
       const label = element => element.value || element.textContent || '';
       const staticCheck = await page.locator('#runtime').evaluate(async element => {
         const win = element.contentWindow;
-        const response = await win.fetch(new URL('__luci__/luci-static/argondash/css/cascade.css', win.location.href));
+        const response = await win.fetch(new URL('__luci__/'+new URL(win.location.href).searchParams.get('instance')+'/luci-static/argondash/css/cascade.css', win.location.href));
         return { status: response.status, source: response.headers.get('X-ArgonDash-Static'), length: (await response.text()).length };
       });
       assert.equal(staticCheck.status, 200, 'ArgonDash stylesheet must load');
