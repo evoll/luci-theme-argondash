@@ -10,7 +10,7 @@ builder_name="argondash-qemu-wasm-builder"
 
 mkdir -p "$work_dir" "$out_dir" "$out_dir/openwrt"
 qemu_ready=false
-if [[ -f "$out_dir/qemu/.complete" && "$(cat "$out_dir/qemu/.complete")" == "fpcast-bigint-sjlj-v12" && -s "$out_dir/qemu/qemu.js" && -s "$out_dir/qemu/qemu-system-aarch64.wasm" && \
+if [[ -f "$out_dir/qemu/.complete" && "$(cat "$out_dir/qemu/.complete")" == "fpcast-bigint-sjlj-v13" && -s "$out_dir/qemu/qemu.js" && -s "$out_dir/qemu/qemu-system-aarch64.wasm" && \
       -s "$out_dir/qemu/qemu-system-aarch64.worker.js" && -s "$out_dir/qemu/efi-virtio.rom" && \
       -s "$out_dir/vendor/xterm/lib/xterm.js" && -s "$out_dir/vendor/xterm/css/xterm.css" && \
       -s "$out_dir/vendor/xterm-pty/index.js" ]]; then
@@ -111,12 +111,12 @@ docker run --rm -d --name "$builder_name" -v "$qemu_dir:/qemu" argondash-qemu-wa
 cleanup() { docker rm -f "$builder_name" >/dev/null 2>&1 || true; }
 trap cleanup EXIT
 
-extra_cflags='-O3  -Wno-error=unused-command-line-argument -matomics -mbulk-memory -DNDEBUG -DG_DISABLE_ASSERT -D_GNU_SOURCE -sASYNCIFY=1 -pthread -sPROXY_TO_PTHREAD=1 -sFORCE_FILESYSTEM -sALLOW_TABLE_GROWTH -sTOTAL_MEMORY=2300MB -sWASM_BIGINT -sSUPPORT_LONGJMP=emscripten -sEMULATE_FUNCTION_POINTER_CASTS=1 -sMALLOC=mimalloc --js-library=/build/node_modules/xterm-pty/emscripten-pty.js -sEXPORT_ES6=1 -sASYNCIFY_IMPORTS=ffi_call_js'
+extra_cflags='-O3  -Wno-error=unused-command-line-argument -matomics -mbulk-memory -DNDEBUG -DG_DISABLE_ASSERT -D_GNU_SOURCE -sASYNCIFY=1 -pthread -sPROXY_TO_PTHREAD=1 -sFORCE_FILESYSTEM -sALLOW_TABLE_GROWTH -sTOTAL_MEMORY=2300MB -sWASM_BIGINT -sSUPPORT_LONGJMP=emscripten -sMALLOC=mimalloc --js-library=/build/node_modules/xterm-pty/emscripten-pty.js -sEXPORT_ES6=1 -sASYNCIFY_IMPORTS=ffi_call_js'
 docker exec -e EXTRA_CFLAGS="$extra_cflags" "$builder_name" sh -ec '
   emconfigure /qemu/configure --static --target-list=aarch64-softmmu --cpu=wasm32 --cross-prefix= \
     --without-default-features --enable-system --with-coroutine=fiber --enable-virtfs \
     --extra-cflags="$EXTRA_CFLAGS" --extra-cxxflags="$EXTRA_CFLAGS" \
-    --extra-ldflags=" -g2 -sSUPPORT_LONGJMP=emscripten -sEMULATE_FUNCTION_POINTER_CASTS=1 -sEXPORTED_RUNTIME_METHODS=getTempRet0,setTempRet0,addFunction,removeFunction,TTY,FS,callMain -sEXPORTED_FUNCTIONS=_main,_setThrew"
+    --extra-ldflags=" -g2 -sASSERTIONS=1 -pthread -sPROXY_TO_PTHREAD=1 -sWASM_BIGINT -sASYNCIFY=1 -sSUPPORT_LONGJMP=emscripten -sEXPORTED_RUNTIME_METHODS=getTempRet0,setTempRet0,addFunction,removeFunction,TTY,FS,callMain -sEXPORTED_FUNCTIONS=_main,_setThrew"
   emmake make -j4 qemu-system-aarch64
 '
   docker cp "$builder_name:/build/qemu-system-aarch64" "$out_dir/qemu/qemu.js"
@@ -128,42 +128,8 @@ docker exec -e EXTRA_CFLAGS="$extra_cflags" "$builder_name" sh -ec '
       :
     fi
   done
-  printf "%s\n" "fpcast-bigint-sjlj-v12" > "$out_dir/qemu/.complete"
+  printf "%s\n" "fpcast-bigint-sjlj-v13" > "$out_dir/qemu/.complete"
 fi
-
-# Emscripten's function pointer cast emulation can return an i64 BigInt
-# from a wasm32 pthread entry point. pthread_exit requires a wasm32 pointer.
-python3 - "$out_dir/qemu/qemu.js" <<'PY'
-from pathlib import Path
-import sys
-path = Path(sys.argv[1])
-source = path.read_text()
-start = source.index("var invokeEntryPoint =")
-end = source.index('Module["invokeEntryPoint"]', start)
-entry = source[start:end]
-old = "finish(result);"
-new = "finish(typeof result === 'bigint' ? Number(BigInt.asUintN(32, result)) : result);"
-call = "var result = (a1 => dynCall_ii.apply(null, [ ptr, a1 ]))(arg);"
-adapted = """var target = getWasmTableEntry(ptr);
- var result;
- if (target.length === 16) {
-  var args = Array(16).fill(0n);
-  args[0] = BigInt(arg >>> 0);
-  result = target.apply(null, args);
- } else {
-  result = target(arg);
- }"""
-if call not in entry and adapted not in entry:
-    raise SystemExit("Unexpected Emscripten pthread dispatch; cannot adapt wasm32 function pointer")
-if call in entry:
-    entry = entry.replace(call, adapted)
-if new not in entry:
-    if entry.count(old) != 1:
-        raise SystemExit("Unexpected Emscripten pthread exit; cannot normalize wasm32 return")
-    entry = entry.replace(old, new)
-source = source[:start] + entry + source[end:]
-path.write_text(source)
-PY
 
 get_latest_release_json() {
   local auth_args=()
