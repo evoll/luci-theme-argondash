@@ -199,7 +199,7 @@ build_release() {
   local guest_packages cached_manifest="$out_dir/openwrt/$series/manifest.json"
   if [[ -s "$out_dir/openwrt/$series/kernel.bin" && -s "$out_dir/openwrt/$series/rootfs.ext4.gz" && -s "$cached_manifest" ]] && \
      jq -e --arg series "$series" --arg release "$version" --arg theme "$theme_tag" --arg config "$config_tag" \
-       '.series == $series and .release == $release and .theme == $theme and .configurator == $config' "$cached_manifest" >/dev/null; then
+       '.series == $series and .release == $release and .theme == $theme and .configurator == $config and .profile == "xiaomi_mi-router-ax3000t"' "$cached_manifest" >/dev/null; then
     echo "Using cached OpenWrt $series guest image ($version, $theme_tag)"
     return 0
   fi
@@ -293,11 +293,57 @@ build_release() {
   rootfs="$(find "$release_dir/bin/targets/armsr/armv8" -maxdepth 1 -name "openwrt-${version}-armsr-armv8-generic-ext4-rootfs.img.gz" -print -quit)"
   [[ -s "$kernel" && -s "$rootfs" ]] || { echo "ImageBuilder did not produce the ARMv8 kernel/rootfs for $series" >&2; return 1; }
   mkdir -p "$out_dir/openwrt/$series"
+  # Use the real Xiaomi profile's userspace with the ARM virt kernel and its
+  # matching 9P modules. A MT7981 kernel cannot boot on QEMU's virt machine.
+  local xbuilder="$work_dir/xiaomi-$series" xarchive="$work_dir/xiaomi-$series.$archive"
+  local xurl="https://downloads.openwrt.org/releases/${version}/targets/mediatek/filogic/openwrt-imagebuilder-${version}-mediatek-filogic.Linux-x86_64.${archive}"
+  local xwork="$work_dir/xiaomi-root-$series"
+  sudo rm -rf "$xbuilder" "$xwork"
+  mkdir -p "$xbuilder" "$xwork"
+  curl --fail --location --retry 4 --retry-all-errors "$xurl" -o "$xarchive"
+  if [[ "$archive" == 'tar.xz' ]]; then
+    tar -xJf "$xarchive" -C "$xbuilder" --strip-components=1
+  else
+    tar --zstd -xf "$xarchive" -C "$xbuilder" --strip-components=1
+  fi
+  local pkg
+  for pkg in "$packages_dir"/luci-theme-argondash*."$suffix" "$packages_dir"/luci-app-argondash-config*."$suffix" \
+      "$packages_dir"/luci-i18n-argondash-ru*."$suffix" "$packages_dir"/luci-i18n-argondash-config-ru*."$suffix"; do
+    [[ -f "$pkg" ]] || { echo "Missing ArgonDash package: $pkg" >&2; return 1; }
+    cp "$pkg" "$xbuilder/packages/"
+  done
+  local xpackages="coreutils-base64 curl luci luci-i18n-base-ru luci-theme-argondash luci-app-argondash-config luci-i18n-argondash-ru luci-i18n-argondash-config-ru -kmod-mt7915e -kmod-mt7981-firmware -mt7981-wo-firmware"
+  PATH="/usr/local/bin:/usr/bin:/bin:$PATH" make -C "$xbuilder" image PROFILE=xiaomi_mi-router-ax3000t \
+    PACKAGES="$xpackages" FILES="$guest_files"
+  local sysupgrade
+  sysupgrade="$(find "$xbuilder/bin/targets/mediatek/filogic" -maxdepth 1 -name 'openwrt-*-xiaomi_mi-router-ax3000t-squashfs-sysupgrade.bin' -print -quit)"
+  [[ -s "$sysupgrade" ]] || { echo "Xiaomi sysupgrade archive missing for $series" >&2; return 1; }
+  local root_entry
+  root_entry="$(tar -tf "$sysupgrade" | grep -E '^sysupgrade-[^/]+/root$' | head -n1)"
+  [[ -n "$root_entry" ]] || { echo "Xiaomi root filesystem missing" >&2; return 1; }
+  tar -xOf "$sysupgrade" "$root_entry" > "$xwork/root.squashfs"
+  sudo unsquashfs -no-progress -d "$xwork/root" "$xwork/root.squashfs"
+  gzip -dc "$rootfs" > "$xwork/virt.ext4"
+  mkdir -p "$xwork/virt"
+  sudo debugfs -R "rdump /lib/modules $xwork/virt" "$xwork/virt.ext4"
+  sudo debugfs -R "rdump /etc/modules.d $xwork/virt" "$xwork/virt.ext4" || true
+  sudo debugfs -R "rdump /etc/modules-boot.d $xwork/virt" "$xwork/virt.ext4" || true
+  [[ -d "$xwork/virt/modules" ]] || { echo "Missing matching ARM virt kernel modules" >&2; return 1; }
+  sudo rm -rf "$xwork/root/lib/modules" "$xwork/root/etc/modules.d" "$xwork/root/etc/modules-boot.d"
+  sudo cp -a "$xwork/virt/modules" "$xwork/root/lib/"
+  for pkg in modules.d modules-boot.d; do
+    if [[ -d "$xwork/virt/$pkg" ]]; then sudo cp -a "$xwork/virt/$pkg" "$xwork/root/etc/"; fi
+  done
+  # The demo is a writable ext4 filesystem. Preserve ownership and symlinks.
+  truncate -s 128M "$xwork/demo.ext4"
+  sudo mke2fs -q -t ext4 -F -O '^metadata_csum,^64bit,^orphan_file' -d "$xwork/root" "$xwork/demo.ext4"
+  gzip -n -1 -c "$xwork/demo.ext4" > "$xwork/demo.ext4.gz"
   install -m 0644 "$kernel" "$out_dir/openwrt/$series/kernel.bin"
-  install -m 0644 "$rootfs" "$out_dir/openwrt/$series/rootfs.ext4.gz"
+  install -m 0644 "$xwork/demo.ext4.gz" "$out_dir/openwrt/$series/rootfs.ext4.gz"
+  sudo rm -rf "$xbuilder" "$xwork"
   rm -f "$out_dir/openwrt/$series/luci-static.tar.gz"
   jq -n --arg series "$series" --arg release "$version" --arg theme "$theme_tag" --arg config "$config_tag" \
-    '{series:$series,release:$release,theme:$theme,configurator:$config}' > "$out_dir/openwrt/$series/manifest.json"
+    '{series:$series,release:$release,theme:$theme,configurator:$config,profile:"xiaomi_mi-router-ax3000t",kernelTarget:"armsr/armv8"}' > "$out_dir/openwrt/$series/manifest.json"
 }
 
 build_release 23.05 "$OPENWRT_2305"
@@ -329,6 +375,8 @@ done
 cat > "$out_dir/manifest.json" <<EOF
 {
   "architecture": "armsr/armv8",
+  "profile": "xiaomi_mi-router-ax3000t",
+  "profileSource": "mediatek/filogic",
   "qemuWasmCommit": "$QEMU_WASM_COMMIT",
   "theme": "$theme_tag",
   "configurator": "$config_tag",

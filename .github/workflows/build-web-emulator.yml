@@ -30,7 +30,7 @@ jobs:
         timeout-minutes: 8
         run: |
           sudo apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=20 update
-          sudo apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=20 install -y coreutils zstd jq qemu-system-arm e2fsprogs
+          sudo apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=20 install -y coreutils zstd jq qemu-system-arm e2fsprogs squashfs-tools
           sudo ln -sf /usr/bin/install /usr/local/bin/ginstall
       - name: Set up Docker build cache
         uses: docker/setup-buildx-action@v3

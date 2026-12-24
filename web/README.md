@@ -1,15 +1,19 @@
-# ArgonDash browser emulator
+# Browser OpenWrt emulator
 
 [Русская версия](README_RU.md)
 
-This directory contains the browser based OpenWrt emulator. It is separate from the LuCI theme package: the package Makefile installs the theme resources from `htdocs/`, and does not package this directory.
+The independent `web/` directory is excluded from the LuCI theme package. GitHub Pages publishes the browser emulator after the build and smoke tests pass.
 
-The emulator build targets the OpenWrt `armsr/armv8` QEMU platform. The version selector starts one of three real guests: OpenWrt 23.05, 24.10, or 25.12. The build downloads the latest ArgonDash theme, configurator, and Russian language packages for each selected release family and builds a matching guest image with the OpenWrt ImageBuilder.
+## Guest profiles
 
-The guest image is only useful as a LuCI demo when the browser can reach the guest's `uhttpd` service. The page starts QEMU-Wasm with the selected kernel and root filesystem. A service worker proxies LuCI requests through a request queue on QEMU's 9P share; a small OpenWrt service forwards those requests to the guest's own `uhttpd`. This keeps LuCI and its responses inside the real OpenWrt guest. No static LuCI mock is used as a fallback.
+The build uses the Xiaomi Mi Router AX3000T (`xiaomi_mi-router-ax3000t`) ImageBuilder profile from `mediatek/filogic` for OpenWrt 23.05, 24.10 and 25.12. Release numbers are pinned in `versions.env`. The latest synchronized ArgonDash theme and configurator packages, including Russian translations, are installed.
 
-The page has Russian and English controls. The selected language is sent as `Accept-Language` to LuCI, while the guest includes the ArgonDash English strings and the Russian translation packages. The firmware selector locks after startup so its label cannot drift away from the running guest; the language selector remains available. The terminal stays available for startup diagnostics and collapses after LuCI returns a successful page response.
+QEMU's `virt` machine does not emulate the MT7981 SoC. The build extracts the Xiaomi profile's root filesystem and combines it with an `armsr/armv8` kernel and matching kernel modules for the virtual machine. This is a hybrid demo image. It cannot run the Xiaomi kernel, bootloader, Wi-Fi radio or hardware switch. It is not a flashable Xiaomi firmware image.
 
-The QEMU-Wasm build uses its standard WebAssembly TCG backend and WebAssembly threads. The service worker adds the cross-origin isolation headers to same-origin responses, including worker scripts, so the demo can request `SharedArrayBuffer` on static GitHub Pages; terminal dependencies are bundled with the generated emulator assets. The browser bridge requires a secure context and enough memory for the guest image. The Pages workflow publishes the emulator after the browser and native guest checks pass. The static preview remains at `/preview/`.
+LuCI is served by the guest's uhttpd. A service worker forwards HTTP requests through a 9P file queue to the guest. The guest signals readiness through 9P and serial output. The console is collapsed by default. Stop removes the runtime without reloading the page. QEMU's isolated virtual network has no internet access.
 
-`versions.env` pins the latest OpenWrt point release used for each selector and the QEMU-Wasm source revision. The QEMU build uses its WebAssembly TCG backend, which runs in the browser without native code generation. After the build, `check-assets.py` verifies the QEMU and xterm files, release manifests, ARM64 kernel headers, gzip integrity, ext4 rootfs signatures, and installed theme, configurator, and Russian translation package records in each guest. Generated emulator binaries and disk images belong in build output, not in this source directory.
+## Build and test
+
+The workflow `.github/workflows/build-web-emulator.yml` builds QEMU-Wasm and all three guests, checks the assets, and runs native QEMU and Chromium smoke tests. It requires Docker, Bash, curl, jq, zstd, tar, squashfs-tools, e2fsprogs and sudo on Linux. Generated assets are stored as a temporary CI artifact and excluded from Git.
+
+The Pages workflow publishes only the emulator after a successful build on main. Browser startup depends on CPU and available memory. First boot under WebAssembly can take several minutes.

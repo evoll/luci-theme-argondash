@@ -6,6 +6,12 @@ const instance=params.get('instance');
 const releaseSelect={value:['23.05','24.10','25.12'].includes(series)?series:'24.10'};
 let language=params.get('language')==='ru'?'ru':'en';
 let terminal;
+let consoleOpen=false,consoleBacklog=[],consoleBytes=0;
+function displaySerial(bytes){
+  if(consoleOpen){terminal?.write(bytes);return;}
+  consoleBacklog.push(bytes);consoleBytes+=bytes.byteLength;
+  while(consoleBytes>131072&&consoleBacklog.length>1)consoleBytes-=consoleBacklog.shift().byteLength;
+}
 let luciReady=false;
 let luciNavigationLanguage=null;
 let luciRetryTimer;
@@ -37,7 +43,11 @@ function setLanguage(value){
 window.addEventListener('message',event=>{
   if(event.source!==parent||event.origin!==location.origin)return;
   if(event.data?.type==='argondash-runtime-language')setLanguage(event.data.language);
-  if(event.data?.type==='argondash-runtime-console')byId('console-wrap').classList.toggle('closed',!event.data.open);
+  if(event.data?.type==='argondash-runtime-console'){
+    consoleOpen=Boolean(event.data.open);
+    byId('console-wrap').classList.toggle('closed',!consoleOpen);
+    if(consoleOpen){for(const bytes of consoleBacklog)terminal?.write(bytes);consoleBacklog=[];consoleBytes=0;}
+  }
 });
 
 async function setGuestSeries(series){
@@ -209,6 +219,7 @@ async function startDemo(){
       onExit:code=>{console.error('QEMU exited',code);if(!luciReady)setGuestState('failed')},
       onAbort:reason=>{console.error('QEMU aborted',String(reason));setGuestState('failed')},
       arguments:['-display','none','-monitor','none','-serial','file:/tmp/guest-serial.log','-m','256M','-smp','1','-accel','tcg,tb-size=128',
+        '-netdev','hubport,id=isolated,hubid=0','-device','virtio-net-pci,netdev=isolated',
         '-L','/pack','-machine','virt','-cpu','cortex-a57','-kernel','/pack/kernel.bin','-drive','if=virtio,format=raw,file=/pack/rootfs.ext4',
         '-append','console=ttyAMA0,115200 earlycon=pl011,mmio,0x9000000 root=/dev/vda rootfstype=ext4 rootwait rw loglevel=4 no_console_suspend',
         '-fsdev','local,id=wasm0,path=/.wasmenv,security_model=none','-device','virtio-9p-pci,fsdev=wasm0,mount_tag=wasm0'],
@@ -232,7 +243,7 @@ async function startDemo(){
           if(size>serialOffset){
             const bytes=new Uint8Array(size-serialOffset);
             const count=fs.read(stream,bytes,0,bytes.length,serialOffset);
-            terminal.write(bytes.subarray(0,count));
+            displaySerial(bytes.subarray(0,count));
             serialOffset+=count;
             consumeBridgeSerial(bytes.subarray(0,count));
           }
@@ -243,7 +254,7 @@ async function startDemo(){
     const bridgeWaitTimer=setInterval(()=>{
       const fs=window.argondashModule?.FS;
       let ready=false;
-      try{ready=serialBridgeReady}catch{}
+      try{ready=serialBridgeReady||fs?.readFile('/.wasmenv/argondash-bridge/status',{encoding:'utf8'}).trim()==='ready'}catch{}
       if(ready){
         clearInterval(bridgeWaitTimer);
         luciNavigationLanguage=language;

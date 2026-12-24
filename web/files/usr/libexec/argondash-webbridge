@@ -28,6 +28,7 @@ done
 ip link set lo up 2>/dev/null || true
 ip addr add 127.0.0.1/8 dev lo 2>/dev/null || true
 /etc/init.d/uhttpd start
+printf 'ready\n' > "$bridge/status"
 echo "__ARGON_BRIDGE_READY__"
 
 work=/tmp/argondash-webbridge

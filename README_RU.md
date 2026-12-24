@@ -69,7 +69,7 @@ ArgonDash — форк [luci-theme-argon](https://github.com/jerrykuku/luci-them
 
 ## Демо в браузере
 
-[Демо ArgonDash](https://evoll.github.io/luci-theme-argondash/) запускает ARM64 OpenWrt в браузере через QEMU-Wasm. Доступны версии 23.05, 24.10 и 25.12 и переключение русского и английского языков. Pages публикует проверенные сборки из `main`. Статический предпросмотр доступен в [preview/](https://evoll.github.io/luci-theme-argondash/preview/). Подробности сборки — в [`web/`](web/README_RU.md).
+[Демо ArgonDash](https://evoll.github.io/luci-theme-argondash/) запускает OpenWrt с пользовательской системой профиля Xiaomi Mi Router AX3000T и виртуальным ARM64-ядром через QEMU-Wasm. Доступны версии 23.05, 24.10 и 25.12 и переключение русского и английского языков. Pages публикует проверенные сборки из `main`. Подробности сборки — в [`web/`](web/README_RU.md).
 
 ## Установка
 

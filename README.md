@@ -70,7 +70,7 @@ Frosted-glass topbar · dark gradient sidebar · glassmorphism login page · aut
 
 ## Browser demo
 
-The [ArgonDash demo](https://evoll.github.io/luci-theme-argondash/) runs a selected OpenWrt ARM64 guest with QEMU-Wasm. Choose 23.05, 24.10 or 25.12 and switch between English and Russian. Pages publishes verified builds from `main`. The static preview remains at [preview/](https://evoll.github.io/luci-theme-argondash/preview/). See [`web/`](web/README.md) for details.
+The [ArgonDash demo](https://evoll.github.io/luci-theme-argondash/) runs a selected OpenWrt guest with the Xiaomi Mi Router AX3000T userspace profile and an ARM64 virtual kernel in QEMU-Wasm. Choose 23.05, 24.10 or 25.12 and switch between English and Russian. Pages publishes verified builds from `main`. See [`web/`](web/README.md) for details.
 
 ## Installation
 
