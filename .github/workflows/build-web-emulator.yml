@@ -2,7 +2,7 @@ name: Build ARM OpenWrt browser emulator
 
 on:
   push:
-    branches: [main, feat/openwrt-wasm-demo]
+    branches: [main, 'feat/**', 'fix/**']
     paths:
       - 'web/**'
       - '.github/scripts/**'
@@ -16,7 +16,7 @@ permissions:
   actions: read
 
 concurrency:
-  group: openwrt-wasm-demo-build
+  group: openwrt-wasm-demo-build-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
