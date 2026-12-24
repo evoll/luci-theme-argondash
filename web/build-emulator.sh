@@ -247,9 +247,16 @@ build_release() {
     done
   fi
 
+  local guest_files="$release_dir/argondash-files"
+  mkdir -p "$guest_files"
+  cp -a "$repo_root/web/files/." "$guest_files/"
+  chmod 0755 "$guest_files/etc/init.d/argondash-webbridge" "$guest_files/usr/libexec/argondash-webbridge"
+  mkdir -p "$guest_files/etc/rc.d"
+  ln -sfn ../init.d/argondash-webbridge "$guest_files/etc/rc.d/S99argondash-webbridge"
+
   PATH="/usr/local/bin:/usr/bin:/bin:$PATH" make -C "$release_dir" image PROFILE=generic \
     PACKAGES="$guest_packages" \
-    FILES="$repo_root/web/files"
+    FILES="$guest_files"
 
   kernel="$(find "$release_dir/bin/targets/armsr/armv8" -maxdepth 1 -name "openwrt-${version}-armsr-armv8-generic-kernel.bin" -print -quit)"
   rootfs="$(find "$release_dir/bin/targets/armsr/armv8" -maxdepth 1 -name "openwrt-${version}-armsr-armv8-generic-ext4-rootfs.img.gz" -print -quit)"
