@@ -1,4 +1,3 @@
-const frameParents=new Map();
 const languageByClient=new Map();
 const cookiesByClient=new Map();
 let cookieDb;
@@ -6,7 +5,7 @@ const prefix=new URL('__luci__/',self.registration.scope).pathname;
 
 self.addEventListener('message',event=>{
   if(event.data?.type==='argondash-ping'){
-    event.ports[0]?.postMessage({version:'runtime-v1'});return;
+    event.ports[0]?.postMessage({version:'runtime-v2'});return;
   }
   if(event.data?.type==='argondash-series'&&event.source?.id){
     const series=event.data.series;
@@ -32,7 +31,6 @@ self.addEventListener('fetch',event=>{
   const url=new URL(event.request.url);
   if(url.origin!==self.location.origin||!url.pathname.startsWith(self.registration.scope.replace(self.location.origin,'')))return;
   if(url.pathname.startsWith(prefix)){
-    if(event.request.mode==='navigate'&&event.resultingClientId&&event.clientId)frameParents.set(event.resultingClientId,event.clientId);
     event.respondWith(proxyRequest(event.request,event.clientId,url));
     return;
   }
@@ -48,27 +46,35 @@ async function withIsolationHeaders(response){
 }
 
 async function proxyRequest(request,clientId,url){
+  const remainder=url.pathname.slice(prefix.length);
+  const slash=remainder.indexOf('/');
+  const instance=remainder.slice(0,slash);
+  if(slash<0||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(instance))
+    return new Response('Invalid emulator instance',{status:400});
+  const resource=remainder.slice(slash+1);
+  const root=prefix.slice(0,-1)+'/'+instance;
   const runtimePath=new URL('runtime.html',self.registration.scope).pathname;
-  const isRuntime=client=>{try{return new URL(client.url).pathname===runtimePath;}catch{return false;}};
+  const matches=client=>{
+    try{const address=new URL(client.url);return address.pathname===runtimePath&&address.searchParams.get('instance')===instance;}catch{return false;}
+  };
   let client=clientId?await self.clients.get(clientId).catch(()=>null):null;
-  if(!isRuntime(client)){
-    const parentId=frameParents.get(clientId);
-    client=parentId?await self.clients.get(parentId).catch(()=>null):null;
+  if(!matches(client)){
+    const windows=await self.clients.matchAll({type:'window',includeUncontrolled:true});
+    client=windows.find(matches);
   }
-  if(!isRuntime(client))client=null;
-  if(!client)return new Response('Emulator page is not connected',{status:503});
-  if(['GET','HEAD'].includes(request.method)&&url.pathname.startsWith(prefix+'luci-static/')){
+  if(!client)return new Response('Emulator instance is not connected',{status:503});
+  if(['GET','HEAD'].includes(request.method)&&resource.startsWith('luci-static/')){
     const series=await getSeries(client.id);
     if(series){
       try{
-        const response=await staticResponse(series,url.pathname.slice(prefix.length),request.method);
+        const response=await staticResponse(series,resource,request.method,root);
         if(response)return response;
       }catch(error){console.warn('LuCI static archive unavailable',error);}
     }
   }
   const jar=await getCookieJar(client.id);
   const language=await getLanguage(client.id);
-  const path='/'+url.pathname.slice(prefix.length)+url.search;
+  const path='/'+resource+url.search;
   const headers=[];
   for(const [name,value] of request.headers){
     const lower=name.toLowerCase();
@@ -104,14 +110,14 @@ async function proxyRequest(request,clientId,url){
   if(cookiesChanged)await saveCookieJar(client.id,jar);
   if(upstream.status>=300&&upstream.status<400&&responseHeaders.has('location')){
     let location=responseHeaders.get('location');
-    if(location?.startsWith('/'))location=prefix.slice(0,-1)+location;
-    else if(location)location=location.replace(/^https?:\/\/(?:192\.168\.1\.1|localhost)(?::\d+)?/i,prefix.slice(0,-1));
+    if(location?.startsWith('/'))location=root+location;
+    else if(location)location=location.replace(/^https?:\/\/(?:192\.168\.1\.1|localhost)(?::\d+)?/i,root);
     if(location)responseHeaders.set('location',location);
   }
   let responseBody=upstream.body?new Uint8Array(upstream.body):new Uint8Array();
   const contentType=responseHeaders.get('content-type')||'';
   if(/text\/html|javascript|json|text\/css/i.test(contentType)){
-    const rewritten=rewriteLuciText(new TextDecoder().decode(responseBody));
+    const rewritten=rewriteLuciText(new TextDecoder().decode(responseBody),root);
     responseBody=new TextEncoder().encode(rewritten);
   }
   if(request.mode==='navigate'){
@@ -147,8 +153,8 @@ async function getLanguage(id){
       const request=db.transaction('preferences','readonly').objectStore('preferences').get(id);
       request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);
     });
-    const language=value==='en'?'en':'ru';languageByClient.set(id,language);return language;
-  }catch{return 'ru'}
+    const language=value==='ru'?'ru':'en';languageByClient.set(id,language);return language;
+  }catch{return 'en'}
 }
 async function saveLanguage(id,language){
   try{
@@ -208,8 +214,7 @@ async function getSeries(id){
   }catch{}
   return null;
 }
-function rewriteLuciText(text){
-  const root=prefix.slice(0,-1);
+function rewriteLuciText(text,root){
   return text
       .replaceAll('http://192.168.1.1',root)
       .replaceAll('https://192.168.1.1',root)
@@ -250,7 +255,7 @@ async function loadStaticArchive(series){
   }
   return staticArchives.get(series);
 }
-async function staticResponse(series,path,method){
+async function staticResponse(series,path,method,root){
   const files=await loadStaticArchive(series);
   let name;
   try{name=decodeURIComponent(path.slice('luci-static/'.length));}catch{return null;}
@@ -267,7 +272,7 @@ async function staticResponse(series,path,method){
   const type=types[extension]||'application/octet-stream';
   let data=entry.data;
   if(/javascript|text\/css|text\/html|application\/json/.test(type)){
-    data=new TextEncoder().encode(rewriteLuciText(new TextDecoder().decode(data)));
+    data=new TextEncoder().encode(rewriteLuciText(new TextDecoder().decode(data),root));
   }
   return withIsolationHeaders(new Response(method==='HEAD'?null:data,{headers:{'Content-Type':type,'X-ArgonDash-Static':'1','Cache-Control':'no-cache'}}));
 }
