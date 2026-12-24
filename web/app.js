@@ -131,7 +131,10 @@ function bridgeRequest(message,port){
       port.postMessage({error:'OpenWrt request timed out'});port.close();
     },535000);
     pendingBridgeRequests.set(token,{id,port,message,timer});
-    fs.writeFile(`${req}.meta`,[token,message.method,message.path,...message.headers].join('\n')+'\n');
+    const headers=message.headers.filter(header=>!/^accept-language:/i.test(header));
+    headers.push(`X-ArgonDash-Language: ${language}`);
+    headers.push(language==='ru'?'Accept-Language: ru-RU,ru;q=0.9,en;q=0.7':'Accept-Language: en-US,en;q=0.9,ru;q=0.7');
+    fs.writeFile(`${req}.meta`,[token,message.method,message.path,...headers].join('\n')+'\n');
     const poll=()=>{
       if(!pendingBridgeRequests.has(token))return;
       try{
