@@ -197,6 +197,11 @@ try {
       browserLog.push(`[pageerror] ${error.stack || error.message}`);
       if (/Cannot convert .* to a BigInt/i.test(error.message)) rejectFatalRuntimeError(error);
     });
+    page.on('response', response => {
+      if (response.url().includes('/__luci__/') && response.status() >= 500) {
+        rejectFatalRuntimeError(new Error(`LuCI bridge returned ${response.status()} for ${response.url()}`));
+      }
+    });
     page.on('requestfailed', request => browserLog.push(`[requestfailed] ${request.url()} ${request.failure()?.errorText || ''}`));
     page.setDefaultTimeout(30_000);
     try {
@@ -264,8 +269,9 @@ try {
       const guestState = await page.locator('#guest-state').innerText().catch(() => '');
       const guestPage = await guestText(page).catch(() => '');
       const runtime = await page.evaluate(() => {
-        const frame = document.querySelector('#luci');
-        const module = window.argondashModule;
+        const runtime = document.querySelector('#runtime')?.contentWindow;
+        const frame = runtime?.document.querySelector('#luci');
+        const module = runtime?.argondashModule;
         return JSON.stringify({
           bridgeDiagnostics:runtime?.argondashBridgeDiagnostics,
           crossOriginIsolated,
