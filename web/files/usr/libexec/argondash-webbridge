@@ -75,8 +75,9 @@ while :; do
 		esac
 		case "$status" in ''|*[!0-9]*) status=502 ;; esac
 		if cat "$work/headers" > "$slot.headers" &&
-		   cat "$work/body" > "$slot.response"; then
-			printf '%s' "$status" > "$slot.result"
+		   cat "$work/body" > "$slot.response" &&
+		   printf '%s %s' "$token" "$status" > "$slot.result"; then
+			:
 		else
 			printf '\n__ARGON_BEGIN__ %s %s\n' "$token" "$status"
 			echo "__ARGON_HEADERS__"
