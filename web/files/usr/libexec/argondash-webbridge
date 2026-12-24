@@ -26,9 +26,21 @@ while [ ! -d "$requests" ] || [ ! -d "$responses" ]; do
 	sleep 1
 done
 # LuCI can start after this service. Publish readiness only after uhttpd responds.
+# Ensure the local HTTP endpoint is available even before the normal rcS sequence finishes.
+ip link set lo up 2>/dev/null || true
+ip addr add 127.0.0.1/8 dev lo 2>/dev/null || true
+/etc/init.d/uhttpd start
 echo "argondash-webbridge: waiting for LuCI"
-while ! curl --silent --max-time 120 --output /dev/null http://127.0.0.1/cgi-bin/luci/; do
-	sleep 1
+attempt=0
+while ! curl --silent --max-time 30 --output /dev/null http://127.0.0.1/cgi-bin/luci/; do
+	attempt=$((attempt + 1))
+	if [ "$attempt" -le 3 ]; then
+		echo "argondash-webbridge: HTTP not ready, attempt $attempt"
+		/etc/init.d/uhttpd status
+		ip addr show lo
+		ps w | grep '[u]httpd'
+	fi
+	sleep 2
 done
 echo ready > "$bridge/status"
 echo "argondash-webbridge: ready"
