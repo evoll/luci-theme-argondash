@@ -112,7 +112,11 @@ jobs:
       - name: Install Chromium for guest smoke tests
         run: |
           npm install --prefix "$RUNNER_TEMP/argondash-playwright" --no-save playwright@1.58.2
-          "$RUNNER_TEMP/argondash-playwright/node_modules/.bin/playwright" install --with-deps chromium
+          if command -v google-chrome >/dev/null 2>&1; then
+            echo "CHROMIUM_PATH=$(command -v google-chrome)" >> "$GITHUB_ENV"
+          else
+            "$RUNNER_TEMP/argondash-playwright/node_modules/.bin/playwright" install --with-deps chromium
+          fi
       - name: Boot all guest releases and verify RU and EN LuCI
         id: browser-smoke
         env:
