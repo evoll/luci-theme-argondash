@@ -53,9 +53,10 @@ jobs:
           path: |
             web/assets/qemu
             web/assets/vendor
-          # v39 exports QEMU main(); fall back to v38 only as a rebuild source.
-          key: ${{ runner.os }}-qemu-wasm-arm64-demo-flags-v39
+          # v40 exports QEMU main() and compiles with four jobs; v39 is a rebuild source.
+          key: ${{ runner.os }}-qemu-wasm-arm64-demo-flags-v40
           restore-keys: |
+            ${{ runner.os }}-qemu-wasm-arm64-demo-flags-v39
             ${{ runner.os }}-qemu-wasm-arm64-demo-flags-v38
             ${{ runner.os }}-qemu-wasm-arm64-demo-flags-v37
             ${{ runner.os }}-qemu-wasm-arm64-demo-flags-v36
