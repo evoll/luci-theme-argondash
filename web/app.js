@@ -131,7 +131,7 @@ function bridgeRequest(message,port){
     const timer=setTimeout(()=>{
       pendingBridgeRequests.delete(token);
       port.postMessage({error:'OpenWrt request timed out'});port.close();
-    },535000);
+    },1800000);
     pendingBridgeRequests.set(token,{id,port,message,timer});
     const headers=message.headers.filter(header=>!/^accept-language:/i.test(header));
     headers.push(`X-ArgonDash-Language: ${language}`);
@@ -258,9 +258,9 @@ async function startDemo(){
         byId('luci').src=new URL('__luci__/cgi-bin/luci/',baseUrl).href;
         byId('luci').hidden=false;
         setGuestState('connecting');
-      }else if(Date.now()-bridgeWaitStarted>480000){
+      }else if(Date.now()-bridgeWaitStarted>1200000){
         clearInterval(bridgeWaitTimer);
-        console.error('OpenWrt bridge did not report ready within eight minutes');
+        console.error('OpenWrt bridge did not report ready within twenty minutes');
         setGuestState('failed');
       }
     },1000);
