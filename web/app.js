@@ -168,6 +168,8 @@ async function startDemo(){
     const {master,slave}=openpty();terminal.loadAddon(master);
     say('starting');
     const Module={
+      noInitialRun:false,
+      noExitRuntime:false,
       pty:slave,
       mainScriptUrlOrBlob:new URL('assets/qemu/qemu.js',baseUrl).href,
       locateFile:path=>new URL(path,new URL('assets/qemu/',baseUrl)).href,
