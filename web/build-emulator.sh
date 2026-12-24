@@ -143,12 +143,26 @@ end = source.index('Module["invokeEntryPoint"]', start)
 entry = source[start:end]
 old = "finish(result);"
 new = "finish(typeof result === 'bigint' ? Number(BigInt.asUintN(32, result)) : result);"
+call = "var result = (a1 => dynCall_ii.apply(null, [ ptr, a1 ]))(arg);"
+adapted = """var target = getWasmTableEntry(ptr);
+ var result;
+ if (target.length === 16) {
+  var args = Array(16).fill(0n);
+  args[0] = BigInt(arg >>> 0);
+  result = target.apply(null, args);
+ } else {
+  result = target(arg);
+ }"""
+if call not in entry and adapted not in entry:
+    raise SystemExit("Unexpected Emscripten pthread dispatch; cannot adapt wasm32 function pointer")
+if call in entry:
+    entry = entry.replace(call, adapted)
 if new not in entry:
     if entry.count(old) != 1:
-        raise SystemExit("Unexpected Emscripten pthread entrypoint; cannot normalize wasm32 return")
+        raise SystemExit("Unexpected Emscripten pthread exit; cannot normalize wasm32 return")
     entry = entry.replace(old, new)
-    source = source[:start] + entry + source[end:]
-    path.write_text(source)
+source = source[:start] + entry + source[end:]
+path.write_text(source)
 PY
 
 get_latest_release_json() {
