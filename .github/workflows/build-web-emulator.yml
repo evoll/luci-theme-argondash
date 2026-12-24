@@ -53,26 +53,15 @@ jobs:
           path: |
             web/assets/qemu
             web/assets/vendor
-          # v40 exports QEMU main() and compiles with four jobs; v39 is a rebuild source.
-          key: ${{ runner.os }}-qemu-wasm-arm64-demo-flags-v40
+          # v41 exports QEMU main() and callMain; v40 is a rebuild source.
+          key: ${{ runner.os }}-qemu-wasm-arm64-demo-flags-v41
           restore-keys: |
+            ${{ runner.os }}-qemu-wasm-arm64-demo-flags-v40
             ${{ runner.os }}-qemu-wasm-arm64-demo-flags-v39
             ${{ runner.os }}-qemu-wasm-arm64-demo-flags-v38
             ${{ runner.os }}-qemu-wasm-arm64-demo-flags-v37
             ${{ runner.os }}-qemu-wasm-arm64-demo-flags-v36
             ${{ runner.os }}-qemu-wasm-arm64-demo-flags-v35
-      - name: Restore QEMU-Wasm from the completed diagnostic artifact
-        id: qemu-artifact
-        if: false
-        uses: actions/download-artifact@v4
-        with:
-          name: argondash-openwrt-arm-emulator
-          run-id: 51473330893
-          github-token: ${{ github.token }}
-          path: web/assets
-      - name: Mark the verified QEMU diagnostic artifact
-        if: steps.qemu-artifact.outcome == 'success'
-        run: printf '%s\n' 'fpcast-bigint-sjlj-v8' > web/assets/qemu/.complete
       - name: Build QEMU-Wasm and the three OpenWrt guests
         env:
           GH_TOKEN: ${{ github.token }}
@@ -95,7 +84,6 @@ jobs:
       - name: Validate generated emulator bundle
         run: python3 web/check-assets.py web/assets
       - name: Boot OpenWrt guests with native QEMU and verify the 9P bridge
-        if: ${{ !startsWith(github.event.head_commit.message, 'DIAG:') }}
         run: python3 .github/scripts/openwrt-native-smoke-test.py
       - name: Install Chromium for guest smoke tests
         run: |

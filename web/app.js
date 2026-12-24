@@ -163,7 +163,7 @@ async function startDemo(){
     const {master,slave}=openpty();terminal.loadAddon(master);
     say('starting');
     const Module={
-      noInitialRun:false,
+      noInitialRun:true,
       noExitRuntime:false,
       pty:slave,
       mainScriptUrlOrBlob:new URL('assets/qemu/qemu.js',baseUrl).href,
@@ -197,6 +197,9 @@ async function startDemo(){
         let qemuLog='',qemuMonitor='';try{qemuLog=runtime.FS.readFile('/tmp/qemu.log',{encoding:'utf8'}).slice(-2000)}catch{}try{qemuMonitor=runtime.FS.readFile('/tmp/qemu-monitor.log',{encoding:'utf8'}).slice(-1000)}catch{}
         console.info('QEMU guest bridge status',JSON.stringify({bridgeReady:bridgeReady(),bridgeStatus:bridgeStatus(),requests:listFiles('/.wasmenv/argondash-bridge/requests'),responses:listFiles('/.wasmenv/argondash-bridge/responses'),guestSerial:serial.slice(-1000),qemuLog,qemuMonitor,guestState:guestStateKey}));
       },1000);
+      if(typeof runtime.callMain!=='function') throw new Error('Emscripten callMain was not exported');
+      console.info('Calling QEMU main explicitly',JSON.stringify({arguments:['-version']}));
+      runtime.callMain(['-version']);
     }).catch(error=>{console.error('QEMU runtime rejected',error);setGuestState('failed')});
     const bridgeWaitStarted=Date.now();
     const bridgeWaitTimer=setInterval(()=>{
