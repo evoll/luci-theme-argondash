@@ -176,7 +176,7 @@ build_release() {
     return 0
   fi
   rm -rf "$out_dir/openwrt/$series"
-  guest_packages="curl luci luci-ssl luci-i18n-base-ru luci-theme-argondash luci-app-argondash-config luci-i18n-argondash-ru luci-i18n-argondash-config-ru kmod-9pnet kmod-fs-9p"
+  guest_packages="curl luci luci-i18n-base-ru luci-theme-argondash luci-app-argondash-config luci-i18n-argondash-ru luci-i18n-argondash-config-ru kmod-9pnet kmod-fs-9p"
   if [[ "$series" != '23.05' ]]; then
     guest_packages+=' kmod-9pvirtio'
   fi
@@ -251,6 +251,7 @@ build_release() {
   mkdir -p "$guest_files"
   cp -a "$repo_root/web/files/." "$guest_files/"
   chmod 0755 "$guest_files/etc/init.d/argondash-webbridge" "$guest_files/usr/libexec/argondash-webbridge"
+  chmod 0755 "$guest_files/etc/uci-defaults/90-argondash-demo-http"
   mkdir -p "$guest_files/etc/rc.d"
   ln -sfn ../init.d/argondash-webbridge "$guest_files/etc/rc.d/S20argondash-webbridge"
 
