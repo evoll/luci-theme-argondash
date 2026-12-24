@@ -69,6 +69,9 @@ ArgonDash — форк [luci-theme-argon](https://github.com/jerrykuku/luci-them
 
 ## Демо в браузере
 
+[Демо ArgonDash](https://evoll.github.io/luci-theme-argondash/) запускает ARM64 OpenWrt в браузере через QEMU-Wasm. Доступны версии 23.05, 24.10 и 25.12 и переключение русского и английского языков. Pages публикует проверенные сборки из `main`. Статический предпросмотр доступен в [preview/](https://evoll.github.io/luci-theme-argondash/preview/). Подробности сборки — в [`web/`](web/README_RU.md).
+
+
 [Демо ArgonDash](https://evoll.github.io/luci-theme-argondash/) показывает тему и конфигуратор LuCI в браузере. На странице входа можно выбрать OpenWrt 23.05, 24.10 или 25.12 и переключать русский и английский языки. Демо показывает ресурсы и номера релизов из последних собранных пакетов темы и конфигуратора. Это статический предпросмотр интерфейса: он не запускает прошивку, не подключается к роутеру и не применяет настройки. Подробности — в [`demo/README.md`](demo/README.md).
 
 ## Установка
