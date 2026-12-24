@@ -211,14 +211,14 @@ async function startDemo(){
       pty:slave,
       mainScriptUrlOrBlob:new URL('assets/qemu/qemu.js',baseUrl).href,
       locateFile:path=>new URL(path,new URL('assets/qemu/',baseUrl)).href,
-      print:text=>{terminal.writeln(String(text));console.info('QEMU stdout',String(text).slice(0,500))},
-      printErr:text=>{terminal.write('\\x1b[31m');terminal.writeln(String(text));terminal.write('\\x1b[0m');console.error('QEMU stderr',String(text).slice(0,500))},
+      print:text=>{terminal.writeln(String(text))},
+      printErr:text=>{const line=String(text);if(/^warning: unsupported syscall: __syscall_/.test(line)){const counts=bridgeDiagnostics.runtimeWarnings??={};counts[line]=(counts[line]||0)+1;if(counts[line]>1)return;terminal.writeln(line);console.warn('QEMU runtime',line);return;}terminal.write('\\x1b[31m');terminal.writeln(line);terminal.write('\\x1b[0m');console.error('QEMU stderr',line.slice(0,500))},
       onRuntimeInitialized:()=>console.info('QEMU runtime initialized',JSON.stringify({arguments:window.Module?.arguments})),
       onExit:code=>{console.error('QEMU exited',code);if(!luciReady)setGuestState('failed')},
       onAbort:reason=>{console.error('QEMU aborted',String(reason));setGuestState('failed')},
       arguments:['-display','none','-monitor','none','-serial','file:/tmp/guest-serial.log','-m','256M','-smp','1','-accel','tcg,tb-size=128',
         '-L','/pack','-machine','virt','-cpu','cortex-a57','-kernel','/pack/kernel.bin','-drive','if=virtio,format=raw,file=/pack/rootfs.ext4',
-        '-append','console=ttyAMA0,115200 earlycon=pl011,mmio,0x9000000 root=/dev/vda rootfstype=ext4 rootwait rw loglevel=8 no_console_suspend',
+        '-append','console=ttyAMA0,115200 earlycon=pl011,mmio,0x9000000 root=/dev/vda rootfstype=ext4 rootwait rw loglevel=4 no_console_suspend',
         '-fsdev','local,id=wasm0,path=/.wasmenv,security_model=none','-device','virtio-9p-pci,fsdev=wasm0,mount_tag=wasm0'],
       preRun:[mod=>{mod.FS.mkdir('/pack');mod.FS.mkdir('/.wasmenv');mod.FS.mkdir('/.wasmenv/argondash-bridge');mod.FS.writeFile('/pack/efi-virtio.rom',rom);mod.FS.writeFile('/pack/kernel.bin',kernel);mod.FS.writeFile('/pack/rootfs.ext4',rootfs);mod.FS.mkdir('/.wasmenv/argondash-bridge/slots');mod.FS.writeFile('/.wasmenv/argondash-bridge/status','');for(let i=0;i<32;i++){const slot=String(i).padStart(2,'0');for(const ext of ['meta','body','result','headers','response','error'])mod.FS.writeFile(`/.wasmenv/argondash-bridge/slots/${slot}.${ext}`,'')}}]
     };
