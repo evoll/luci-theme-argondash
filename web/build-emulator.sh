@@ -10,7 +10,7 @@ builder_name="argondash-qemu-wasm-builder"
 
 mkdir -p "$work_dir" "$out_dir" "$out_dir/openwrt"
 qemu_ready=false
-if [[ -f "$out_dir/qemu/.complete" && "$(cat "$out_dir/qemu/.complete")" == "fpcast-bigint-sjlj-v16" && -s "$out_dir/qemu/qemu.js" && -s "$out_dir/qemu/qemu-system-aarch64.wasm" && \
+if [[ -f "$out_dir/qemu/.complete" && "$(cat "$out_dir/qemu/.complete")" == "fpcast-bigint-sjlj-v17" && -s "$out_dir/qemu/qemu.js" && -s "$out_dir/qemu/qemu-system-aarch64.wasm" && \
       -s "$out_dir/qemu/qemu-system-aarch64.worker.js" && -s "$out_dir/qemu/efi-virtio.rom" && \
       -s "$out_dir/vendor/xterm/lib/xterm.js" && -s "$out_dir/vendor/xterm/css/xterm.css" && \
       -s "$out_dir/vendor/xterm-pty/index.js" ]]; then
@@ -28,6 +28,24 @@ if [[ "$qemu_ready" != true ]]; then
   fi
   git -C "$qemu_dir" checkout --detach --force "$QEMU_WASM_COMMIT"
   git -C "$qemu_dir" reset --hard "$QEMU_WASM_COMMIT"
+# The browser's in-memory filesystem has no POSIX ownership or nofollow chmod.
+python3 - "$qemu_dir/hw/9pfs/9p-local.c" <<'PY'
+from pathlib import Path
+import sys
+path = Path(sys.argv[1])
+source = path.read_text()
+marker = """local_set_cred_passthrough(FsContext *fs_ctx, int dirfd,
+                                      const char *name, FsCred *credp)
+{
+"""
+if source.count(marker) != 1:
+    raise SystemExit("Unexpected QEMU 9P credential handler")
+source = source.replace(marker, marker + """    if ((fs_ctx->export_flags & V9FS_SEC_MASK) == V9FS_SM_NONE) {
+        return 0;
+    }
+""", 1)
+path.write_text(source)
+PY
 # zlib.net does not reliably serve the archived tarball to CI; use the upstream GitHub release.
 python3 - "$qemu_dir/Dockerfile" <<'PY'
 from pathlib import Path
@@ -140,7 +158,7 @@ docker exec -e EXTRA_CFLAGS="$extra_cflags" "$builder_name" sh -ec '
       :
     fi
   done
-  printf "%s\n" "fpcast-bigint-sjlj-v16" > "$out_dir/qemu/.complete"
+  printf "%s\n" "fpcast-bigint-sjlj-v17" > "$out_dir/qemu/.complete"
 fi
 
 get_latest_release_json() {
