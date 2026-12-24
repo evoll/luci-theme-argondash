@@ -92,15 +92,23 @@ jobs:
           nl -ba "$worker" | sed -n '145,185p'
           python3 - "$worker" <<'PY'
           from pathlib import Path
-          import sys
+          import re, sys
           path = Path(sys.argv[1])
           source = path.read_text()
-          prefix = "self.addEventListener('error', e => console.error('QEMU worker stack:', e.error?.stack || e.message));\n"
-          if not source.startswith(prefix):
-              path.write_text(prefix + source)
+          for label, pattern in [
+              ("thread_init", r"Module\['__emscripten_thread_init'\]\([^;\n]*\);"),
+              ("mailbox", r"Module\['__emscripten_thread_mailbox_await'\]\([^;\n]*\);"),
+              ("stack", r"Module\['establishStackSpace'\]\([^;\n]*\);"),
+              ("transfer", r"Module\['PThread'\]\.receiveObjectTransfer\([^;\n]*\);"),
+              ("tls", r"Module\['PThread'\]\.threadInitTLS\([^;\n]*\);"),
+              ("entry", r"Module\['invokeEntryPoint'\]\([^;\n]*\);"),
+          ]:
+              def instrument(match):
+                  return ("try { " + match.group() + " } catch (e) { console.error('QEMU worker stage " + label + "', String(e), JSON.stringify({ptrType: typeof e.data.pthread_ptr, entryType: typeof e.data.start_routine, argType: typeof e.data.arg})); throw e; }")
+              source, count = re.subn(pattern, instrument, source)
+              print("Instrumented", label, count)
+          path.write_text(source)
           PY
-      - name: Boot OpenWrt guests with native QEMU and verify the 9P bridge
-        run: python3 .github/scripts/openwrt-native-smoke-test.py
       - name: Install Chromium for guest smoke tests
         run: |
           npm install --prefix "$RUNNER_TEMP/argondash-playwright" --no-save playwright@1.58.2
@@ -111,6 +119,8 @@ jobs:
           PLAYWRIGHT_MODULE: ${{ runner.temp }}/argondash-playwright/node_modules/playwright/index.mjs
           SCREENSHOT_DIR: ${{ runner.temp }}/argondash-e2e
         run: node .github/scripts/openwrt-smoke-test.mjs
+      - name: Boot OpenWrt guests with native QEMU and verify the 9P bridge
+        run: python3 .github/scripts/openwrt-native-smoke-test.py
       - name: Upload emulator and guest images
         if: always() && hashFiles('web/assets/manifest.json') != ''
         uses: actions/upload-artifact@v4
