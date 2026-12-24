@@ -103,11 +103,11 @@ function finishBridgeResponse(token,status,headers,body){
   pending.port.close();
 }
 function consumeBridgeSerial(bytes){
-  serialBridgeBuffer+=serialDecoder.decode(bytes,{stream:true}).replaceAll('\\r','');
+  serialBridgeBuffer+=serialDecoder.decode(bytes,{stream:true}).replaceAll('\r','');
   if(serialBridgeBuffer.includes('__ARGON_BRIDGE_READY__'))serialBridgeReady=true;
-  const pattern=/__ARGON_BEGIN__ ([a-z0-9-]+) (\\d+)\\n__ARGON_HEADERS__\\n([\\s\\S]*?)__ARGON_BODY__\\n([\\s\\S]*?)__ARGON_END__ \\1(?:\\n|$)/;
+  const pattern=/__ARGON_BEGIN__ ([a-z0-9-]+) (\d+)\n__ARGON_HEADERS__\n([\s\S]*?)__ARGON_BODY__\n([\s\S]*?)__ARGON_END__ \1(?:\n|$)/;
   let match;
-  const decode=value=>Uint8Array.from(atob(value.replace(/\\s/g,'')),char=>char.charCodeAt(0));
+  const decode=value=>Uint8Array.from(atob(value.replace(/\s/g,'')),char=>char.charCodeAt(0));
   while((match=pattern.exec(serialBridgeBuffer))){
     serialBridgeBuffer=serialBridgeBuffer.slice(match.index+match[0].length);
     try{finishBridgeResponse(match[1],Number(match[2])||502,new TextDecoder().decode(decode(match[3])),decode(match[4]));}
@@ -131,7 +131,7 @@ function bridgeRequest(message,port){
       port.postMessage({error:'OpenWrt request timed out'});port.close();
     },535000);
     pendingBridgeRequests.set(token,{id,port,message,timer});
-    fs.writeFile(`${req}.meta`,[token,message.method,message.path,...message.headers].join('\\n')+'\\n');
+    fs.writeFile(`${req}.meta`,[token,message.method,message.path,...message.headers].join('\n')+'\n');
     const poll=()=>{
       if(!pendingBridgeRequests.has(token))return;
       try{
