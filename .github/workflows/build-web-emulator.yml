@@ -57,7 +57,7 @@ jobs:
             web/assets/qemu
             web/assets/vendor
           # v45 adds GLib comparator adapters for the Wasm ABI.
-          key: ${{ runner.os }}-qemu-wasm-arm64-demo-flags-v50
+          key: ${{ runner.os }}-qemu-wasm-arm64-demo-flags-v51
           restore-keys: |
             ${{ runner.os }}-qemu-wasm-arm64-demo-flags-v44
             ${{ runner.os }}-qemu-wasm-arm64-demo-flags-v43
@@ -80,7 +80,7 @@ jobs:
           path: |
             web/assets/qemu
             web/assets/vendor
-          key: ${{ runner.os }}-qemu-wasm-arm64-demo-flags-v50
+          key: ${{ runner.os }}-qemu-wasm-arm64-demo-flags-v51
       - name: Save OpenWrt guest image cache
         if: success() && steps.openwrt-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
