@@ -104,7 +104,7 @@ jobs:
               ("entry", r"Module\['invokeEntryPoint'\]\([^;\n]*\);"),
           ]:
               def instrument(match):
-                  return ("try { " + match.group() + " } catch (e) { console.error('QEMU worker stage " + label + "', String(e), JSON.stringify({ptrType: typeof e.data.pthread_ptr, entryType: typeof e.data.start_routine, argType: typeof e.data.arg})); throw e; }")
+                  return ("try { " + match.group() + " } catch (argondashError) { console.error('QEMU worker stage " + label + "', String(argondashError), JSON.stringify({ptrType: typeof e.data.pthread_ptr, entryType: typeof e.data.start_routine, argType: typeof e.data.arg})); throw argondashError; }")
               source, count = re.subn(pattern, instrument, source)
               print("Instrumented", label, count)
           path.write_text(source)
