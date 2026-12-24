@@ -23,6 +23,10 @@ done
 while [ ! -d "$requests" ] || [ ! -d "$responses" ]; do
 	sleep 1
 done
+# LuCI can start after this service. Publish readiness only after uhttpd responds.
+while ! curl --silent --max-time 2 --output /dev/null http://127.0.0.1/cgi-bin/luci/; do
+	sleep 1
+done
 echo ready > "$bridge/status"
 echo "argondash-webbridge: ready"
 
