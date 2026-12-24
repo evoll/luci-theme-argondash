@@ -96,5 +96,5 @@ while :; do
 		printf '%s\n' "$status" > "$response_status"
 		rm -f "$work" "$body" "$response_error"
 	done
-	[ "$found" -eq 1 ] || sleep 0.1
+	[ "$found" -eq 1 ] || sleep 1
 done
