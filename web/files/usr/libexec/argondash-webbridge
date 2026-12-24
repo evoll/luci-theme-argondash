@@ -55,17 +55,24 @@ while :; do
 				set -- --silent --show-error --retry 10 --retry-all-errors --retry-delay 2 --connect-timeout 10 --max-time 600 --request "$method" \
 					--dump-header "$work/headers" --output "$work/body" \
 					--write-out '%{http_code}' --header 'Host: 192.168.1.1'
+				requested_lang=
 				line_number=0
 				while IFS= read -r header || [ -n "$header" ]; do
 					line_number=$((line_number + 1))
 					[ "$line_number" -gt 3 ] || continue
 					[ -n "$header" ] || continue
 					case "$header" in
+						"X-ArgonDash-Language: ru") requested_lang=ru; continue ;;
+						"X-ArgonDash-Language: en") requested_lang=en; continue ;;
 						[Hh][Oo][Ss][Tt]:*|[Cc][Oo][Nn][Tt][Ee][Nn][Tt]-[Ll][Ee][Nn][Gg][Tt][Hh]:*|[Cc][Oo][Nn][Nn][Ee][Cc][Tt][Ii][Oo][Nn]:*) continue ;;
 						*"$cr"*) continue ;;
 					esac
 					set -- "$@" --header "$header"
 				done < "$work/meta"
+				if [ -n "$requested_lang" ] && [ "$(uci -q get luci.main.lang)" != "$requested_lang" ]; then
+					uci -q set "luci.main.lang=$requested_lang"
+					uci -q commit luci
+				fi
 				[ ! -s "$slot.body" ] || set -- "$@" --data-binary "@$slot.body"
 				status=$(curl "$@" "http://127.0.0.1$path" 2>"$work/error") || {
 					status=502
