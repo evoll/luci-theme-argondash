@@ -1,0 +1,124 @@
+name: Build ARM OpenWrt browser emulator
+
+on:
+  push:
+    branches: [main, feat/openwrt-wasm-demo]
+    paths:
+      - 'web/**'
+      - '.github/scripts/**'
+      - '.github/workflows/build-web-emulator.yml'
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: openwrt-wasm-demo-build
+  cancel-in-progress: true
+
+jobs:
+  build-emulator:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Install image builder tools
+        timeout-minutes: 8
+        run: |
+          sudo apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=20 update
+          sudo apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=20 install -y coreutils zstd jq qemu-system-arm
+          sudo ln -sf /usr/bin/install /usr/local/bin/ginstall
+      - name: Set up Docker build cache
+        uses: docker/setup-buildx-action@v3
+      - name: Resolve synchronized latest ArgonDash releases
+        id: argondash-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          theme_tag="$(curl --fail --silent --show-error -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" https://api.github.com/repos/evoll/luci-theme-argondash/releases/latest | jq -r '.tag_name')"
+          config_tag="$(curl --fail --silent --show-error -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" https://api.github.com/repos/evoll/luci-app-argondash-config/releases/latest | jq -r '.tag_name')"
+          [[ -n "$theme_tag" && "$theme_tag" == "$config_tag" ]] || { echo "Theme and configurator latest releases are not synchronized: $theme_tag vs $config_tag" >&2; exit 1; }
+          echo "tag=$theme_tag" >> "$GITHUB_OUTPUT"
+      - name: Restore OpenWrt guest image cache
+        id: openwrt-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: web/assets/openwrt
+          key: ${{ runner.os }}-openwrt-guests-${{ hashFiles('web/versions.env', 'web/files/**', 'web/build-emulator.sh') }}-${{ steps.argondash-release.outputs.tag }}
+      - name: Restore QEMU-Wasm build output
+        id: qemu-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            web/assets/qemu
+            web/assets/vendor
+          # v45 adds GLib comparator adapters for the Wasm ABI.
+          key: ${{ runner.os }}-qemu-wasm-arm64-demo-flags-v49
+          restore-keys: |
+            ${{ runner.os }}-qemu-wasm-arm64-demo-flags-v44
+            ${{ runner.os }}-qemu-wasm-arm64-demo-flags-v43
+            ${{ runner.os }}-qemu-wasm-arm64-demo-flags-v42
+            ${{ runner.os }}-qemu-wasm-arm64-demo-flags-v40
+            ${{ runner.os }}-qemu-wasm-arm64-demo-flags-v39
+            ${{ runner.os }}-qemu-wasm-arm64-demo-flags-v38
+            ${{ runner.os }}-qemu-wasm-arm64-demo-flags-v37
+            ${{ runner.os }}-qemu-wasm-arm64-demo-flags-v36
+            ${{ runner.os }}-qemu-wasm-arm64-demo-flags-v35
+      - name: Build QEMU-Wasm and the three OpenWrt guests
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARGONDASH_EXPECTED_TAG: ${{ steps.argondash-release.outputs.tag }}
+        run: bash web/build-emulator.sh
+      - name: Save QEMU-Wasm build output
+        if: always() && steps.qemu-cache.outputs.cache-hit != 'true' && hashFiles('web/assets/qemu/.complete') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            web/assets/qemu
+            web/assets/vendor
+          key: ${{ runner.os }}-qemu-wasm-arm64-demo-flags-v49
+      - name: Save OpenWrt guest image cache
+        if: success() && steps.openwrt-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: web/assets/openwrt
+          key: ${{ runner.os }}-openwrt-guests-${{ hashFiles('web/versions.env', 'web/files/**', 'web/build-emulator.sh') }}-${{ steps.argondash-release.outputs.tag }}
+      - name: Validate generated emulator bundle
+        run: python3 web/check-assets.py web/assets
+      - name: Install Chromium for guest smoke tests
+        run: |
+          npm install --prefix "$RUNNER_TEMP/argondash-playwright" --no-save playwright@1.58.2
+          if command -v google-chrome >/dev/null 2>&1; then
+            echo "CHROMIUM_PATH=$(command -v google-chrome)" >> "$GITHUB_ENV"
+          else
+            "$RUNNER_TEMP/argondash-playwright/node_modules/.bin/playwright" install --with-deps chromium
+          fi
+      - name: Boot OpenWrt guests with native QEMU and verify the 9P bridge
+        run: python3 .github/scripts/openwrt-native-smoke-test.py
+      - name: Boot all guest releases and verify RU and EN LuCI
+        id: browser-smoke
+        env:
+          PLAYWRIGHT_MODULE: ${{ runner.temp }}/argondash-playwright/node_modules/playwright/index.mjs
+          SCREENSHOT_DIR: ${{ runner.temp }}/argondash-e2e
+        run: node .github/scripts/openwrt-smoke-test.mjs
+      - name: Upload emulator and guest images
+        if: always() && hashFiles('web/assets/manifest.json') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: argondash-openwrt-arm-emulator
+          path: web/assets
+          if-no-files-found: error
+          retention-days: 7
+          include-hidden-files: true
+      - name: Upload browser failure screenshots
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: argondash-openwrt-browser-failures
+          path: ${{ runner.temp }}/argondash-e2e
+          if-no-files-found: ignore
+          retention-days: 7

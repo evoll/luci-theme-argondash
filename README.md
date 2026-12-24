@@ -70,7 +70,7 @@ Frosted-glass topbar · dark gradient sidebar · glassmorphism login page · aut
 
 ## Browser demo
 
-The [ArgonDash demo](https://evoll.github.io/luci-theme-argondash/) previews the LuCI theme and configurator in a browser. Choose OpenWrt 23.05, 24.10, or 25.12 and switch between English and Russian. The demo shows assets and release tags from the latest built theme and configurator packages. It is a static UI preview: it does not boot firmware, connect to a router, or apply settings. See [`demo/README.md`](demo/README.md) for implementation details.
+The [ArgonDash demo](https://evoll.github.io/luci-theme-argondash/) runs a selected OpenWrt ARM64 guest with QEMU-Wasm. Choose 23.05, 24.10 or 25.12 and switch between English and Russian. Pages publishes verified builds from `main`. The static preview remains at [preview/](https://evoll.github.io/luci-theme-argondash/preview/). See [`web/`](web/README.md) for details.
 
 ## Installation
 
@@ -121,7 +121,6 @@ Install [luci-app-argondash-config][config-link] to configure colors, blur radiu
 ### Optional Russian translation
 
 The theme's English text is built into the source templates. To translate ArgonDash-specific login and warning messages into Russian, install the matching `luci-i18n-argondash-ru` package from the same v1.0.5 release (`.ipk` for OpenWrt 23.05/24.10, `.apk` for OpenWrt 25.12). General LuCI translations are provided by the corresponding OpenWrt LuCI language packages. See [TRANSLATIONS.md](TRANSLATIONS.md) for adding and building more languages.
-
 
 ## Build from source
 
