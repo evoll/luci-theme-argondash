@@ -295,6 +295,7 @@ build_release() {
   mkdir -p "$out_dir/openwrt/$series"
   install -m 0644 "$kernel" "$out_dir/openwrt/$series/kernel.bin"
   install -m 0644 "$rootfs" "$out_dir/openwrt/$series/rootfs.ext4.gz"
+  rm -f "$out_dir/openwrt/$series/luci-static.tar.gz"
   jq -n --arg series "$series" --arg release "$version" --arg theme "$theme_tag" --arg config "$config_tag" \
     '{series:$series,release:$release,theme:$theme,configurator:$config}' > "$out_dir/openwrt/$series/manifest.json"
 }
@@ -302,6 +303,28 @@ build_release() {
 build_release 23.05 "$OPENWRT_2305"
 build_release 24.10 "$OPENWRT_2410"
 build_release 25.12 "$OPENWRT_2512"
+
+# Serve immutable LuCI files without making each browser request traverse the guest.
+extract_luci_static() {
+  local series="$1" directory="$out_dir/openwrt/$1" scratch
+  if [[ -s "$directory/luci-static.tar.gz" ]]; then
+    echo "Using cached LuCI static archive for $series"
+    return
+  fi
+  scratch="$(mktemp -d "$work_dir/static-$series.XXXXXX")"
+  gzip -dc "$directory/rootfs.ext4.gz" > "$scratch/rootfs.ext4"
+  mkdir "$scratch/www"
+  debugfs -R "rdump /www/luci-static $scratch/www" "$scratch/rootfs.ext4"
+  if [[ ! -s "$scratch/www/luci-static/argondash/css/cascade.css" ]]; then
+    echo "ArgonDash stylesheet missing from extracted OpenWrt $series" >&2
+    return 1
+  fi
+  tar --format=ustar -czf "$directory/luci-static.tar.gz" -C "$scratch/www/luci-static" .
+  rm -rf "$scratch"
+}
+for series in 23.05 24.10 25.12; do
+  extract_luci_static "$series"
+done
 
 cat > "$out_dir/manifest.json" <<EOF
 {
