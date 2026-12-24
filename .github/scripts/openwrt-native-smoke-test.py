@@ -105,25 +105,14 @@ def boot_release(release: str) -> None:
                             encoding="utf-8",
                         )
                         probe_deadline = time.monotonic() + 120
-                        pattern = re.compile(
-                            r"__ARGON_BEGIN__ " + re.escape(token) +
-                            r" (\d+)\n__ARGON_HEADERS__\n(.*?)__ARGON_BODY__\n(.*?)__ARGON_END__ " +
-                            re.escape(token), re.S,
-                        )
-                        match = None
-                        while time.monotonic() < probe_deadline:
-                            output = log_path.read_text(encoding="utf-8", errors="replace").replace("\r", "")
-                            match = pattern.search(output)
-                            if match:
-                                break
+                        result = slots / "00.result"
+                        while time.monotonic() < probe_deadline and not result.read_text().startswith(token + " "):
                             time.sleep(0.1)
-                        if not match:
-                            raise RuntimeError(f"OpenWrt {release}: no serial bridge response: {output[-8000:]}")
-                        status = match.group(1)
-                        try:
-                            detail = base64.b64decode(match.group(3)).decode("utf-8", errors="replace")
-                        except ValueError as error:
-                            raise RuntimeError(f"Invalid serial Base64: {match.group(3)[:2000]!r}") from error
+                        fields = result.read_text().split()
+                        if len(fields) != 2 or fields[0] != token:
+                            raise RuntimeError(f"OpenWrt {release}: no 9P response: {log_path.read_text()[-8000:]}")
+                        status = fields[1]
+                        detail = (slots / "00.response").read_text(encoding="utf-8", errors="replace")
                         is_login_page = status == "403" and "form-login" in detail and "luci_password" in detail
                         if not status.startswith("2") and not is_login_page:
                             raise RuntimeError(
