@@ -2,7 +2,9 @@
 """Boot each generated ARM64 OpenWrt image with native QEMU and verify 9P startup."""
 from __future__ import annotations
 
+import base64
 import gzip
+import re
 import shutil
 import socket
 import subprocess
@@ -96,17 +98,29 @@ def boot_release(release: str) -> None:
             try:
                 while time.monotonic() < deadline and process.poll() is None:
                     text = log_path.read_text(encoding="utf-8", errors="replace")
-                    if BOOT_MARKER in text and (bridge_dir / "status").read_text().strip() == "ready":
+                    if BOOT_MARKER in text and "__ARGON_BRIDGE_READY__" in text:
+                        token = "native-" + release.replace(".", "-")
                         (slots / "00.meta").write_text(
-                            "GET\n/cgi-bin/luci/\nHost: 192.168.1.1\nAccept: text/html\n\n",
+                            token + "\nGET\n/cgi-bin/luci/\nHost: 192.168.1.1\nAccept: text/html\n",
                             encoding="utf-8",
                         )
                         probe_deadline = time.monotonic() + 120
-                        result = slots / "00.result"
-                        while time.monotonic() < probe_deadline and not result.read_text().strip():
+                        pattern = re.compile(
+                            r"__ARGON_BEGIN__ " + re.escape(token) +
+                            r" (\d+)\n__ARGON_HEADERS__\n(.*?)__ARGON_BODY__\n(.*?)__ARGON_END__ " +
+                            re.escape(token), re.S,
+                        )
+                        match = None
+                        while time.monotonic() < probe_deadline:
+                            output = log_path.read_text(encoding="utf-8", errors="replace").replace("\r", "")
+                            match = pattern.search(output)
+                            if match:
+                                break
                             time.sleep(0.1)
-                        status = result.read_text().strip()
-                        detail = (slots / "00.response").read_text(encoding="utf-8", errors="replace")
+                        if not match:
+                            raise RuntimeError(f"OpenWrt {release}: no serial bridge response: {output[-8000:]}")
+                        status = match.group(1)
+                        detail = base64.b64decode(match.group(3)).decode("utf-8", errors="replace")
                         is_login_page = status == "403" and "form-login" in detail and "luci_password" in detail
                         if not status.startswith("2") and not is_login_page:
                             raise RuntimeError(
