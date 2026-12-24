@@ -94,14 +94,14 @@ jobs:
           else
             "$RUNNER_TEMP/argondash-playwright/node_modules/.bin/playwright" install --with-deps chromium
           fi
+      - name: Boot OpenWrt guests with native QEMU and verify the 9P bridge
+        run: python3 .github/scripts/openwrt-native-smoke-test.py
       - name: Boot all guest releases and verify RU and EN LuCI
         id: browser-smoke
         env:
           PLAYWRIGHT_MODULE: ${{ runner.temp }}/argondash-playwright/node_modules/playwright/index.mjs
           SCREENSHOT_DIR: ${{ runner.temp }}/argondash-e2e
         run: node .github/scripts/openwrt-smoke-test.mjs
-      - name: Boot OpenWrt guests with native QEMU and verify the 9P bridge
-        run: python3 .github/scripts/openwrt-native-smoke-test.py
       - name: Upload emulator and guest images
         if: always() && hashFiles('web/assets/manifest.json') != ''
         uses: actions/upload-artifact@v4
