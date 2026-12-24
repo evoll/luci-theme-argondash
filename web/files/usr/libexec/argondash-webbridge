@@ -10,8 +10,9 @@ cr=$(printf '\r')
 mkdir -p /mnt/wasm0
 modprobe 9pnet_virtio 2>/dev/null || true
 attempt=0
-while ! mountpoint -q /mnt/wasm0; do
+while ! grep -qs " /mnt/wasm0 " /proc/mounts; do
 	if mount -t 9p -o trans=virtio,version=9p2000.L,cache=none wasm0 /mnt/wasm0; then
+		echo "argondash-webbridge: 9P mounted"
 		break
 	else
 		status=$?
@@ -20,10 +21,12 @@ while ! mountpoint -q /mnt/wasm0; do
 		sleep 1
 	fi
 done
+echo "argondash-webbridge: waiting for queue"
 while [ ! -d "$requests" ] || [ ! -d "$responses" ]; do
 	sleep 1
 done
 # LuCI can start after this service. Publish readiness only after uhttpd responds.
+echo "argondash-webbridge: waiting for LuCI"
 while ! curl --silent --max-time 2 --output /dev/null http://127.0.0.1/cgi-bin/luci/; do
 	sleep 1
 done
