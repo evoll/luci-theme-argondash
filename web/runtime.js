@@ -70,7 +70,7 @@ async function setGuestSeries(series){
 
 async function registerBridge(){
   if(!('serviceWorker' in navigator)) throw new Error('Service workers are unavailable');
-  await navigator.serviceWorker.register(new URL('./bridge-sw.js?v=4',baseUrl),{scope:baseUrl.pathname,updateViaCache:'none'});
+  await navigator.serviceWorker.register(new URL('./bridge-sw.js?v=5',baseUrl),{scope:baseUrl.pathname,updateViaCache:'none'});
   await navigator.serviceWorker.ready;
   if(!navigator.serviceWorker.controller){
     await new Promise((resolve,reject)=>{

@@ -139,7 +139,16 @@ async function proxyRequest(request,clientId,url){
   let responseBody=upstream.body?new Uint8Array(upstream.body):new Uint8Array();
   const contentType=responseHeaders.get('content-type')||'';
   if(/text\/html|javascript|json|text\/css/i.test(contentType)){
-    const rewritten=rewriteLuciText(new TextDecoder().decode(responseBody),root);
+    let rewritten=rewriteLuciText(new TextDecoder().decode(responseBody),root);
+    if(/text\/html/i.test(contentType)){
+      // LuCI constructs some absolute URLs in JavaScript after HTML rewriting.
+      const bootstrap='<script>(function(){const root='+JSON.stringify(root)+';'+
+        'function map(u){try{const x=new URL(u,location.href);if(x.origin===location.origin&&/^\\/(?:cgi-bin\\/luci(?:\\/|$)|ubus(?:\\/|$)|luci-static\\/)/.test(x.pathname))return root+x.pathname+x.search+x.hash;}catch(e){}return u;}'+
+        'const open=XMLHttpRequest.prototype.open;XMLHttpRequest.prototype.open=function(m,u,...a){return open.call(this,m,map(u),...a)};'+
+        'const fetchOriginal=window.fetch;window.fetch=function(u,...a){return fetchOriginal.call(this,u instanceof Request?new Request(map(u.url),u):map(u),...a)};'+
+        '})();<\/script>';
+      rewritten=rewritten.replace(/<head(?:\\s[^>]*)?>/i,match=>match+bootstrap);
+    }
     responseBody=new TextEncoder().encode(rewritten);
   }
   if(request.mode==='navigate'){

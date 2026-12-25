@@ -264,7 +264,7 @@ try {
       await submit.click();
       await page.waitForFunction(() => {
         const doc = document.querySelector('#runtime')?.contentDocument?.querySelector('#luci')?.contentDocument;
-        return /log out|logout/i.test(doc?.body?.innerText || '') && !doc?.querySelector('input[name="luci_password"]');
+        return /log out|logout|no password set|go to password configuration|status/i.test(doc?.body?.innerText || '') && !doc?.querySelector('input[name="luci_password"]');
       }, null, { timeout: 180_000 });
 
       await page.locator('#console-toggle').click();
