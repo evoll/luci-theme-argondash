@@ -84,6 +84,8 @@ async function registerBridge(){
 const freeBridgeSlots=new Set(Array.from({length:4},(_,i)=>String(i).padStart(2,'0')));
 const pendingBridgeRequests=new Map();
 let serialBridgeBuffer='';
+let serialLog='';
+window.argondashSerialLog=()=>serialLog;
 let serialBridgeReady=false;
 let serialBootStage=0;
 const serialDecoder=new TextDecoder();
@@ -114,7 +116,9 @@ function finishBridgeResponse(token,status,headers,body){
   pending.port.close();
 }
 function consumeBridgeSerial(bytes){
-  serialBridgeBuffer+=serialDecoder.decode(bytes,{stream:true}).replaceAll('\r','');
+  const decoded=serialDecoder.decode(bytes,{stream:true}).replaceAll('\r','');
+  serialLog=(serialLog+decoded).slice(-20000);
+  serialBridgeBuffer+=decoded;
   if(serialBootStage<1 && serialBridgeBuffer.includes('Please press Enter to activate this console.')){
     serialBootStage=1;setGuestState('services');
   }

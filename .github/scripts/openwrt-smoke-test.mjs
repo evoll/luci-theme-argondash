@@ -181,7 +181,7 @@ try {
   await waitForServer();
   browser = await chromium.launch({ headless: true, executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
 
-  for (const release of ['23.05', '24.10', '25.12']) {
+  for (const release of ['24.10', '23.05', '25.12']) {
     const context = await browser.newContext({ serviceWorkers: 'allow' });
     const page = await context.newPage();
     const browserLog = [];
@@ -224,7 +224,7 @@ try {
             return /LuCI отвечает/.test(guest) || /Не удалось запустить/.test(guest);
           },
           null,
-          { timeout: 180_000 }
+          { timeout: 120_000 }
         ),
         fatalRuntimeError
       ]);
@@ -285,6 +285,12 @@ try {
         const module = runtime?.argondashModule;
         return JSON.stringify({
           bridgeDiagnostics:runtime?.argondashBridgeDiagnostics,
+          serial:runtime?.argondashSerialLog?.(),
+          bridgeFiles: (()=>{try{
+            const fs=module.FS,base='/.wasmenv/argondash-bridge';
+            return {status:fs.readFile(base+'/status',{encoding:'utf8'}),
+              requests:fs.readdir(base+'/requests'),responses:fs.readdir(base+'/responses')};
+          }catch(error){return String(error)}})(),
           crossOriginIsolated,
           serviceWorkerControlled: Boolean(navigator.serviceWorker?.controller),
           guestBridgeReady: (() => { try { return Boolean(document.querySelector('#guest-state')?.textContent?.match(/LuCI отвечает|LuCI is responding/)); } catch { return false; } })(),
