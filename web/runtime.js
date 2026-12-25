@@ -66,7 +66,7 @@ async function setGuestSeries(series){
 
 async function registerBridge(){
   if(!('serviceWorker' in navigator)) throw new Error('Service workers are unavailable');
-  await navigator.serviceWorker.register(new URL('./bridge-sw.js',baseUrl),{scope:baseUrl.pathname,updateViaCache:'none'});
+  await navigator.serviceWorker.register(new URL('./bridge-sw.js?v=3',baseUrl),{scope:baseUrl.pathname,updateViaCache:'none'});
   await navigator.serviceWorker.ready;
   if(!navigator.serviceWorker.controller){
     await new Promise((resolve,reject)=>{
@@ -83,6 +83,7 @@ const freeBridgeSlots=new Set(Array.from({length:32},(_,i)=>String(i).padStart(2
 const pendingBridgeRequests=new Map();
 let serialBridgeBuffer='';
 let serialBridgeReady=false;
+let serialBootStage=0;
 const serialDecoder=new TextDecoder();
 const bridgeDiagnostics=window.argondashBridgeDiagnostics={requests:0,responses:0,last:null,error:null};
 function finishBridgeResponse(token,status,headers,body){
@@ -112,6 +113,12 @@ function finishBridgeResponse(token,status,headers,body){
 }
 function consumeBridgeSerial(bytes){
   serialBridgeBuffer+=serialDecoder.decode(bytes,{stream:true}).replaceAll('\r','');
+  if(serialBootStage<1 && serialBridgeBuffer.includes('Please press Enter to activate this console.')){
+    serialBootStage=1;setGuestState('services');
+  }
+  if(serialBootStage<2 && serialBridgeBuffer.includes('argondash-webbridge: 9P mounted')){
+    serialBootStage=2;setGuestState('connecting');
+  }
   if(serialBridgeBuffer.includes('__ARGON_BRIDGE_READY__'))serialBridgeReady=true;
   const pattern=/__ARGON_BEGIN__ ([a-z0-9-]+) (\d+)\n__ARGON_HEADERS__\n([\s\S]*?)__ARGON_BODY__\n([\s\S]*?)__ARGON_END__ \1(?:\n|$)/;
   let match;
