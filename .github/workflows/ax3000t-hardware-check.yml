@@ -41,6 +41,17 @@ jobs:
         run: |
           bash tools/prepare-nand.sh --parts 'BL2:0x100000,Nvram:0x40000,Bdata:0x40000,Factory:0x200000,FIP:0x200000,crash:0x40000,crash_log:0x40000,ubi:0x7000000,KF:0x40000,reserved:-' \
             xiaomi_mi-router-ax3000t '${{ matrix.version }}' "$PWD/nand-test"
+      - name: Separate serial console from QEMU monitor
+        run: |
+          python3 - <<'PYTHON'
+          from pathlib import Path
+          path = Path("tests/quick.py")
+          source = path.read_text()
+          assert "mux=on,host=" in source and '"-mon", "chardev=con"' in source
+          source = source.replace("mux=on,host=", "host=")
+          source = source.replace('"-mon", "chardev=con"', '"-monitor", "none"')
+          path.write_text(source)
+          PYTHON
       - name: Boot and check LuCI
         run: |
           mkdir -p work
