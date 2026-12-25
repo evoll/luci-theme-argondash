@@ -133,10 +133,14 @@ function consumeBridgeSerial(bytes){
     const ack=/^__ARGON_ACK__ ([a-f0-9-]+) (\d+)$/.exec(line);
     if(ack){
       if(serialTx?.token===ack[1] && serialTx.index===Number(ack[2])){
-        const next=serialTx.lines[serialTx.index++];
+        const index=serialTx.index;
+        if(index>=serialTx.lines.length){serialTx=null;continue;}
+        const payload=serialTx.lines[index];
+        serialTx.last='__ARGON_CHUNK__ '+index+' '+payload.length+' '+payload+'\r';
+        serialTx.index++;
         bridgeDiagnostics.txIndex=serialTx.index;
-        if(next!==undefined)setTimeout(()=>wakeGuest(next+'\r'),0);
-        if(serialTx.index>=serialTx.lines.length)serialTx=null;
+        const tx=serialTx;
+        setTimeout(()=>{if(serialTx===tx)wakeGuest(tx.last);},0);
       }
       continue;
     }
@@ -216,7 +220,7 @@ function bridgeRequest(message,port){
   headers.push(`X-ArgonDash-Language: ${language}`);
   headers.push(language==='ru'?'Accept-Language: ru-RU,ru;q=0.9,en;q=0.7':'Accept-Language: en-US,en;q=0.9,ru;q=0.7');
   const meta=[token,message.method,message.path,...headers].join('\n')+'\n';
-  const chunks=value=>value.match(/.{1,512}/g)||[];
+  const chunks=value=>value.match(/.{1,128}/g)||[];
   const body=message.body?encode64(new Uint8Array(message.body)):'';
   const lines=[...chunks(encode64(new TextEncoder().encode(meta))),'__ARGON_BODY__',...chunks(body),'__ARGON_END__'];
   const timer=setTimeout(()=>{
@@ -225,13 +229,15 @@ function bridgeRequest(message,port){
   },300000);
   pendingBridgeRequests.set(token,{id,port,message,timer});
   try{
-    serialTx={token,lines,index:0};
-    wakeGuest('__ARGON_REQUEST__ '+token+'\r');
+    serialTx={token,lines,index:0,last:'__ARGON_REQUEST__ '+token+'\r'};
+    wakeGuest(serialTx.last);
   }catch(error){
     clearTimeout(timer);pendingBridgeRequests.delete(token);freeBridgeSlots.add(id);if(bridgeQueue.length){const next=bridgeQueue.shift();queueMicrotask(()=>bridgeRequest(next.message,next.port));}
     port.postMessage({error:String(error)});port.close();
   }
 }
+// Retransmit the last frame until the guest acknowledges its sequence.
+setInterval(()=>{if(serialTx){try{wakeGuest(serialTx.last);}catch(error){bridgeDiagnostics.error=String(error);}}},2000);
 function scheduleLuCIRetry(){
   if(luciReady||luciRetryTimer||byId('luci').hidden)return;
   luciRetryTimer=setTimeout(()=>{

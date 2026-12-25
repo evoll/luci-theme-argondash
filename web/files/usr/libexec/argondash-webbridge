@@ -32,7 +32,7 @@ while :; do
 	IFS= read -r message < /dev/ttyAMA0 || continue
 	case "$message" in
 		__ARGON_REQUEST__\ *) name=${message##* } ;;
-		''|__ARGON_WAKE__) continue ;;
+		''|__ARGON_WAKE__|__ARGON_CHUNK__*) continue ;;
 		*) /bin/ash -c "$message" </dev/ttyAMA0 >/dev/ttyAMA0 2>&1; continue ;;
 	esac
 	case "$name" in *[!a-f0-9-]*|'') continue ;; esac
@@ -43,9 +43,24 @@ while :; do
 	printf '__ARGON_ACK__ %s %s\n' "$name" "$index"
 	while IFS= read -r line < /dev/ttyAMA0; do
 		case "$line" in
+			"__ARGON_REQUEST__ $name") printf '__ARGON_ACK__ %s %s\n' "$name" "$index"; continue ;;
+			"__ARGON_CHUNK__ "*) ;;
+			*) continue ;;
+		esac
+		rest=${line#__ARGON_CHUNK__ }
+		sequence=${rest%% *}
+		rest=${rest#* }
+		length=${rest%% *}
+		payload=${rest#* }
+		case "$sequence:$length" in *[!0-9:]*) continue ;; esac
+		if [ "$sequence" != "$index" ] || [ "${#payload}" != "$length" ]; then
+			printf '__ARGON_ACK__ %s %s\n' "$name" "$index"
+			continue
+		fi
+		case "$payload" in
 			__ARGON_BODY__) part=body ;;
-			__ARGON_END__) break ;;
-			*) printf '%s\n' "$line" >> "$work/$part.b64" ;;
+			__ARGON_END__) index=$((index + 1)); printf '__ARGON_ACK__ %s %s\n' "$name" "$index"; break ;;
+			*) printf '%s\n' "$payload" >> "$work/$part.b64" ;;
 		esac
 		index=$((index + 1))
 		printf '__ARGON_ACK__ %s %s\n' "$name" "$index"

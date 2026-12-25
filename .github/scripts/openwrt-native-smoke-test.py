@@ -103,10 +103,19 @@ def boot_release(release: str) -> None:
                         token = str(uuid.uuid4())
                         meta = (token + "\nGET\n/cgi-bin/luci/\nAccept: text/html\n").encode()
                         encoded = base64.b64encode(meta).decode()
-                        lines = [encoded[i:i+512] for i in range(0, len(encoded), 512)]
-                        frame = "\n".join(["__ARGON_REQUEST__ " + token, *lines, "__ARGON_BODY__", "__ARGON_END__", ""])
-                        if process.stdin:
-                            process.stdin.write(frame.encode())
+                        lines = [encoded[i:i+128] for i in range(0, len(encoded), 128)] + ["__ARGON_BODY__", "__ARGON_END__"]
+                        if not process.stdin:
+                            raise RuntimeError("QEMU stdin unavailable")
+                        process.stdin.write(("__ARGON_REQUEST__ " + token + "\n").encode())
+                        process.stdin.flush()
+                        for index, payload in enumerate(lines):
+                            ack = f"__ARGON_ACK__ {token} {index}"
+                            ack_deadline = time.monotonic() + 30
+                            while ack not in log_path.read_text(errors="replace").replace("\r", ""):
+                                if time.monotonic() > ack_deadline:
+                                    raise RuntimeError(f"Missing guest acknowledgement: {index}")
+                                time.sleep(.05)
+                            process.stdin.write(f"__ARGON_CHUNK__ {index} {len(payload)} {payload}\n".encode())
                             process.stdin.flush()
                         probe_deadline = time.monotonic() + 120
                         pattern = re.compile(r"__ARGON_BEGIN__ " + token + r" (\d+)\n__ARGON_HEADERS__\n([\s\S]*?)__ARGON_BODY__\n([\s\S]*?)__ARGON_END__ " + token)
