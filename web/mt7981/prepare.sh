@@ -44,6 +44,7 @@ for source_file in (wasm / 'hw/arm/filogic').glob('*.[ch]'):
     contents = contents.replace('TYPE_EMMC', 'TYPE_SD_CARD')
     contents = contents.replace('FIELD_EX64_IDREG(&ARM_CPU(cpuobj)->isar, ID_AA64MMFR1, PAN)', 'FIELD_EX64(ARM_CPU(cpuobj)->isar.id_aa64mmfr1, ID_AA64MMFR1, PAN)')
     contents = contents.replace('FIELD_DP64_IDREG(&ARM_CPU(cpuobj)->isar, ID_AA64MMFR1, PAN, 1)', 'FIELD_DP64(ARM_CPU(cpuobj)->isar.id_aa64mmfr1, ID_AA64MMFR1, PAN, 1)')
+    contents = contents.replace('sdbus_do_command(&s->sdbus, &req, resp, sizeof(resp))', 'sdbus_do_command(&s->sdbus, &req, resp)')
     source_file.write_text(contents)
 target = wasm / 'hw/arm/Kconfig'
 target.write_text(target.read_text() + '\n' + match.group().replace('select SERIAL_MM', 'select SERIAL'))
