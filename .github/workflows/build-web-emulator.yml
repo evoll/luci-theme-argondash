@@ -82,13 +82,16 @@ jobs:
             web/assets/vendor
           key: ${{ runner.os }}-qemu-wasm-arm64-demo-flags-v50
       - name: Build matching native QEMU for portable guest snapshots
+        timeout-minutes: 30
         if: hashFiles('web/assets/openwrt/24.10/state.mig.gz', 'web/assets/openwrt/23.05/state.mig.gz', 'web/assets/openwrt/25.12/state.mig.gz') == '' || steps.openwrt-cache.outputs.cache-hit != 'true'
         run: |
           source web/versions.env
           source_dir="$RUNNER_TEMP/argondash-wasm-build/qemu-wasm"
           if [[ ! -d "$source_dir/.git" ]]; then
-            git clone https://github.com/ktock/qemu-wasm.git "$source_dir"
-            git -C "$source_dir" checkout --detach "$QEMU_WASM_COMMIT"
+            git init "$source_dir"
+            git -C "$source_dir" remote add origin https://github.com/ktock/qemu-wasm.git
+            git -C "$source_dir" -c http.lowSpeedLimit=1024 -c http.lowSpeedTime=60 fetch --depth 1 origin "$QEMU_WASM_COMMIT"
+            git -C "$source_dir" checkout --detach FETCH_HEAD
           fi
           mkdir -p "$RUNNER_TEMP/argon-native-qemu"
           cd "$RUNNER_TEMP/argon-native-qemu"
