@@ -23,6 +23,21 @@ if not match:
     raise SystemExit('Upstream Filogic Kconfig entry missing')
 build = wasm / 'hw/arm/filogic/meson.build'
 build.write_text(build.read_text().replace('arm_common_ss', 'arm_ss'))
+# QEMU 8.2 predates the system/ and serial-mm header reorganisation.
+headers = {
+    'system/dma.h': 'sysemu/dma.h',
+    'system/address-spaces.h': 'exec/address-spaces.h',
+    'system/system.h': 'sysemu/sysemu.h',
+    'system/block-backend.h': 'sysemu/block-backend.h',
+    'system/reset.h': 'sysemu/reset.h',
+    'system/runstate.h': 'sysemu/runstate.h',
+    'hw/char/serial-mm.h': 'hw/char/serial.h',
+}
+for source_file in (wasm / 'hw/arm/filogic').glob('*.[ch]'):
+    contents = source_file.read_text()
+    for old, new in headers.items():
+        contents = contents.replace('"' + old + '"', '"' + new + '"')
+    source_file.write_text(contents)
 target = wasm / 'hw/arm/Kconfig'
 target.write_text(target.read_text() + '\n' + match.group().replace('select SERIAL_MM', 'select SERIAL'))
 meson = wasm / 'hw/arm/meson.build'
