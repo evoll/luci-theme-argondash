@@ -42,8 +42,8 @@ for source_file in (wasm / 'hw/arm/filogic').glob('*.[ch]'):
     contents = re.sub(r'device_class_set_legacy_reset\((\w+),\s*(\w+)\);', r'\1->reset = \2;', contents)
     contents = re.sub(r'(ObjectClass\s*\*\s*\w+\s*,\s*)const void\s*\*', r'\1void *', contents)
     contents = contents.replace('TYPE_EMMC', 'TYPE_SD_CARD')
-    contents = re.sub(r'FIELD_EX64_IDREG\((&ARM_CPU\(cpuobj\)->isar),\s*ID_AA64MMFR1,\s*PAN\)', r'FIELD_EX64(\1.id_aa64mmfr1, ID_AA64MMFR1, PAN)', contents)
-    contents = re.sub(r'FIELD_DP64_IDREG\((&ARM_CPU\(cpuobj\)->isar),\s*ID_AA64MMFR1,\s*PAN,\s*1\)', r'FIELD_DP64(\1.id_aa64mmfr1, ID_AA64MMFR1, PAN, 1)', contents)
+    contents = re.sub(r'FIELD_EX64_IDREG\((ARM_CPU\(cpuobj\)->isar),\s*ID_AA64MMFR1,\s*PAN\)', r'FIELD_EX64(\1.id_aa64mmfr1, ID_AA64MMFR1, PAN)', contents)
+    contents = re.sub(r'FIELD_DP64_IDREG\((ARM_CPU\(cpuobj\)->isar),\s*ID_AA64MMFR1,\s*PAN,\s*1\)', r'FIELD_DP64(\1.id_aa64mmfr1, ID_AA64MMFR1, PAN, 1)', contents)
     source_file.write_text(contents)
 target = wasm / 'hw/arm/Kconfig'
 target.write_text(target.read_text() + '\n' + match.group().replace('select SERIAL_MM', 'select SERIAL'))
