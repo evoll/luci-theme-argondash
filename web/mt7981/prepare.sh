@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# Experimental source import. The upstream model targets QEMU 10.1; the browser
+# fork targets 8.2. Compilation is the compatibility check for this import.
+set -Eeuo pipefail
+wasm=${1:?QEMU-Wasm source directory required}
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+git clone --filter=blob:none --depth 1 https://github.com/stavultras/router-emulator.git "$work/router"
+git -C "$work/router" fetch --depth 1 origin 03375c24c3e892a76b3df7e6677df31b9949f82c
+git -C "$work/router" checkout --detach FETCH_HEAD
+git clone --filter=blob:none --depth 1 --branch v10.1.0 https://github.com/qemu/qemu.git "$work/qemu"
+git -C "$work/qemu" -c user.name=ArgonDash -c user.email=build@localhost am "$work"/router/qemu-patches/*.patch
+test -f "$work/qemu/hw/arm/filogic/filogic_router.c"
+test ! -e "$wasm/hw/arm/filogic"
+cp -a "$work/qemu/hw/arm/filogic" "$wasm/hw/arm/filogic"
+python3 - "$work/qemu" "$wasm" <<'PYIMPORT'
+from pathlib import Path
+import re, sys
+native, wasm = map(Path, sys.argv[1:])
+config = (native / 'hw/arm/Kconfig').read_text()
+match = re.search(r'(?ms)^config MTK_FILOGIC\n.*?(?=^config |\Z)', config)
+if not match:
+    raise SystemExit('Upstream Filogic Kconfig entry missing')
+target = wasm / 'hw/arm/Kconfig'
+target.write_text(target.read_text() + '\n' + match.group())
+meson = wasm / 'hw/arm/meson.build'
+source = meson.read_text()
+marker = "hw_arch += {'arm': arm_ss}"
+if source.count(marker) != 1:
+    raise SystemExit('Unexpected QEMU-Wasm ARM build layout')
+meson.write_text(source.replace(marker, "subdir('filogic')\n" + marker, 1))
+PYIMPORT
+echo 'Imported upstream Filogic model; Emscripten compilation will expose QEMU API differences.'

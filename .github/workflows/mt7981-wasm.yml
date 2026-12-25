@@ -1,0 +1,32 @@
+name: Experimental MT7981 WebAssembly build
+on:
+  workflow_dispatch:
+  push:
+    branches: ['feat/mt7981-wasm']
+    paths:
+      - 'web/mt7981/**'
+      - 'web/build-emulator.sh'
+      - '.github/workflows/mt7981-wasm.yml'
+permissions:
+  contents: read
+jobs:
+  compile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y git python3 docker.io
+      - uses: docker/setup-buildx-action@v3
+      - name: Compile imported Filogic model with Emscripten
+        env:
+          ARGONDASH_MT7981_ONLY: '1'
+        run: bash web/build-emulator.sh
+      - name: Save experimental build
+        uses: actions/upload-artifact@v4
+        with:
+          name: experimental-mt7981-wasm
+          path: web/assets/qemu
+          if-no-files-found: error
+          retention-days: 7

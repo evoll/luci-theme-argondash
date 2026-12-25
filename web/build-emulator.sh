@@ -10,7 +10,7 @@ builder_name="argondash-qemu-wasm-builder"
 
 mkdir -p "$work_dir" "$out_dir" "$out_dir/openwrt"
 qemu_ready=false
-if [[ -f "$out_dir/qemu/.complete" && "$(cat "$out_dir/qemu/.complete")" == "fpcast-bigint-sjlj-v19" && -s "$out_dir/qemu/qemu.js" && -s "$out_dir/qemu/qemu-system-aarch64.wasm" && \
+if [[ "${ARGONDASH_MT7981_ONLY:-0}" != 1 && -f "$out_dir/qemu/.complete" && "$(cat "$out_dir/qemu/.complete")" == "fpcast-bigint-sjlj-v19" && -s "$out_dir/qemu/qemu.js" && -s "$out_dir/qemu/qemu-system-aarch64.wasm" && \
       -s "$out_dir/qemu/qemu-system-aarch64.worker.js" && -s "$out_dir/qemu/efi-virtio.rom" && \
       -s "$out_dir/vendor/xterm/lib/xterm.js" && -s "$out_dir/vendor/xterm/css/xterm.css" && \
       -s "$out_dir/vendor/xterm-pty/index.js" ]]; then
@@ -28,6 +28,9 @@ if [[ "$qemu_ready" != true ]]; then
   fi
   git -C "$qemu_dir" checkout --detach --force "$QEMU_WASM_COMMIT"
   git -C "$qemu_dir" reset --hard "$QEMU_WASM_COMMIT"
+  if [[ "${ARGONDASH_MT7981_ONLY:-0}" == 1 ]]; then
+    bash "${repo_root}/web/mt7981/prepare.sh" "$qemu_dir"
+  fi
 # The browser's in-memory filesystem has no POSIX ownership or nofollow chmod.
 python3 - "$qemu_dir/hw/9pfs/9p-local.c" <<'PY'
 from pathlib import Path
@@ -169,6 +172,11 @@ docker exec -e EXTRA_CFLAGS="$extra_cflags" "$builder_name" sh -ec '
     fi
   done
   printf "%s\n" "fpcast-bigint-sjlj-v19" > "$out_dir/qemu/.complete"
+fi
+
+if [[ "${ARGONDASH_MT7981_ONLY:-0}" == 1 ]]; then
+  echo "Experimental MT7981 WebAssembly compilation completed"
+  exit 0
 fi
 
 get_latest_release_json() {

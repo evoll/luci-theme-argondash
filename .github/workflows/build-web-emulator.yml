@@ -21,6 +21,7 @@ concurrency:
 
 jobs:
   build-emulator:
+    if: github.ref != 'refs/heads/feat/mt7981-wasm'
     runs-on: ubuntu-24.04
     timeout-minutes: 360
     steps:
