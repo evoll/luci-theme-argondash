@@ -28,13 +28,13 @@ function bridgeVersion(){
     if(!controller){resolve(false);return;}
     const channel=new MessageChannel();
     const timer=setTimeout(()=>{channel.port1.close();resolve(false)},1500);
-    channel.port1.onmessage=event=>{clearTimeout(timer);channel.port1.close();resolve(event.data?.version==='runtime-v4')};
+    channel.port1.onmessage=event=>{clearTimeout(timer);channel.port1.close();resolve(event.data?.version==='runtime-v5')};
     controller.postMessage({type:'argondash-ping'},[channel.port2]);
   });
 }
 async function ensureBridge(){
   if(!('serviceWorker' in navigator))throw new Error('Service workers are unavailable');
-  const registration=await navigator.serviceWorker.register(new URL('bridge-sw.js?v=4',baseUrl),{scope:baseUrl.pathname,updateViaCache:'none'});
+  const registration=await navigator.serviceWorker.register(new URL('bridge-sw.js?v=5',baseUrl),{scope:baseUrl.pathname,updateViaCache:'none'});
   await navigator.serviceWorker.ready;
   for(let i=0;i<30;i++){
     if(await bridgeVersion()){

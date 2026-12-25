@@ -5,7 +5,7 @@ const prefix=new URL('__luci__/',self.registration.scope).pathname;
 
 self.addEventListener('message',event=>{
   if(event.data?.type==='argondash-ping'){
-    event.ports[0]?.postMessage({version:'runtime-v4'});return;
+    event.ports[0]?.postMessage({version:'runtime-v5'});return;
   }
   if(event.data?.type==='argondash-series'&&event.source?.id){
     const series=event.data.series;
