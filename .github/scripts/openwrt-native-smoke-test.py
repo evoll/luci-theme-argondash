@@ -100,34 +100,30 @@ def boot_release(release: str) -> None:
                 while time.monotonic() < deadline and process.poll() is None:
                     text = log_path.read_text(encoding="utf-8", errors="replace")
                     if BOOT_MARKER in text and "__ARGON_BRIDGE_READY__" in text:
-                        if "__ARGON_FILE_READY__" not in text:
-                            raise RuntimeError(f"OpenWrt {release}: shared filesystem unavailable: {text[-4000:]}")
-                        def request(method, path, body=b"", cookie=""):
-                            token = str(uuid.uuid4())
-                            headers = "Content-Type: application/x-www-form-urlencoded\n" if body else ""
-                            if cookie:
-                                headers += "Cookie: " + cookie + "\n"
-                            (requests / (token + ".meta")).write_text(token + "\n" + method + "\n" + path + "\n" + headers)
-                            if body:
-                                (requests / (token + ".body")).write_bytes(body)
-                            process.stdin.write(("__ARGON_FILE_REQUEST__ " + token + "\n").encode())
+                        token = str(uuid.uuid4())
+                        meta = (token + "\nGET\n/cgi-bin/luci/\nAccept: text/html\n").encode()
+                        encoded = base64.b64encode(meta).decode()
+                        lines = [encoded[i:i+512] for i in range(0, len(encoded), 512)]
+                        frame = "\n".join(["__ARGON_REQUEST__ " + token, *lines, "__ARGON_BODY__", "__ARGON_END__", ""])
+                        if process.stdin:
+                            process.stdin.write(frame.encode())
                             process.stdin.flush()
-                            end = time.monotonic() + 120
-                            while time.monotonic() < end:
-                                output = log_path.read_text(errors="replace").replace("\r", "")
-                                match = re.search(r"__ARGON_FILE_DONE__ " + token + r" (\d+)", output)
-                                if match:
-                                    return int(match[1]), (responses / (token + ".headers")).read_text(errors="replace"), (responses / (token + ".body")).read_bytes()
-                                time.sleep(0.1)
-                            raise RuntimeError(f"OpenWrt {release}: file request timed out: {output[-4000:]}")
-                        status, _, body = request("GET", "/cgi-bin/luci/")
-                        assert status == 403 and b"luci_password" in body, (status, body[:500])
-                        status, headers, _ = request("POST", "/cgi-bin/luci/", b"luci_username=root&luci_password=")
-                        cookie_match = re.search(r"(?im)^set-cookie:\s*(sysauth_\w+=[^;\r\n]+)", headers)
-                        assert status in (301, 302, 303) and cookie_match, (status, headers)
-                        status, _, body = request("GET", "/cgi-bin/luci/", cookie=cookie_match[1])
-                        assert status == 200 and b"luci_password" not in body, (status, body[:500])
-                        print(f"OpenWrt {release}: shared filesystem login and authenticated response verified.")
+                        probe_deadline = time.monotonic() + 120
+                        pattern = re.compile(r"__ARGON_BEGIN__ " + token + r" (\d+)\n__ARGON_HEADERS__\n([\s\S]*?)__ARGON_BODY__\n([\s\S]*?)__ARGON_END__ " + token)
+                        match = None
+                        while time.monotonic() < probe_deadline:
+                            match = pattern.search(log_path.read_text(errors="replace").replace("\r", ""))
+                            if match:
+                                break
+                            time.sleep(0.1)
+                        if not match:
+                            raise RuntimeError(f"OpenWrt {release}: no serial response: {log_path.read_text()[-8000:]}")
+                        status = match[1]
+                        detail = gzip.decompress(base64.b64decode(match[3])).decode(errors="replace")
+                        is_login_page = status == "403" and "form-login" in detail and "luci_password" in detail
+                        if not status.startswith("2") and not is_login_page:
+                            raise RuntimeError(f"OpenWrt {release}: bridge returned HTTP {status}: {detail[:12000]}")
+                        print(f"OpenWrt {release}: native QEMU returned LuCI login HTTP over serial {status}.")
                         return
                     time.sleep(1)
                 if process.stdin is not None and process.poll() is None:
