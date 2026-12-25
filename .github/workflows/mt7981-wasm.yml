@@ -15,9 +15,11 @@ jobs:
     timeout-minutes: 360
     steps:
       - uses: actions/checkout@v4
-      - run: |
-          sudo apt-get update
-          sudo apt-get install -y git python3 docker.io
+      - name: Check preinstalled build tools
+        run: |
+          git --version
+          python3 --version
+          docker --version
       - uses: docker/setup-buildx-action@v3
       - name: Compile imported Filogic model with Emscripten
         env:
