@@ -48,7 +48,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: web/assets/openwrt
-          key: ${{ runner.os }}-openwrt-guests-snapshot1-${{ hashFiles('web/versions.env', 'web/files/**', 'web/build-emulator.sh') }}-${{ steps.argondash-release.outputs.tag }}
+          key: ${{ runner.os }}-openwrt-guests-snapshot2-${{ hashFiles('web/versions.env', 'web/files/**', 'web/build-emulator.sh') }}-${{ steps.argondash-release.outputs.tag }}
       - name: Restore QEMU-Wasm build output
         id: qemu-cache
         uses: actions/cache/restore@v4
@@ -104,7 +104,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: web/assets/openwrt
-          key: ${{ runner.os }}-openwrt-guests-snapshot1-${{ hashFiles('web/versions.env', 'web/files/**', 'web/build-emulator.sh') }}-${{ steps.argondash-release.outputs.tag }}
+          key: ${{ runner.os }}-openwrt-guests-snapshot2-${{ hashFiles('web/versions.env', 'web/files/**', 'web/build-emulator.sh') }}-${{ steps.argondash-release.outputs.tag }}
       - name: Test LuCI URL rewriting
         run: node .github/scripts/test-luci-rewrite.cjs
       - name: Validate generated emulator bundle

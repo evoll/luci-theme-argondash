@@ -9,7 +9,6 @@ if grep -q 'argondash_snapshot=1' /proc/cmdline; then
 	echo '__ARGON_SNAPSHOT_POINT__'
 	IFS= read -r resume < /dev/ttyAMA0 || exit 1
 fi
-(/usr/libexec/login.sh < /dev/ttyAMA0 > /dev/ttyAMA0 2>&1) &
 
 bridge=/mnt/wasm0/argondash-bridge
 requests="$bridge/requests"
@@ -30,9 +29,6 @@ while ! grep -qs " /mnt/wasm0 " /proc/mounts; do
 	fi
 done
 echo "argondash-webbridge: waiting for queue"
-while [ ! -d "$requests" ] || [ ! -d "$responses" ] || [ ! -f "$bridge/status" ]; do
-	sleep 1
-done
 ip link set lo up 2>/dev/null || true
 ip addr add 127.0.0.1/8 dev lo 2>/dev/null || true
 /etc/init.d/uhttpd start
@@ -106,5 +102,13 @@ while :; do
 		fi
 		rm -f "$request" "$slot.body"
 	done
-	[ "$found" -eq 1 ] || sleep 1
+	if [ "$found" -eq 0 ]; then
+		# Serial input wakes the bridge. Guest timers may have a different
+		# clock origin after a native-to-Wasm migration.
+		IFS= read -r message < /dev/ttyAMA0 || continue
+		case "$message" in
+			__ARGON_WAKE__|'') ;;
+			*) /bin/ash -c "$message" </dev/ttyAMA0 >/dev/ttyAMA0 2>&1 ;;
+		esac
+	fi
 done

@@ -107,6 +107,9 @@ def boot_release(release: str) -> None:
                             encoding="utf-8",
                         )
                         (requests / (token + ".tmp")).rename(requests / (token + ".meta"))
+                        if process.stdin:
+                            process.stdin.write(b"__ARGON_WAKE__\n")
+                            process.stdin.flush()
                         probe_deadline = time.monotonic() + 120
                         result = responses / (token + ".result")
                         while time.monotonic() < probe_deadline and not result.exists():
