@@ -29,12 +29,16 @@ while :; do
 	: > "$work/meta.b64"
 	: > "$work/body.b64"
 	part=meta
+	index=0
+	printf '__ARGON_ACK__ %s %s\n' "$name" "$index"
 	while IFS= read -r line < /dev/ttyAMA0; do
 		case "$line" in
 			__ARGON_BODY__) part=body ;;
 			__ARGON_END__) break ;;
 			*) printf '%s\n' "$line" >> "$work/$part.b64" ;;
 		esac
+		index=$((index + 1))
+		printf '__ARGON_ACK__ %s %s\n' "$name" "$index"
 	done
 	base64 -d < "$work/meta.b64" > "$work/meta" || continue
 	base64 -d < "$work/body.b64" > "$work/request-body" || continue

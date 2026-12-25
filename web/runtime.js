@@ -7,6 +7,7 @@ const releaseSelect={value:['23.05','24.10','25.12'].includes(series)?series:'24
 let language=params.get('language')==='ru'?'ru':'en';
 let terminal;
 let wakeGuest=()=>{};
+let serialTx=null;
 let consoleOpen=false,consoleBacklog=[],consoleBytes=0;
 function displaySerial(bytes){
   if(consoleOpen){terminal?.write(bytes);return;}
@@ -127,6 +128,15 @@ function consumeBridgeSerial(bytes){
     serialBootStage=2;setGuestState('connecting');
   }
   if(serialBridgeBuffer.includes('__ARGON_BRIDGE_READY__'))serialBridgeReady=true;
+  const ackPattern=/__ARGON_ACK__ ([a-f0-9-]+) (\d+)\n/g;
+  let ack;
+  while((ack=ackPattern.exec(serialBridgeBuffer))){
+    if(serialTx?.token===ack[1] && serialTx.index===Number(ack[2])){
+      const next=serialTx.lines[serialTx.index++];
+      if(next!==undefined)wakeGuest(next+'\r');
+      if(serialTx.index>serialTx.lines.length)serialTx=null;
+    }
+  }
   const pattern=/__ARGON_BEGIN__ ([a-z0-9-]+) (\d+)\n__ARGON_HEADERS__\n([\s\S]*?)__ARGON_BODY__\n([\s\S]*?)__ARGON_END__ \1(?:\n|$)/;
   let match;
   const decode=value=>Uint8Array.from(atob(value.replace(/\s/g,'')),char=>char.charCodeAt(0));
@@ -158,16 +168,17 @@ function bridgeRequest(message,port){
   headers.push(`X-ArgonDash-Language: ${language}`);
   headers.push(language==='ru'?'Accept-Language: ru-RU,ru;q=0.9,en;q=0.7':'Accept-Language: en-US,en;q=0.9,ru;q=0.7');
   const meta=[token,message.method,message.path,...headers].join('\n')+'\n';
-  const lines=value=>(value.match(/.{1,512}/g)||[]).join('\r');
+  const chunks=value=>value.match(/.{1,512}/g)||[];
   const body=message.body?encode64(new Uint8Array(message.body)):'';
+  const lines=[...chunks(encode64(new TextEncoder().encode(meta))),'__ARGON_BODY__',...chunks(body),'__ARGON_END__'];
   const timer=setTimeout(()=>{
-    pendingBridgeRequests.delete(token);freeBridgeSlots.add(id);
+    pendingBridgeRequests.delete(token);freeBridgeSlots.add(id);serialTx=null;
     port.postMessage({error:'OpenWrt request timed out'});port.close();
   },300000);
   pendingBridgeRequests.set(token,{id,port,message,timer});
   try{
-    wakeGuest('__ARGON_REQUEST__ '+token+'\r'+lines(encode64(new TextEncoder().encode(meta)))+'\r__ARGON_BODY__\r'+
-      (body?lines(body)+'\r':'')+'__ARGON_END__\r');
+    serialTx={token,lines,index:0};
+    wakeGuest('__ARGON_REQUEST__ '+token+'\r');
   }catch(error){
     clearTimeout(timer);pendingBridgeRequests.delete(token);freeBridgeSlots.add(id);
     port.postMessage({error:String(error)});port.close();
