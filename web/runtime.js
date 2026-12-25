@@ -232,6 +232,7 @@ async function runMailbox(message,port){
     const header=new Uint8Array(4096);
     header.set(serialEncoder.encode('REQ '+token+' '+meta.length+' '+body.length+'\n'));
     mailboxIO(0,header);
+    wakeGuest('__ARGON_MAILBOX__\r');
     window.argondashMailboxDebug={stage:'request-written',token,header:new TextDecoder().decode(mailboxIO(0,128))};
     bridgeDiagnostics.requests++;
     const deadline=Date.now()+300000;

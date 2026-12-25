@@ -25,9 +25,11 @@ dd if="$dev" of="$work/check" bs=4096 count=1 iflag=direct 2>/dev/null || exit 1
 echo '__ARGON_BRIDGE_READY__'
 cr=$(printf '\r')
 while :; do
-  dd if="$dev" of="$work/header" bs=4096 count=1 iflag=direct 2>/dev/null || exit 1
+  IFS= read -r signal < /dev/ttyAMA0 || continue
+  [ "$signal" = __ARGON_MAILBOX__ ] || continue
+  dd if="$dev" of="$work/header" bs=4096 count=1 iflag=direct || { echo __ARGON_MAILBOX_READ_FAILED__; continue; }
   IFS=' ' read -r magic name metalen bodylen < "$work/header"
-  if [ "$magic" != REQ ]; then sleep 0.1; continue; fi
+  if [ "$magic" != REQ ]; then echo __ARGON_MAILBOX_EMPTY__; continue; fi
   echo "__ARGON_MAILBOX_REQUEST__"
   case "$name" in *[!a-f0-9-]*|'') exit 1 ;; esac
   case "$metalen:$bodylen" in *[!0-9:]*) exit 1 ;; esac
