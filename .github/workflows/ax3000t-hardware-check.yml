@@ -45,7 +45,7 @@ jobs:
         run: |
           mkdir -p work
           python3 tests/quick.py --limit 720 -P xiaomi-mi-router-ax3000t -n "$PWD/nand-test" --log "$PWD/work/boot.log" \
-            'Linux version@300' 'Please press Enter to activate this console@360' '>' 'root@' \
+            'Linux version@300' 'Please press Enter to activate this console@360' '>' 'root@.*#' '!3' \
             ">wget -qO /tmp/argon-luci.js http://127.0.0.1/luci-static/resources/luci.js && test -s /tmp/argon-luci.js && printf '\\n%s%s\\n' ARGON_LUCI_ OK" 'ARGON_LUCI_OK@120'
       - name: Save boot log
         if: always()
