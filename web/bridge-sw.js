@@ -31,7 +31,10 @@ self.addEventListener('fetch',event=>{
   const url=new URL(event.request.url);
   if(url.origin!==self.location.origin||!url.pathname.startsWith(self.registration.scope.replace(self.location.origin,'')))return;
   if(url.pathname.startsWith(prefix)){
-    event.respondWith(proxyRequest(event.request,event.clientId,url));
+    event.respondWith(proxyRequest(event.request,event.clientId,url).catch(error=>{
+      console.error('LuCI bridge failed',error);
+      return new Response('LuCI bridge unavailable',{status:503});
+    }));
     return;
   }
   event.respondWith(fetch(event.request).then(withIsolationHeaders));
