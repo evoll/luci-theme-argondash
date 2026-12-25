@@ -22,7 +22,7 @@ match = re.search(r'(?ms)^config MTK_FILOGIC\n.*?(?=^config |\Z)', config)
 if not match:
     raise SystemExit('Upstream Filogic Kconfig entry missing')
 target = wasm / 'hw/arm/Kconfig'
-target.write_text(target.read_text() + '\n' + match.group())
+target.write_text(target.read_text() + '\n' + match.group().replace('select SERIAL_MM', 'select SERIAL'))
 meson = wasm / 'hw/arm/meson.build'
 source = meson.read_text()
 marker = "hw_arch += {'arm': arm_ss}"
