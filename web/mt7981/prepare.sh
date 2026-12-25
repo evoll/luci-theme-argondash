@@ -25,6 +25,8 @@ build = wasm / 'hw/arm/filogic/meson.build'
 build.write_text(build.read_text().replace('arm_common_ss', 'arm_ss'))
 # QEMU 8.2 predates the system/ and serial-mm header reorganisation.
 headers = {
+    'qobject/qlist.h': 'qapi/qmp/qlist.h',
+    'qobject/qdict.h': 'qapi/qmp/qdict.h',
     'system/dma.h': 'sysemu/dma.h',
     'system/address-spaces.h': 'exec/address-spaces.h',
     'system/system.h': 'sysemu/sysemu.h',
@@ -37,6 +39,8 @@ for source_file in (wasm / 'hw/arm/filogic').glob('*.[ch]'):
     contents = source_file.read_text()
     for old, new in headers.items():
         contents = contents.replace('"' + old + '"', '"' + new + '"')
+    contents = re.sub(r'device_class_set_legacy_reset\((\w+),\s*(\w+)\);', r'\1->reset = \2;', contents)
+    contents = re.sub(r'(ObjectClass\s*\*\s*\w+\s*,\s*)const void\s*\*', r'\1void *', contents)
     source_file.write_text(contents)
 target = wasm / 'hw/arm/Kconfig'
 target.write_text(target.read_text() + '\n' + match.group().replace('select SERIAL_MM', 'select SERIAL'))
