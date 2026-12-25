@@ -89,6 +89,7 @@ let serialBridgeBuffer='';
 let serialLog='';
 window.argondashSerialLog=()=>serialLog;
 let serialBridgeReady=false;
+let fileBridgeReady=false;
 let serialBootStage=0;
 const serialDecoder=new TextDecoder();
 const bridgeDiagnostics=window.argondashBridgeDiagnostics={requests:0,responses:0,last:null,error:null};
@@ -171,6 +172,25 @@ function consumeBridgeSerial(bytes){
     if(line.includes('argondash-webbridge: 9P mounted') && serialBootStage<2){
       serialBootStage=2;setGuestState('connecting');
     }
+    if(line==='__ARGON_FILE_READY__'){fileBridgeReady=true;bridgeDiagnostics.transport='9p';continue;}
+    const fileDone=/^__ARGON_FILE_DONE__ ([a-f0-9-]+) (\d+)$/.exec(line);
+    if(fileDone){
+      const token=fileDone[1], fs=window.argondashModule?.FS;
+      try{
+        const base='/.wasmenv/argondash-bridge';
+        const headers=new TextDecoder().decode(fs.readFile(base+'/responses/'+token+'.headers'));
+        const body=fs.readFile(base+'/responses/'+token+'.body');
+        finishBridgeResponse(token,Number(fileDone[2]),headers,body);
+      }catch(error){
+        bridgeDiagnostics.error=String(error);
+        finishBridgeResponse(token,502,'',serialEncoder.encode('Invalid guest file response'));
+      }finally{
+        for(const suffix of ['requests/'+token+'.meta','requests/'+token+'.body','responses/'+token+'.headers','responses/'+token+'.body']){
+          try{fs?.unlink('/.wasmenv/argondash-bridge/'+suffix)}catch{}
+        }
+      }
+      continue;
+    }
     if(line==='__ARGON_BRIDGE_READY__'){serialBridgeReady=true;continue;}
     // During a request the guest may echo transmitted base64 before its ACK.
     if(pendingBridgeRequests.size || line.startsWith('__ARGON_'))continue;
@@ -222,6 +242,20 @@ function bridgeRequest(message,port){
   },300000);
   pendingBridgeRequests.set(token,{id,port,message,timer});
   try{
+    const fs=window.argondashModule?.FS;
+    if(fileBridgeReady && fs){
+      const base='/.wasmenv/argondash-bridge/requests/'+token;
+      try{
+        fs.writeFile(base+'.meta',meta);
+        if(message.body)fs.writeFile(base+'.body',new Uint8Array(message.body));
+        wakeGuest('__ARGON_FILE_REQUEST__ '+token+'\r');
+        return;
+      }catch(error){
+        bridgeDiagnostics.fileError=String(error);
+        fileBridgeReady=false;
+        for(const suffix of ['.meta','.body'])try{fs.unlink(base+suffix)}catch{}
+      }
+    }
     serialTx={token,lines,index:0};
     wakeGuest('__ARGON_REQUEST__ '+token+'\r');
   }catch(error){

@@ -27,32 +27,56 @@ if grep -q 'argondash_snapshot=1' /proc/cmdline; then
 	echo '__ARGON_SNAPSHOT_POINT__'
 	IFS= read -r resume < /dev/ttyAMA0 || exit 1
 fi
+# Prefer the shared filesystem for HTTP payloads; retain serial framing as a fallback.
+shared=/mnt/wasm0
+mkdir -p "$shared"
+if mount -t 9p -o trans=virtio,version=9p2000.L,cache=none wasm0 "$shared" 2>/dev/null &&
+   [ -d "$shared/argondash-bridge/requests" ] && [ -d "$shared/argondash-bridge/responses" ]; then
+	file_bridge=1
+	echo "__ARGON_FILE_READY__"
+else
+	file_bridge=0
+fi
 echo "__ARGON_BRIDGE_READY__"
 while :; do
 	IFS= read -r message < /dev/ttyAMA0 || continue
+	file_mode=0
 	case "$message" in
+		__ARGON_FILE_REQUEST__\ *) name=${message##* }; file_mode=1 ;;
 		__ARGON_REQUEST__\ *) name=${message##* } ;;
 		''|__ARGON_WAKE__) continue ;;
 		*) /bin/ash -c "$message" </dev/ttyAMA0 >/dev/ttyAMA0 2>&1; continue ;;
 	esac
 	case "$name" in *[!a-f0-9-]*|'') continue ;; esac
-	: > "$work/meta.b64"
-	: > "$work/body.b64"
-	part=meta
-	index=0
-	printf '__ARGON_ACK__ %s %s\n' "$name" "$index"
-	while IFS= read -r line < /dev/ttyAMA0; do
-		case "$line" in
-			__ARGON_BODY__) part=body ;;
-			__ARGON_END__) break ;;
-			*) printf '%s\n' "$line" >> "$work/$part.b64" ;;
-		esac
-		index=$((index + 1))
+	if [ "$file_mode" = 1 ]; then
+		[ "$file_bridge" = 1 ] || continue
+		request_dir="$shared/argondash-bridge/requests"
+		[ -f "$request_dir/$name.meta" ] || continue
+		cp "$request_dir/$name.meta" "$work/meta" || continue
+		if [ -f "$request_dir/$name.body" ]; then
+			cp "$request_dir/$name.body" "$work/request-body" || continue
+		else
+			: > "$work/request-body"
+		fi
+	else
+		: > "$work/meta.b64"
+		: > "$work/body.b64"
+		part=meta
+		index=0
 		printf '__ARGON_ACK__ %s %s\n' "$name" "$index"
-	done
-	echo "__ARGON_FRAME_RECEIVED__"
-	base64 -d < "$work/meta.b64" > "$work/meta" || continue
-	base64 -d < "$work/body.b64" > "$work/request-body" || continue
+		while IFS= read -r line < /dev/ttyAMA0; do
+			case "$line" in
+				__ARGON_BODY__) part=body ;;
+				__ARGON_END__) break ;;
+				*) printf '%s\n' "$line" >> "$work/$part.b64" ;;
+			esac
+			index=$((index + 1))
+			printf '__ARGON_ACK__ %s %s\n' "$name" "$index"
+		done
+		echo "__ARGON_FRAME_RECEIVED__"
+		base64 -d < "$work/meta.b64" > "$work/meta" || continue
+		base64 -d < "$work/body.b64" > "$work/request-body" || continue
+	fi
 	echo "__ARGON_FRAME_DECODED__"
 	{
 		IFS= read -r token || { echo "__ARGON_META_READ_FAILED__"; continue; }
@@ -106,6 +130,13 @@ while :; do
 	esac
 	echo "__ARGON_HTTP_DONE__"
 	case "$status" in ''|*[!0-9]*) status=502 ;; esac
+	if [ "$file_mode" = 1 ]; then
+		response_dir="$shared/argondash-bridge/responses"
+		cp "$work/headers" "$response_dir/$name.headers" &&
+		cp "$work/body" "$response_dir/$name.body" &&
+			printf '\n__ARGON_FILE_DONE__ %s %s\n' "$name" "$status"
+		continue
+	fi
 	printf '\n__ARGON_BEGIN__ %s %s\n' "$name" "$status"
 	echo "__ARGON_HEADERS__"
 	base64 < "$work/headers"

@@ -262,10 +262,12 @@ try {
       assert.ok(action?.startsWith('/luci-theme-argondash/__luci__/'), 'Login action must retain the Pages prefix');
       assert.equal((action.match(/luci-theme-argondash/g) || []).length, 1, 'Login action must not duplicate the Pages prefix');
       await submit.click();
-      await page.waitForFunction(() => {
-        const doc = document.querySelector('#runtime')?.contentDocument?.querySelector('#luci')?.contentDocument;
-        return /log out|logout|no password set|go to password configuration|status/i.test(doc?.body?.innerText || '') && !doc?.querySelector('input[name="luci_password"]');
-      }, null, { timeout: 180_000 });
+      // A login page or a static JS file alone does not establish a working dashboard.
+      await frame.locator('input[name="luci_password"]').waitFor({ state: 'hidden', timeout: 300_000 });
+      await frame.locator('.Dashboard .section-content').first().waitFor({ state: 'visible', timeout: 300_000 });
+      const transport = await page.locator('#runtime').evaluate(element =>
+        element.contentWindow.argondashBridgeDiagnostics?.transport);
+      assert.equal(transport, '9p', 'Browser must use the shared filesystem transport');
 
       const dashboard = await page.locator('#runtime').evaluate(async element => {
         const win = element.contentWindow;
