@@ -49,6 +49,8 @@ for series in ("23.05", "24.10", "25.12"):
                         f.seek(4096); f.write(meta)
                         f.seek(131072); f.write(body)
                         f.seek(0); f.write(f"REQ {token} {len(meta)} {len(body)}\n".encode().ljust(4096, b"\0"))
+                        proc.stdin.write(b"__ARGON_MAILBOX__\n")
+                        proc.stdin.flush()
                         result = []
                         def done():
                             f.seek(0)
