@@ -31,3 +31,11 @@ if source.count(marker) != 1:
 meson.write_text(source.replace(marker, "subdir('filogic')\n" + marker, 1))
 PYIMPORT
 echo 'Imported upstream Filogic model; Emscripten compilation will expose QEMU API differences.'
+
+echo 'Imported Kconfig:'
+sed -n '/^config MTK_FILOGIC/,/^config /p' "$wasm/hw/arm/Kconfig"
+(
+  cd "$wasm"
+  python3 scripts/minikconf.py --defconfig /tmp/argon-devices.mak /tmp/argon-devices.d \
+    configs/devices/aarch64-softmmu/default.mak Kconfig CONFIG_VIRTFS=y CONFIG_TCG=y CONFIG_AARCH64=y
+)
