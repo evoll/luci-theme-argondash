@@ -5,7 +5,7 @@ const prefix=new URL('__luci__/',self.registration.scope).pathname;
 
 self.addEventListener('message',event=>{
   if(event.data?.type==='argondash-ping'){
-    event.ports[0]?.postMessage({version:'runtime-v2'});return;
+    event.ports[0]?.postMessage({version:'runtime-v3'});return;
   }
   if(event.data?.type==='argondash-series'&&event.source?.id){
     const series=event.data.series;
@@ -110,7 +110,7 @@ async function proxyRequest(request,clientId,url){
   if(cookiesChanged)await saveCookieJar(client.id,jar);
   if(upstream.status>=300&&upstream.status<400&&responseHeaders.has('location')){
     let location=responseHeaders.get('location');
-    if(location?.startsWith('/'))location=root+location;
+    if(location?.startsWith('/')&&!location.startsWith(root+'/'))location=root+location;
     else if(location)location=location.replace(/^https?:\/\/(?:192\.168\.1\.1|localhost)(?::\d+)?/i,root);
     if(location)responseHeaders.set('location',location);
   }
@@ -215,17 +215,19 @@ async function getSeries(id){
   return null;
 }
 function rewriteLuciText(text,root){
+  // Rewrite HTML attributes first, then standalone URLs in scripts and CSS.
+  // Already-prefixed paths must never be prefixed a second time.
+  const escaped=root.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+  const unprefixed=new RegExp('(?<!'+escaped+')/(cgi-bin|luci-static)/','g');
   return text
-      .replaceAll('http://192.168.1.1',root)
-      .replaceAll('https://192.168.1.1',root)
-      .replaceAll('/cgi-bin/',`${root}/cgi-bin/`)
-      .replaceAll('/luci-static/',`${root}/luci-static/`)
-      .replace(/(["'])\/ubus(\/?)\1/g,(_,quote,slash)=>`${quote}${root}/ubus${slash}${quote}`)
-      .replaceAll('href="/"',`href="${root}/"`)
-      .replaceAll("href='/",`href='${root}/`)
-      .replaceAll('action="/',`action="${root}/`)
-      .replaceAll("action='/",`action='${root}/`);
-
+    .replaceAll('http://192.168.1.1',root)
+    .replaceAll('https://192.168.1.1',root)
+    .replace(/\b(href|action)=(["'])(\/(?!\/)[^"']*)\2/g,(match,attr,quote,path)=>{
+      if(path===root||path.startsWith(root+'/'))return match;
+      return attr+'='+quote+root+path+quote;
+    })
+    .replace(unprefixed,(_,directory)=>root+'/'+directory+'/')
+    .replace(/(["'])\/ubus(\/?)\1/g,(_,quote,slash)=>quote+root+'/ubus'+slash+quote);
 }
 async function loadStaticArchive(series){
   if(!staticArchives.has(series)){
