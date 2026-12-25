@@ -234,7 +234,12 @@ function retryWithoutFileBridge(token,reason){
   for(const suffix of ['requests/'+token+'.meta','requests/'+token+'.body','responses/'+token+'.headers','responses/'+token+'.body']){
     try{fs?.unlink('/.wasmenv/argondash-bridge/'+suffix)}catch{}
   }
-  bridgeRequest(pending.message,pending.port);
+  if(['GET','HEAD'].includes(pending.message.method)||reason==='Guest could not read shared request'){
+    bridgeRequest(pending.message,pending.port);
+  }else{
+    pending.port.postMessage({error:'Request outcome is unknown. Reload the page before retrying.'});
+    pending.port.close();
+  }
 }
 function bridgeRequest(message,port){
   if(!message.probe && warmLogin && warmLogin.language===language &&
