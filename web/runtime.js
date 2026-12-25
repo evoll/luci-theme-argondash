@@ -185,6 +185,13 @@ function consumeBridgeSerial(bytes){
     displaySerial(serialEncoder.encode(visible));
   }
 }
+// xterm-pty only releases the next output chunk after this callback.
+function handleSerialWrite([bytes,flush]){
+  try{
+    const data=typeof bytes==='string'?serialEncoder.encode(bytes):bytes;
+    consumeBridgeSerial(data);
+  }finally{flush();}
+}
 function encode64(bytes){
   let binary='';
   for(let i=0;i<bytes.length;i+=8192)binary+=String.fromCharCode(...bytes.subarray(i,i+8192));
@@ -331,10 +338,7 @@ async function startDemo(){
       else if(input==='\x7f')terminal.write('\b \b');
       else if(!input.startsWith('\x1b'))terminal.write(input);
     });
-    master.onWrite(([bytes])=>{
-      const data=typeof bytes==='string'?new TextEncoder().encode(bytes):bytes;
-      consumeBridgeSerial(data);
-    });
+    master.onWrite(handleSerialWrite);
     say('starting');
     const Module={
       noInitialRun:false,

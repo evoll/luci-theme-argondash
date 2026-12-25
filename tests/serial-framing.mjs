@@ -33,5 +33,10 @@ assert.equal(new TextDecoder().decode(responses[0][3]),'Привет '.repeat(20
 assert.equal(visible.join(''),'Linux boot\r\n');
 feed('root@OpenWrt:~#\n');
 assert.ok(visible.join('').includes('root@OpenWrt'));
+let acknowledgements=0;
+ctx.handleSerialWrite([new TextEncoder().encode('another chunk\n'),()=>acknowledgements++]);
+ctx.handleSerialWrite([new TextEncoder().encode('second chunk\n'),()=>acknowledgements++]);
+assert.equal(acknowledgements,2);
+assert.ok(visible.join('').includes('second chunk'));
 console.log('Serial framing tests passed');
 
