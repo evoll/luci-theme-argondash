@@ -41,27 +41,64 @@ jobs:
         run: |
           bash tools/prepare-nand.sh --parts 'BL2:0x100000,Nvram:0x40000,Bdata:0x40000,Factory:0x200000,FIP:0x200000,crash:0x40000,crash_log:0x40000,ubi:0x7000000,KF:0x40000,reserved:-' \
             xiaomi_mi-router-ax3000t '${{ matrix.version }}' "$PWD/nand-test"
-      - name: Separate serial console from QEMU monitor
-        run: |
-          python3 - <<'PYTHON'
-          from pathlib import Path
-          path = Path("tests/quick.py")
-          source = path.read_text()
-          assert "mux=on,host=" in source and '"-mon", "chardev=con"' in source
-          source = source.replace("mux=on,host=", "host=")
-          source = source.replace('"-mon", "chardev=con"', '"-monitor", "none"')
-          path.write_text(source)
-          PYTHON
-      - name: Boot and check LuCI
+      - name: Boot and check LuCI through the emulated LAN
         run: |
           mkdir -p work
-          python3 tests/quick.py --limit 720 -P xiaomi-mi-router-ax3000t -n "$PWD/nand-test" --log "$PWD/work/boot.log" \
-            'Linux version@300' 'Please press Enter to activate this console@360' '>' 'root@.*#' '!3' \
-            ">wget -qO /tmp/argon-luci.js http://127.0.0.1/luci-static/resources/luci.js && test -s /tmp/argon-luci.js && printf '\\n%s%s\\n' ARGON_LUCI_ OK" 'ARGON_LUCI_OK@120'
+          python3 - <<'PYTHON'
+          import os, select, signal, socket, subprocess, time, urllib.error, urllib.request
+          from pathlib import Path
+          sockpath = str(Path("work/serial.sock").resolve())
+          with open("work/boot.log", "wb") as log, open("work/launcher.log", "wb") as launcher:
+              proc = subprocess.Popen(
+                  ["bash", "./emulator.sh", "-P", "xiaomi-mi-router-ax3000t",
+                   "-n", str(Path("nand-test").resolve()), "-w", "none", "-l", "user",
+                   "-o", "lan-forwards=18080:80", "-S", sockpath, "-L", "none"],
+                  stdout=launcher, stderr=subprocess.STDOUT, start_new_session=True)
+              serial = None
+              tail = b""
+              try:
+                  deadline = time.monotonic() + 420
+                  while time.monotonic() < deadline and proc.poll() is None:
+                      if serial is None:
+                          try:
+                              serial = socket.socket(socket.AF_UNIX)
+                              serial.connect(sockpath)
+                          except OSError:
+                              serial.close()
+                              serial = None
+                      if serial and select.select([serial], [], [], 1)[0]:
+                          data = serial.recv(65536)
+                          if data:
+                              log.write(data)
+                              log.flush()
+                              tail = (tail + data)[-4096:]
+                          else:
+                              serial.close()
+                              serial = None
+                      try:
+                          with urllib.request.urlopen("http://127.0.0.1:18080/luci-static/resources/luci.js", timeout=3) as response:
+                              body = response.read()
+                              if response.status == 200 and body:
+                                  print("LuCI JavaScript served through emulated LAN:", len(body), "bytes")
+                                  break
+                      except (OSError, urllib.error.URLError):
+                          pass
+                      time.sleep(2)
+                  else:
+                      raise SystemExit("LuCI did not respond; inspect boot.log and launcher.log")
+              finally:
+                  if serial:
+                      serial.close()
+                  try:
+                      os.killpg(proc.pid, signal.SIGTERM)
+                  except ProcessLookupError:
+                      pass
+                  proc.wait(timeout=15)
+          PYTHON
       - name: Save boot log
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: ax3000t-${{ matrix.version }}-log
-          path: work/boot.log
+          path: work/*.log
           if-no-files-found: warn
