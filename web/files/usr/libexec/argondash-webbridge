@@ -11,6 +11,8 @@ cr=$(printf '\r')
 stty -echo < /dev/ttyAMA0 2>/dev/null || true
 ip link set lo up 2>/dev/null || true
 ip addr add 127.0.0.1/8 dev lo 2>/dev/null || true
+uci -q set luci.main.lang=auto
+uci -q commit luci
 /etc/init.d/uhttpd start
 if grep -q 'argondash_snapshot=1' /proc/cmdline; then
 	# Populate the guest's filesystem cache with the LuCI login page.
@@ -82,16 +84,14 @@ while :; do
 			done < "$work/meta"
 			echo "__ARGON_HEADERS_PARSED__"
 			set -- "$@" --header "@$work/request-headers"
-			if [ -n "$requested_lang" ] && [ "$(uci -q get luci.main.lang)" != "$requested_lang" ]; then
-				uci -q set "luci.main.lang=$requested_lang"
-				uci -q commit luci
-			fi
 			[ ! -s "$work/request-body" ] || set -- "$@" --data-binary "@$work/request-body"
 			echo "__ARGON_HTTP_START__"
-			status=$(curl "$@" "http://127.0.0.1$path" 2>"$work/error") || {
+			if curl "$@" "http://127.0.0.1$path" > "$work/status" 2>"$work/error"; then
+				IFS= read -r status < "$work/status" || true
+			else
 				status=502
 				cat "$work/error" > "$work/body"
-			}
+			fi
 			;;
 	esac
 	echo "__ARGON_HTTP_DONE__"
