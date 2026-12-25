@@ -66,20 +66,10 @@ while :; do
 			set -- --silent --show-error --retry 5 --retry-all-errors --retry-delay 2 --connect-timeout 10 --max-time 300 --request "$method" \
 				--dump-header "$work/headers" --output "$work/body" \
 				--write-out '%{http_code}' --header 'Host: 192.168.1.1'
-			requested_lang=
-			line_number=0
-			while IFS= read -r header || [ -n "$header" ]; do
-				line_number=$((line_number + 1))
-				[ "$line_number" -gt 3 ] || continue
-				[ -n "$header" ] || continue
-				case "$header" in
-					"X-ArgonDash-Language: ru") requested_lang=ru; continue ;;
-					"X-ArgonDash-Language: en") requested_lang=en; continue ;;
-					[Hh][Oo][Ss][Tt]:*|[Cc][Oo][Nn][Tt][Ee][Nn][Tt]-[Ll][Ee][Nn][Gg][Tt][Hh]:*|[Cc][Oo][Nn][Nn][Ee][Cc][Tt][Ii][Oo][Nn]:*) continue ;;
-					*"$cr"*) continue ;;
-				esac
-				set -- "$@" --header "$header"
-			done < "$work/meta"
+			# Parse the request once. Some ash versions retain the last value on EOF.
+			requested_lang=$(awk 'NR > 3 && $0 == "X-ArgonDash-Language: ru" { print "ru"; exit } NR > 3 && $0 == "X-ArgonDash-Language: en" { print "en"; exit }' "$work/meta")
+			awk 'NR > 3 && length($0) && tolower($0) !~ /^(host|content-length|connection|x-argondash-language):/ && index($0, sprintf("%c", 13)) == 0 { print }' "$work/meta" > "$work/request-headers"
+			set -- "$@" --header "@$work/request-headers"
 			if [ -n "$requested_lang" ] && [ "$(uci -q get luci.main.lang)" != "$requested_lang" ]; then
 				uci -q set "luci.main.lang=$requested_lang"
 				uci -q commit luci
