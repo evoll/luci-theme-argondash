@@ -295,7 +295,7 @@ try {
         const frame = runtime?.document.querySelector('#luci');
         const module = runtime?.argondashModule;
         return JSON.stringify({
-          bridgeDiagnostics:runtime?.argondashBridgeDiagnostics, mailboxDebug:runtime?.argondashMailboxDebug, mailboxStage:runtime?.argondashMailboxStage,
+          bridgeDiagnostics:runtime?.argondashBridgeDiagnostics,
           serial:runtime?.argondashSerialLog?.(),
           bridgeFiles: (()=>{try{
             const fs=module.FS,base='/.wasmenv/argondash-bridge';

@@ -83,6 +83,7 @@ async function registerBridge(){
   if(!crossOriginIsolated)throw new Error('Cross-origin isolation is not active');
 }
 
+const bridgeQueue=[];
 const freeBridgeSlots=new Set(Array.from({length:1},(_,i)=>String(i).padStart(2,'0')));
 const pendingBridgeRequests=new Map();
 let serialBridgeBuffer='';
@@ -92,17 +93,19 @@ let serialBridgeReady=false;
 let serialBootStage=0;
 const serialDecoder=new TextDecoder();
 const bridgeDiagnostics=window.argondashBridgeDiagnostics={requests:0,responses:0,last:null,error:null};
-function finishBridgeResponse(token,status,headers,body){
+async function finishBridgeResponse(token,status,headers,body){
   const pending=pendingBridgeRequests.get(token);
   if(!pending)return;
   bridgeDiagnostics.responses++;
   bridgeDiagnostics.last={token,status,matched:true,headerLength:headers.length,bodyLength:body.length};
   pendingBridgeRequests.delete(token);
   freeBridgeSlots.add(pending.id);
+  if(bridgeQueue.length){const next=bridgeQueue.shift();queueMicrotask(()=>bridgeRequest(next.message,next.port));}
   clearTimeout(pending.timer);
   try{
+    const decoded=await new Response(new Blob([body]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
     if(!pending.message.probe && pending.message.path.startsWith('/cgi-bin/luci')){
-      const loginHtml=status===403?new TextDecoder().decode(body):'';
+      const loginHtml=status===403?new TextDecoder().decode(decoded):'';
       const isLoginPage=status===403&&loginHtml.includes('form-login')&&loginHtml.includes('luci_password');
       if(status===200||isLoginPage){
         if(luciNavigationLanguage!==language){luciReady=true;sendGuestLanguage();}
@@ -112,7 +115,7 @@ function finishBridgeResponse(token,status,headers,body){
         }
       }else if(status>=500)scheduleLuCIRetry();
     }
-    const payload=body.buffer.slice(body.byteOffset,body.byteOffset+body.byteLength);
+    const payload=decoded;
     pending.port.postMessage({status,headers,body:payload},[payload]);
   }catch(error){bridgeDiagnostics.error=String(error);pending.port.postMessage({error:String(error)});}
   pending.port.close();
@@ -171,7 +174,6 @@ function consumeBridgeSerial(bytes){
     if(line.includes('argondash-webbridge: 9P mounted') && serialBootStage<2){
       serialBootStage=2;setGuestState('connecting');
     }
-    if(line.startsWith('__ARGON_MAILBOX_')){window.argondashMailboxStage=line;continue;}
     if(line==='__ARGON_BRIDGE_READY__'){serialBridgeReady=true;continue;}
     // During a request the guest may echo transmitted base64 before its ACK.
     if(pendingBridgeRequests.size || line.startsWith('__ARGON_'))continue;
@@ -198,66 +200,6 @@ function encode64(bytes){
   for(let i=0;i<bytes.length;i+=8192)binary+=String.fromCharCode(...bytes.subarray(i,i+8192));
   return btoa(binary);
 }
-window.argondashMailboxDebug={stage:'idle'};
-const mailboxQueue=[];
-let mailboxBusy=false;
-const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
-function mailboxIO(offset,bytesOrLength){
-  const fs=window.argondashModule?.FS;
-  if(!fs)throw new Error('QEMU filesystem unavailable');
-  const stream=fs.open('/pack/mailbox.raw','r+');
-  try{
-    if(typeof bytesOrLength==='number'){
-      const data=new Uint8Array(bytesOrLength);
-      const n=fs.read(stream,data,0,data.length,offset);
-      if(n!==data.length)throw new Error('Short mailbox read');
-      return data;
-    }
-    const n=fs.write(stream,bytesOrLength,0,bytesOrLength.length,offset);
-    if(n!==bytesOrLength.length)throw new Error('Short mailbox write');
-  }finally{fs.close(stream);}
-}
-async function runMailbox(message,port){
-  const token=crypto.randomUUID();
-  try{
-    const headers=message.headers.filter(h=>!/^accept-language:/i.test(h));
-    headers.push('X-ArgonDash-Language: '+language);
-    headers.push(language==='ru'?'Accept-Language: ru-RU,ru;q=0.9,en;q=0.7':'Accept-Language: en-US,en;q=0.9,ru;q=0.7');
-    const meta=serialEncoder.encode([token,message.method,message.path,...headers].join('\n')+'\n');
-    const body=message.body?new Uint8Array(message.body):new Uint8Array();
-    if(meta.length>65536||body.length>1048576)throw new Error('Request exceeds mailbox limit');
-    mailboxIO(0,new Uint8Array(4096));
-    mailboxIO(4096,meta);
-    if(body.length)mailboxIO(131072,body);
-    const header=new Uint8Array(4096);
-    header.set(serialEncoder.encode('REQ '+token+' '+meta.length+' '+body.length+'\n'));
-    mailboxIO(0,header);
-    wakeGuest('__ARGON_MAILBOX__\r');
-    window.argondashMailboxDebug={stage:'request-written',token,header:new TextDecoder().decode(mailboxIO(0,128))};
-    bridgeDiagnostics.requests++;
-    const deadline=Date.now()+300000;
-    while(Date.now()<deadline){
-      await pause(25);
-      const line=new TextDecoder().decode(mailboxIO(0,256)).split('\n',1)[0];
-      const match=/^DONE ([a-f0-9-]+) (\d+) (\d+) (\d+)$/.exec(line);
-      if(!match||match[1]!==token)continue;
-      window.argondashMailboxDebug={stage:'response',token};
-      const status=Number(match[2]),hl=Number(match[3]),bl=Number(match[4]);
-      if(hl>1048576||bl>16777216)throw new Error('Invalid mailbox response size');
-      const responseHeaders=new TextDecoder().decode(mailboxIO(2097152,hl));
-      const responseBody=mailboxIO(3145728,bl);
-      bridgeDiagnostics.responses++;
-      bridgeDiagnostics.last={status,headerLength:hl,bodyLength:bl};
-      if(!message.probe && message.path.startsWith('/cgi-bin/luci') && status===200){
-        luciReady=true;clearTimeout(luciWatchdog);setGuestState('ready');byId('boot-placeholder').hidden=true;
-      }
-      port.postMessage({status,headers:responseHeaders,body:responseBody.buffer},[responseBody.buffer]);
-      return;
-    }
-    throw new Error('OpenWrt mailbox timed out; request outcome is unknown');
-  }catch(error){bridgeDiagnostics.error=String(error);port.postMessage({error:String(error)});}
-  finally{port.close();}
-}
 function bridgeRequest(message,port){
   if(!message.probe && warmLogin && warmLogin.language===language &&
      message.method==='GET' && message.path==='/cgi-bin/luci/'){
@@ -266,13 +208,29 @@ function bridgeRequest(message,port){
     port.close();warmLogin=null;luciReady=true;clearTimeout(luciWatchdog);
     setGuestState('ready');byId('boot-placeholder').hidden=true;return;
   }
-  mailboxQueue.push({message,port});
-  if(mailboxBusy)return;
-  mailboxBusy=true;
-  (async()=>{
-    try{while(mailboxQueue.length){const next=mailboxQueue.shift();await runMailbox(next.message,next.port);}}
-    finally{mailboxBusy=false;}
-  })();
+  const id=freeBridgeSlots.values().next().value;
+  if(id===undefined){bridgeQueue.push({message,port});return;}
+  freeBridgeSlots.delete(id);bridgeDiagnostics.requests++;
+  const token=crypto.randomUUID();
+  const headers=message.headers.filter(header=>!/^accept-language:/i.test(header));
+  headers.push(`X-ArgonDash-Language: ${language}`);
+  headers.push(language==='ru'?'Accept-Language: ru-RU,ru;q=0.9,en;q=0.7':'Accept-Language: en-US,en;q=0.9,ru;q=0.7');
+  const meta=[token,message.method,message.path,...headers].join('\n')+'\n';
+  const chunks=value=>value.match(/.{1,512}/g)||[];
+  const body=message.body?encode64(new Uint8Array(message.body)):'';
+  const lines=[...chunks(encode64(new TextEncoder().encode(meta))),'__ARGON_BODY__',...chunks(body),'__ARGON_END__'];
+  const timer=setTimeout(()=>{
+    pendingBridgeRequests.delete(token);freeBridgeSlots.add(id);if(bridgeQueue.length){const next=bridgeQueue.shift();queueMicrotask(()=>bridgeRequest(next.message,next.port));}serialTx=null;
+    port.postMessage({error:'OpenWrt request timed out'});port.close();
+  },300000);
+  pendingBridgeRequests.set(token,{id,port,message,timer});
+  try{
+    serialTx={token,lines,index:0};
+    wakeGuest('__ARGON_REQUEST__ '+token+'\r');
+  }catch(error){
+    clearTimeout(timer);pendingBridgeRequests.delete(token);freeBridgeSlots.add(id);if(bridgeQueue.length){const next=bridgeQueue.shift();queueMicrotask(()=>bridgeRequest(next.message,next.port));}
+    port.postMessage({error:String(error)});port.close();
+  }
 }
 function scheduleLuCIRetry(){
   if(luciReady||luciRetryTimer||byId('luci').hidden)return;
@@ -377,7 +335,7 @@ async function startDemo(){
     };
     // Do not let console input corrupt an in-flight HTTP frame.
     terminal.onData(input=>{
-      if(!serialBridgeReady || mailboxBusy)return;
+      if(!serialBridgeReady || pendingBridgeRequests.size || serialFrame)return;
       wakeGuest(input);
       if(input==='\r')terminal.write('\r\n');
       else if(input==='\x7f')terminal.write('\b \b');
@@ -401,8 +359,8 @@ async function startDemo(){
         '-L','/pack','-machine','virt','-cpu','cortex-a57','-kernel','/pack/kernel.bin','-drive','if=virtio,format=raw,cache=unsafe,file=/pack/rootfs.ext4',
         '-append','console=ttyAMA0,115200 earlycon=pl011,mmio,0x9000000 root=/dev/vda rootfstype=ext4 rootwait rw loglevel=7 nokaslr no_console_suspend argondash_snapshot=1',
         '-incoming','file:/pack/state.mig',
-        '-drive','if=virtio,format=raw,cache=unsafe,file=/pack/mailbox.raw'],
-      preRun:[mod=>{mod.FS.mkdir('/pack');mod.FS.writeFile('/pack/mailbox.raw',new Uint8Array(24*1024*1024));mod.FS.writeFile('/pack/efi-virtio.rom',rom);mod.FS.writeFile('/pack/state.mig',migration);mod.FS.writeFile('/pack/kernel.bin',kernel);mod.FS.writeFile('/pack/rootfs.ext4',rootfs);}]
+        '-fsdev','local,id=wasm0,path=/.wasmenv,security_model=none','-device','virtio-9p-pci,fsdev=wasm0,mount_tag=wasm0'],
+      preRun:[mod=>{mod.FS.mkdir('/pack');mod.FS.mkdir('/.wasmenv');mod.FS.mkdir('/.wasmenv/argondash-bridge');mod.FS.writeFile('/pack/efi-virtio.rom',rom);mod.FS.writeFile('/pack/state.mig',migration);mod.FS.writeFile('/pack/kernel.bin',kernel);mod.FS.writeFile('/pack/rootfs.ext4',rootfs);mod.FS.mkdir('/.wasmenv/argondash-bridge/requests');mod.FS.mkdir('/.wasmenv/argondash-bridge/responses');mod.FS.writeFile('/.wasmenv/argondash-bridge/status','');}]
     };
     window.Module=Module;
     window.argondashModule=Module;

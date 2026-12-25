@@ -35,9 +35,8 @@ for series in ("23.05", "24.10", "25.12"):
         with gzip.open(directory / "rootfs.ext4.gz", "rb") as src, disk.open("wb") as dst:
             import shutil
             shutil.copyfileobj(src, dst)
-        bridge = tmp / "mailbox.raw"
-        with bridge.open("wb") as mailbox:
-            mailbox.truncate(24 * 1024 * 1024)
+        bridge = tmp / "bridge"
+        bridge.mkdir()
         state = tmp / "state"
         qmp = tmp / "qmp"
         log = tmp / "serial.log"
@@ -47,7 +46,8 @@ for series in ("23.05", "24.10", "25.12"):
                 "-kernel", str(directory / "kernel.bin"),
                 "-drive", f"if=virtio,format=raw,cache=unsafe,file={disk}",
                 "-append", "console=ttyAMA0,115200 earlycon=pl011,mmio,0x9000000 root=/dev/vda rootfstype=ext4 rootwait rw loglevel=7 nokaslr no_console_suspend argondash_snapshot=1",
-                "-drive", f"if=virtio,format=raw,cache=unsafe,file={bridge}",
+                "-fsdev", f"local,id=wasm0,path={bridge},security_model=none",
+                "-device", "virtio-9p-pci,fsdev=wasm0,mount_tag=wasm0",
                 "-qmp", f"unix:{qmp},server=on,wait=off"]
         with log.open("wb") as output:
             proc = subprocess.Popen(args, stdin=subprocess.PIPE, stdout=output, stderr=subprocess.STDOUT)

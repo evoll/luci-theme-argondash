@@ -1,99 +1,115 @@
 #!/bin/sh
+
 exec > /dev/console 2>&1
+echo 'argondash-webbridge: starting 9P bridge'
+
+# Prepare the serial HTTP bridge before the build-time snapshot.
+# This keeps startup independent of host filesystem reads and guest timers.
 work=/tmp/argondash-webbridge
 mkdir -p "$work"
+cr=$(printf '\r')
 stty -echo < /dev/ttyAMA0 2>/dev/null || true
 ip link set lo up 2>/dev/null || true
 ip addr add 127.0.0.1/8 dev lo 2>/dev/null || true
-for lang in ru en; do
-  uci -q set luci.main.lang="$lang"
-  uci -q commit luci
-  cp /etc/config/luci "$work/luci-$lang"
-done
+uci -q set luci.main.lang=ru
+uci -q commit luci
+cp /etc/config/luci "$work/luci-ru"
+uci -q set luci.main.lang=en
+uci -q commit luci
+cp /etc/config/luci "$work/luci-en"
 active_lang=en
 /etc/init.d/uhttpd start
 if grep -q 'argondash_snapshot=1' /proc/cmdline; then
-  find /usr /lib /bin /sbin /etc -type f -exec cat {} + > /dev/null 2>&1 || true
-  curl -s --max-time 60 -o /dev/null http://127.0.0.1/cgi-bin/luci/ || true
-  echo '__ARGON_SNAPSHOT_POINT__'
-  IFS= read -r resume < /dev/ttyAMA0 || exit 1
+	# Populate the guest's filesystem cache with the LuCI login page.
+	# Warm executable and library pages before migration.
+	find /usr /lib /bin /sbin /etc -type f -exec cat {} + > /dev/null 2>&1 || true
+	curl -s --max-time 60 -o /dev/null http://127.0.0.1/cgi-bin/luci/ || true
+	echo '__ARGON_SNAPSHOT_POINT__'
+	IFS= read -r resume < /dev/ttyAMA0 || exit 1
 fi
-# Direct I/O bypasses the guest block cache for the shared mailbox.
-dev=/dev/vdb
-while [ ! -b "$dev" ]; do sleep 1; done
-dd if="$dev" of="$work/check" bs=4096 count=1 iflag=direct 2>/dev/null || exit 1
-echo '__ARGON_BRIDGE_READY__'
-cr=$(printf '\r')
+echo "__ARGON_BRIDGE_READY__"
 while :; do
-  IFS= read -r signal < /dev/ttyAMA0 || continue
-  [ "$signal" = __ARGON_MAILBOX__ ] || continue
-  dd if="$dev" of="$work/header" bs=4096 count=1 iflag=direct || { echo __ARGON_MAILBOX_READ_FAILED__; continue; }
-  IFS=' ' read -r magic name metalen bodylen < "$work/header"
-  if [ "$magic" != REQ ]; then echo __ARGON_MAILBOX_EMPTY__; continue; fi
-  echo "__ARGON_MAILBOX_REQUEST__"
-  case "$name" in *[!a-f0-9-]*|'') exit 1 ;; esac
-  case "$metalen:$bodylen" in *[!0-9:]*) exit 1 ;; esac
-  [ "$metalen" -le 65536 ] && [ "$bodylen" -le 1048576 ] || exit 1
-  dd if="$dev" bs=4096 skip=1 count=16 iflag=direct 2>/dev/null | head -c "$metalen" > "$work/meta"
-  blocks=$(( (bodylen + 4095) / 4096 ))
-  if [ "$blocks" -gt 0 ]; then
-    dd if="$dev" bs=4096 skip=32 count="$blocks" iflag=direct 2>/dev/null | head -c "$bodylen" > "$work/request-body"
-  else
-    : > "$work/request-body"
-  fi
-  {
-    IFS= read -r token
-    IFS= read -r method
-    IFS= read -r path
-  } < "$work/meta"
-  [ "$token" = "$name" ] || exit 1
-  status=400
-  : > "$work/headers"
-  : > "$work/body"
-  case "$method:$path" in
-  	GET:/*|HEAD:/*|POST:/*|PUT:/*|PATCH:/*|DELETE:/*|OPTIONS:/*)
-  		set -- --silent --show-error --connect-timeout 10 --max-time 300 --request "$method" \
-  			--dump-header "$work/headers" --output "$work/body" \
-  			--write-out '%{http_code}' --header 'Host: 192.168.1.1'
-  		requested_lang=
-  		line_number=0
-  		: > "$work/request-headers"
-  		while IFS= read -r header; do
-  			line_number=$((line_number + 1))
-  			[ "$line_number" -gt 3 ] || continue
-  			case "$header" in
-  				"X-ArgonDash-Language: ru") requested_lang=ru ;;
-  				"X-ArgonDash-Language: en") requested_lang=en ;;
-  				[Hh][Oo][Ss][Tt]:*|[Cc][Oo][Nn][Tt][Ee][Nn][Tt]-[Ll][Ee][Nn][Gg][Tt][Hh]:*|[Cc][Oo][Nn][Nn][Ee][Cc][Tt][Ii][Oo][Nn]:*|'') ;;
-  				*"$cr"*) ;;
-  				*) printf '%s\n' "$header" >> "$work/request-headers" ;;
-  			esac
-  		done < "$work/meta"
-  		if [ -n "$requested_lang" ] && [ "$requested_lang" != "$active_lang" ]; then
-  			while IFS= read -r config_line; do
-  				printf '%s\n' "$config_line"
-  			done < "$work/luci-$requested_lang" > /etc/config/luci
-  			active_lang=$requested_lang
-  		fi
-  		set -- "$@" --header "@$work/request-headers"
-  		[ ! -s "$work/request-body" ] || set -- "$@" --data-binary "@$work/request-body"
-  		echo "__ARGON_HTTP_START__"
-  		if curl "$@" "http://127.0.0.1$path" > "$work/status" 2>"$work/error"; then
-  			IFS= read -r status < "$work/status" || true
-  		else
-  			status=502
-  			cat "$work/error" > "$work/body"
-  		fi
-  		;;
-  esac
-
-  headerlen=$(wc -c < "$work/headers")
-  bodylen=$(wc -c < "$work/body")
-  [ "$headerlen" -le 1048576 ] && [ "$bodylen" -le 16777216 ] || exit 1
-  case "$status" in ''|*[!0-9]*) status=502 ;; esac
-  dd if="$work/headers" of="$dev" bs=4096 seek=512 oflag=direct conv=notrunc,sync 2>/dev/null || exit 1
-  dd if="$work/body" of="$dev" bs=4096 seek=768 oflag=direct conv=notrunc,sync 2>/dev/null || exit 1
-  printf 'DONE %s %s %s %s\n' "$name" "$status" "$headerlen" "$bodylen" > "$work/header"
-  echo "__ARGON_MAILBOX_RESPONSE__"
-  dd if="$work/header" of="$dev" bs=4096 count=1 oflag=direct conv=notrunc,sync 2>/dev/null || exit 1
+	IFS= read -r message < /dev/ttyAMA0 || continue
+	case "$message" in
+		__ARGON_REQUEST__\ *) name=${message##* } ;;
+		''|__ARGON_WAKE__) continue ;;
+		*) /bin/ash -c "$message" </dev/ttyAMA0 >/dev/ttyAMA0 2>&1; continue ;;
+	esac
+	case "$name" in *[!a-f0-9-]*|'') continue ;; esac
+	: > "$work/meta.b64"
+	: > "$work/body.b64"
+	part=meta
+	index=0
+	printf '__ARGON_ACK__ %s %s\n' "$name" "$index"
+	while IFS= read -r line < /dev/ttyAMA0; do
+		case "$line" in
+			__ARGON_BODY__) part=body ;;
+			__ARGON_END__) break ;;
+			*) printf '%s\n' "$line" >> "$work/$part.b64" ;;
+		esac
+		index=$((index + 1))
+		printf '__ARGON_ACK__ %s %s\n' "$name" "$index"
+	done
+	echo "__ARGON_FRAME_RECEIVED__"
+	base64 -d < "$work/meta.b64" > "$work/meta" || continue
+	base64 -d < "$work/body.b64" > "$work/request-body" || continue
+	echo "__ARGON_FRAME_DECODED__"
+	{
+		IFS= read -r token || { echo "__ARGON_META_READ_FAILED__"; continue; }
+		IFS= read -r method || method=GET
+		IFS= read -r path || path=/
+	} < "$work/meta"
+	if [ "$token" != "$name" ]; then
+		printf '__ARGON_TOKEN_MISMATCH__ %s %s\n' "${#token}" "${#name}"
+		continue
+	fi
+	echo "__ARGON_TOKEN_OK__"
+	printf '__ARGON_REQUEST_METHOD__ %s\n' "$method"
+	status=400
+	: > "$work/headers"
+	: > "$work/body"
+	case "$method:$path" in
+		GET:/*|HEAD:/*|POST:/*|PUT:/*|PATCH:/*|DELETE:/*|OPTIONS:/*)
+			set -- --silent --show-error --connect-timeout 10 --max-time 300 --request "$method" \
+				--dump-header "$work/headers" --output "$work/body" \
+				--write-out '%{http_code}' --header 'Host: 192.168.1.1'
+			requested_lang=
+			line_number=0
+			: > "$work/request-headers"
+			while IFS= read -r header; do
+				line_number=$((line_number + 1))
+				[ "$line_number" -gt 3 ] || continue
+				case "$header" in
+					"X-ArgonDash-Language: ru") requested_lang=ru ;;
+					"X-ArgonDash-Language: en") requested_lang=en ;;
+					[Hh][Oo][Ss][Tt]:*|[Cc][Oo][Nn][Tt][Ee][Nn][Tt]-[Ll][Ee][Nn][Gg][Tt][Hh]:*|[Cc][Oo][Nn][Nn][Ee][Cc][Tt][Ii][Oo][Nn]:*|'') ;;
+					*"$cr"*) ;;
+					*) printf '%s\n' "$header" >> "$work/request-headers" ;;
+				esac
+			done < "$work/meta"
+			if [ -n "$requested_lang" ] && [ "$requested_lang" != "$active_lang" ]; then
+				while IFS= read -r config_line; do
+					printf '%s\n' "$config_line"
+				done < "$work/luci-$requested_lang" > /etc/config/luci
+				active_lang=$requested_lang
+			fi
+			set -- "$@" --header "@$work/request-headers"
+			[ ! -s "$work/request-body" ] || set -- "$@" --data-binary "@$work/request-body"
+			echo "__ARGON_HTTP_START__"
+			if curl "$@" "http://127.0.0.1$path" > "$work/status" 2>"$work/error"; then
+				IFS= read -r status < "$work/status" || true
+			else
+				status=502
+				cat "$work/error" > "$work/body"
+			fi
+			;;
+	esac
+	echo "__ARGON_HTTP_DONE__"
+	case "$status" in ''|*[!0-9]*) status=502 ;; esac
+	printf '\n__ARGON_BEGIN__ %s %s\n' "$name" "$status"
+	echo "__ARGON_HEADERS__"
+	base64 < "$work/headers"
+	echo "__ARGON_BODY__"
+	gzip -1 -c "$work/body" | base64
+	printf '\n__ARGON_END__ %s\n' "$name"
 done
