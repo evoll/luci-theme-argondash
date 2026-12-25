@@ -1,7 +1,7 @@
 const baseUrl=new URL('./',location.href);
 const translations = {
-  ru: {stop:'Стоп',release:'Версия OpenWrt',language:'Язык',demoLabel:'Демонстрация OpenWrt',eyebrow:'Интерактивная демонстрация',title:'OpenWrt с темой ArgonDash',lead:'Просмотрите OpenWrt с пользовательской системой Xiaomi Mi Router AX3000T на виртуальной ARM64-платформе. Выберите версию и язык.',start:'Запустить демонстрацию',startNote:'Первый запуск загружает образ и может занять несколько минут.',booting:'Запуск виртуального маршрутизатора…',console:'Консоль',hideConsole:'Скрыть консоль',footer:'Работающий экземпляр OpenWrt в браузере · ArgonDash и конфигуратор включены',loading:'Подготовка эмулятора…',registering:'Подключение локального моста…',fetching:'Загрузка образа OpenWrt…',starting:'Запуск гостевой системы…',connecting:'Ожидание ответа LuCI…',ready:'LuCI отвечает. Интерфейс загружен.',failed:'Не удалось запустить демонстрацию. Проверьте память браузера или остановите и запустите демо снова.'},
-  en: {stop:'Stop',release:'OpenWrt version',language:'Language',demoLabel:'OpenWrt demo',eyebrow:'Interactive demo',title:'OpenWrt with ArgonDash',lead:'Explore the Xiaomi Mi Router AX3000T OpenWrt userspace on a virtual ARM64 machine. Choose a release and language.',start:'Start demo',startNote:'The first launch downloads the image and may take a few minutes.',booting:'Starting virtual router…',console:'Console',hideConsole:'Hide console',footer:'Running OpenWrt instance in your browser · ArgonDash and its configurator included',loading:'Preparing emulator…',registering:'Connecting the local bridge…',fetching:'Loading OpenWrt image…',starting:'Starting guest system…',connecting:'Waiting for LuCI to respond…',ready:'LuCI is responding. Interface loaded.',failed:'Could not start the demo. Check available browser memory or stop and restart the demo.'}
+  ru: {services:'Linux запущен. Запуск служб OpenWrt…',stop:'Стоп',release:'Версия OpenWrt',language:'Язык',demoLabel:'Демонстрация OpenWrt',eyebrow:'Интерактивная демонстрация',title:'OpenWrt с темой ArgonDash',lead:'Просмотрите OpenWrt с пользовательской системой Xiaomi Mi Router AX3000T на виртуальной ARM64-платформе. Выберите версию и язык.',start:'Запустить демонстрацию',startNote:'Первый запуск загружает образ и может занять несколько минут.',booting:'Запуск виртуального маршрутизатора…',console:'Консоль',hideConsole:'Скрыть консоль',footer:'Работающий экземпляр OpenWrt в браузере · ArgonDash и конфигуратор включены',loading:'Подготовка эмулятора…',registering:'Подключение локального моста…',fetching:'Загрузка образа OpenWrt…',starting:'Запуск гостевой системы…',connecting:'Ожидание ответа LuCI…',ready:'LuCI отвечает. Интерфейс загружен.',failed:'Не удалось запустить демонстрацию. Проверьте память браузера или остановите и запустите демо снова.'},
+  en: {services:'Linux started. Starting OpenWrt services…',stop:'Stop',release:'OpenWrt version',language:'Language',demoLabel:'OpenWrt demo',eyebrow:'Interactive demo',title:'OpenWrt with ArgonDash',lead:'Explore the Xiaomi Mi Router AX3000T OpenWrt userspace on a virtual ARM64 machine. Choose a release and language.',start:'Start demo',startNote:'The first launch downloads the image and may take a few minutes.',booting:'Starting virtual router…',console:'Console',hideConsole:'Hide console',footer:'Running OpenWrt instance in your browser · ArgonDash and its configurator included',loading:'Preparing emulator…',registering:'Connecting the local bridge…',fetching:'Loading OpenWrt image…',starting:'Starting guest system…',connecting:'Waiting for LuCI to respond…',ready:'LuCI is responding. Interface loaded.',failed:'Could not start the demo. Check available browser memory or stop and restart the demo.'}
 };
 
 const byId=id=>document.getElementById(id);
@@ -28,13 +28,13 @@ function bridgeVersion(){
     if(!controller){resolve(false);return;}
     const channel=new MessageChannel();
     const timer=setTimeout(()=>{channel.port1.close();resolve(false)},1500);
-    channel.port1.onmessage=event=>{clearTimeout(timer);channel.port1.close();resolve(event.data?.version==='runtime-v2')};
+    channel.port1.onmessage=event=>{clearTimeout(timer);channel.port1.close();resolve(event.data?.version==='runtime-v3')};
     controller.postMessage({type:'argondash-ping'},[channel.port2]);
   });
 }
 async function ensureBridge(){
   if(!('serviceWorker' in navigator))throw new Error('Service workers are unavailable');
-  const registration=await navigator.serviceWorker.register(new URL('bridge-sw.js',baseUrl),{scope:baseUrl.pathname,updateViaCache:'none'});
+  const registration=await navigator.serviceWorker.register(new URL('bridge-sw.js?v=3',baseUrl),{scope:baseUrl.pathname,updateViaCache:'none'});
   await navigator.serviceWorker.ready;
   for(let i=0;i<30;i++){
     if(await bridgeVersion()){
@@ -82,7 +82,7 @@ function stopDemo(){
 }
 window.addEventListener('message',event=>{
   if(event.origin!==location.origin||event.source!==runtime?.contentWindow||event.data?.type!=='argondash-runtime-state')return;
-  if(['loading','registering','fetching','starting','connecting','ready','failed'].includes(event.data.key)){
+  if(['loading','registering','fetching','starting','services','connecting','ready','failed'].includes(event.data.key)){
     stateKey=event.data.key;renderState();
   }
 });
