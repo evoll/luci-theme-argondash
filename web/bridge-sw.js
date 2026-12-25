@@ -5,7 +5,7 @@ const prefix=new URL('__luci__/',self.registration.scope).pathname;
 
 self.addEventListener('message',event=>{
   if(event.data?.type==='argondash-ping'){
-    event.ports[0]?.postMessage({version:'runtime-v2'});return;
+    event.ports[0]?.postMessage({version:'runtime-v5'});return;
   }
   if(event.data?.type==='argondash-series'&&event.source?.id){
     const series=event.data.series;
@@ -29,9 +29,31 @@ self.addEventListener('install',event=>event.waitUntil(self.skipWaiting()));
 self.addEventListener('activate',event=>event.waitUntil(self.clients.claim()));
 self.addEventListener('fetch',event=>{
   const url=new URL(event.request.url);
+  // LuCI also constructs absolute URLs at runtime, including in its static
+  // JavaScript. Route those requests back to the guest that issued them.
+  if(url.origin===self.location.origin && /^\/(?:ubus(?:\/|$)|cgi-bin\/luci(?:\/|$)|luci-static\/)/.test(url.pathname)){
+    event.respondWith((async()=>{
+      const client=event.clientId?await self.clients.get(event.clientId).catch(()=>null):null;
+      const source=client?.url||event.request.referrer;
+      let match;
+      try{match=new URL(source).pathname.slice(prefix.length).match(/^([0-9a-f-]{36})\//);
+        if(!new URL(source).pathname.startsWith(prefix))match=null;
+      }catch{}
+      if(!match)return fetch(event.request);
+      const target=new URL(prefix+match[1]+url.pathname+url.search,self.location.origin);
+      return proxyRequest(event.request,event.clientId,target).catch(error=>{
+        console.error('LuCI absolute URL bridge failed',error);
+        return new Response('LuCI bridge unavailable',{status:503});
+      });
+    })());
+    return;
+  }
   if(url.origin!==self.location.origin||!url.pathname.startsWith(self.registration.scope.replace(self.location.origin,'')))return;
   if(url.pathname.startsWith(prefix)){
-    event.respondWith(proxyRequest(event.request,event.clientId,url));
+    event.respondWith(proxyRequest(event.request,event.clientId,url).catch(error=>{
+      console.error('LuCI bridge failed',error);
+      return new Response('LuCI bridge unavailable',{status:503});
+    }));
     return;
   }
   event.respondWith(fetch(event.request).then(withIsolationHeaders));
@@ -110,14 +132,23 @@ async function proxyRequest(request,clientId,url){
   if(cookiesChanged)await saveCookieJar(client.id,jar);
   if(upstream.status>=300&&upstream.status<400&&responseHeaders.has('location')){
     let location=responseHeaders.get('location');
-    if(location?.startsWith('/'))location=root+location;
+    if(location?.startsWith('/')&&!location.startsWith(root+'/'))location=root+location;
     else if(location)location=location.replace(/^https?:\/\/(?:192\.168\.1\.1|localhost)(?::\d+)?/i,root);
     if(location)responseHeaders.set('location',location);
   }
   let responseBody=upstream.body?new Uint8Array(upstream.body):new Uint8Array();
   const contentType=responseHeaders.get('content-type')||'';
   if(/text\/html|javascript|json|text\/css/i.test(contentType)){
-    const rewritten=rewriteLuciText(new TextDecoder().decode(responseBody),root);
+    let rewritten=rewriteLuciText(new TextDecoder().decode(responseBody),root);
+    if(/text\/html/i.test(contentType)){
+      // LuCI constructs some absolute URLs in JavaScript after HTML rewriting.
+      const bootstrap='<script>(function(){const root='+JSON.stringify(root)+';'+
+        'function map(u){try{const x=new URL(u,location.href);if(x.origin===location.origin&&/^\\/(?:cgi-bin\\/luci(?:\\/|$)|ubus(?:\\/|$)|luci-static\\/)/.test(x.pathname))return root+x.pathname+x.search+x.hash;}catch(e){}return u;}'+
+        'const open=XMLHttpRequest.prototype.open;XMLHttpRequest.prototype.open=function(m,u,...a){return open.call(this,m,map(u),...a)};'+
+        'const fetchOriginal=window.fetch;window.fetch=function(u,...a){return fetchOriginal.call(this,u instanceof Request?new Request(map(u.url),u):map(u),...a)};'+
+        '})();<\/script>';
+      rewritten=rewritten.replace(/<head(?:\s[^>]*)?>/i,match=>match+bootstrap);
+    }
     responseBody=new TextEncoder().encode(rewritten);
   }
   if(request.mode==='navigate'){
@@ -215,17 +246,19 @@ async function getSeries(id){
   return null;
 }
 function rewriteLuciText(text,root){
+  // Rewrite HTML attributes first, then standalone URLs in scripts and CSS.
+  // Already-prefixed paths must never be prefixed a second time.
+  const escaped=root.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+  const unprefixed=new RegExp('(?<!'+escaped+')/(cgi-bin|luci-static)/','g');
   return text
-      .replaceAll('http://192.168.1.1',root)
-      .replaceAll('https://192.168.1.1',root)
-      .replaceAll('/cgi-bin/',`${root}/cgi-bin/`)
-      .replaceAll('/luci-static/',`${root}/luci-static/`)
-      .replace(/(["'])\/ubus(\/?)\1/g,(_,quote,slash)=>`${quote}${root}/ubus${slash}${quote}`)
-      .replaceAll('href="/"',`href="${root}/"`)
-      .replaceAll("href='/",`href='${root}/`)
-      .replaceAll('action="/',`action="${root}/`)
-      .replaceAll("action='/",`action='${root}/`);
-
+    .replaceAll('http://192.168.1.1',root)
+    .replaceAll('https://192.168.1.1',root)
+    .replace(/\b(href|action)=(["'])(\/(?!\/)[^"']*)\2/g,(match,attr,quote,path)=>{
+      if(path===root||path.startsWith(root+'/'))return match;
+      return attr+'='+quote+root+path+quote;
+    })
+    .replace(unprefixed,(_,directory)=>root+'/'+directory+'/')
+    .replace(/(["'])\/ubus(\/?)\1/g,(_,quote,slash)=>quote+root+'/ubus'+slash+quote);
 }
 async function loadStaticArchive(series){
   if(!staticArchives.has(series)){

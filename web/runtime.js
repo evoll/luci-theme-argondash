@@ -6,6 +6,8 @@ const instance=params.get('instance');
 const releaseSelect={value:['23.05','24.10','25.12'].includes(series)?series:'24.10'};
 let language=params.get('language')==='ru'?'ru':'en';
 let terminal;
+let wakeGuest=()=>{};
+let serialTx=null;
 let consoleOpen=false,consoleBacklog=[],consoleBytes=0;
 function displaySerial(bytes){
   if(consoleOpen){terminal?.write(bytes);return;}
@@ -14,7 +16,9 @@ function displaySerial(bytes){
 }
 let luciReady=false;
 let luciNavigationLanguage=null;
+let warmLogin=null;
 let luciRetryTimer;
+let luciWatchdog;
 function tr(key){return key;}
 function setGuestState(key){
   parent.postMessage({type:'argondash-runtime-state',key},location.origin);
@@ -66,7 +70,7 @@ async function setGuestSeries(series){
 
 async function registerBridge(){
   if(!('serviceWorker' in navigator)) throw new Error('Service workers are unavailable');
-  await navigator.serviceWorker.register(new URL('./bridge-sw.js',baseUrl),{scope:baseUrl.pathname,updateViaCache:'none'});
+  await navigator.serviceWorker.register(new URL('./bridge-sw.js?v=5',baseUrl),{scope:baseUrl.pathname,updateViaCache:'none'});
   await navigator.serviceWorker.ready;
   if(!navigator.serviceWorker.controller){
     await new Promise((resolve,reject)=>{
@@ -79,10 +83,13 @@ async function registerBridge(){
   if(!crossOriginIsolated)throw new Error('Cross-origin isolation is not active');
 }
 
-const freeBridgeSlots=new Set(Array.from({length:32},(_,i)=>String(i).padStart(2,'0')));
+const freeBridgeSlots=new Set(Array.from({length:1},(_,i)=>String(i).padStart(2,'0')));
 const pendingBridgeRequests=new Map();
 let serialBridgeBuffer='';
+let serialLog='';
+window.argondashSerialLog=()=>serialLog;
 let serialBridgeReady=false;
+let serialBootStage=0;
 const serialDecoder=new TextDecoder();
 const bridgeDiagnostics=window.argondashBridgeDiagnostics={requests:0,responses:0,last:null,error:null};
 function finishBridgeResponse(token,status,headers,body){
@@ -94,13 +101,13 @@ function finishBridgeResponse(token,status,headers,body){
   freeBridgeSlots.add(pending.id);
   clearTimeout(pending.timer);
   try{
-    if(pending.message.path.startsWith('/cgi-bin/luci')){
+    if(!pending.message.probe && pending.message.path.startsWith('/cgi-bin/luci')){
       const loginHtml=status===403?new TextDecoder().decode(body):'';
       const isLoginPage=status===403&&loginHtml.includes('form-login')&&loginHtml.includes('luci_password');
       if(status===200||isLoginPage){
         if(luciNavigationLanguage!==language){luciReady=true;sendGuestLanguage();}
         else{
-          luciReady=true;clearTimeout(luciRetryTimer);setGuestState('ready');
+          luciReady=true;clearTimeout(luciRetryTimer);clearTimeout(luciWatchdog);setGuestState('ready');
           byId('boot-placeholder').hidden=true;
         }
       }else if(status>=500)scheduleLuCIRetry();
@@ -111,52 +118,77 @@ function finishBridgeResponse(token,status,headers,body){
   pending.port.close();
 }
 function consumeBridgeSerial(bytes){
-  serialBridgeBuffer+=serialDecoder.decode(bytes,{stream:true}).replaceAll('\r','');
+  const decoded=serialDecoder.decode(bytes,{stream:true}).replaceAll('\r','');
+  serialLog=(serialLog+decoded).slice(-20000);
+  serialBridgeBuffer+=decoded;
+  if(serialBootStage<1 && serialBridgeBuffer.includes('Please press Enter to activate this console.')){
+    serialBootStage=1;setGuestState('services');
+  }
+  if(serialBootStage<2 && serialBridgeBuffer.includes('argondash-webbridge: 9P mounted')){
+    serialBootStage=2;setGuestState('connecting');
+  }
   if(serialBridgeBuffer.includes('__ARGON_BRIDGE_READY__'))serialBridgeReady=true;
+  const ackPattern=/__ARGON_ACK__ ([a-f0-9-]+) (\d+)\n/g;
+  let ack;
+  while((ack=ackPattern.exec(serialBridgeBuffer))){
+    if(serialTx?.token===ack[1] && serialTx.index===Number(ack[2])){
+      const token=ack[1];
+      const next=serialTx.lines[serialTx.index++];
+      bridgeDiagnostics.txIndex=serialTx.index;
+      // PTY echo can synchronously re-enter the serial callback.
+      if(next!==undefined)setTimeout(()=>wakeGuest(next+'\r'),0);
+      if(serialTx.index>=serialTx.lines.length)serialTx=null;
+    }
+  }
   const pattern=/__ARGON_BEGIN__ ([a-z0-9-]+) (\d+)\n__ARGON_HEADERS__\n([\s\S]*?)__ARGON_BODY__\n([\s\S]*?)__ARGON_END__ \1(?:\n|$)/;
   let match;
-  const decode=value=>Uint8Array.from(atob(value.replace(/\s/g,'')),char=>char.charCodeAt(0));
+  const decode=value=>Uint8Array.from(atob(value.replace(/__ARGON_END__\s*/g,'').replace(/\s/g,'')),char=>char.charCodeAt(0));
   while((match=pattern.exec(serialBridgeBuffer))){
     serialBridgeBuffer=serialBridgeBuffer.slice(match.index+match[0].length);
     try{finishBridgeResponse(match[1],Number(match[2])||502,new TextDecoder().decode(decode(match[3])),decode(match[4]));}
-    catch(error){bridgeDiagnostics.error=String(error);console.error('Serial response failed',error);}
+    catch(error){
+      bridgeDiagnostics.error=String(error);
+      bridgeDiagnostics.decodeLengths=[match[3].length,match[4].length];
+      bridgeDiagnostics.invalidCharacters=[...new Set((match[3]+match[4]).replace(/[A-Za-z0-9+/=\s]/g,''))].slice(0,40).join('');
+      console.error('Serial response failed',error);
+    }
   }
   if(!serialBridgeBuffer.includes('__ARGON_BEGIN__'))serialBridgeBuffer=serialBridgeBuffer.slice(-128);
 }
+function encode64(bytes){
+  let binary='';
+  for(let i=0;i<bytes.length;i+=8192)binary+=String.fromCharCode(...bytes.subarray(i,i+8192));
+  return btoa(binary);
+}
 function bridgeRequest(message,port){
-  const fs=window.argondashModule?.FS;
-  if(!fs){port.postMessage({error:'Emulator filesystem is not ready'});port.close();return;}
+  if(!message.probe && warmLogin && warmLogin.language===language &&
+     message.method==='GET' && message.path==='/cgi-bin/luci/'){
+    const body=warmLogin.body.slice(0);
+    port.postMessage({status:warmLogin.status,headers:warmLogin.headers,body},[body]);
+    port.close();warmLogin=null;luciReady=true;clearTimeout(luciWatchdog);
+    setGuestState('ready');byId('boot-placeholder').hidden=true;return;
+  }
   const id=freeBridgeSlots.values().next().value;
   if(id===undefined){setTimeout(()=>bridgeRequest(message,port),50);return;}
   freeBridgeSlots.delete(id);bridgeDiagnostics.requests++;
   const token=crypto.randomUUID();
-  const req=`/.wasmenv/argondash-bridge/slots/${id}`;
+  const headers=message.headers.filter(header=>!/^accept-language:/i.test(header));
+  headers.push(`X-ArgonDash-Language: ${language}`);
+  headers.push(language==='ru'?'Accept-Language: ru-RU,ru;q=0.9,en;q=0.7':'Accept-Language: en-US,en;q=0.9,ru;q=0.7');
+  const meta=[token,message.method,message.path,...headers].join('\n')+'\n';
+  const chunks=value=>value.match(/.{1,512}/g)||[];
+  const body=message.body?encode64(new Uint8Array(message.body)):'';
+  const lines=[...chunks(encode64(new TextEncoder().encode(meta))),'__ARGON_BODY__',...chunks(body),'__ARGON_END__'];
+  const timer=setTimeout(()=>{
+    pendingBridgeRequests.delete(token);freeBridgeSlots.add(id);serialTx=null;
+    port.postMessage({error:'OpenWrt request timed out'});port.close();
+  },300000);
+  pendingBridgeRequests.set(token,{id,port,message,timer});
   try{
-    for(const ext of ['meta','result','headers','response'])fs.writeFile(`${req}.${ext}`,'');
-    fs.writeFile(`${req}.body`,message.body?new Uint8Array(message.body):'');
-    const timer=setTimeout(()=>{
-      pendingBridgeRequests.delete(token);freeBridgeSlots.add(id);
-      port.postMessage({error:'OpenWrt request timed out'});port.close();
-    },1800000);
-    pendingBridgeRequests.set(token,{id,port,message,timer});
-    const headers=message.headers.filter(header=>!/^accept-language:/i.test(header));
-    headers.push(`X-ArgonDash-Language: ${language}`);
-    headers.push(language==='ru'?'Accept-Language: ru-RU,ru;q=0.9,en;q=0.7':'Accept-Language: en-US,en;q=0.9,ru;q=0.7');
-    fs.writeFile(`${req}.meta`,[token,message.method,message.path,...headers].join('\n')+'\n');
-    const poll=()=>{
-      if(!pendingBridgeRequests.has(token))return;
-      try{
-        const result=fs.readFile(`${req}.result`,{encoding:'utf8'}).trim().split(' ');
-        if(result[0]===token&&result[1]){
-          finishBridgeResponse(token,Number(result[1])||502,fs.readFile(`${req}.headers`,{encoding:'utf8'}),fs.readFile(`${req}.response`));
-          return;
-        }
-      }catch(error){bridgeDiagnostics.error=String(error);}
-      setTimeout(poll,100);
-    };
-    poll();
+    serialTx={token,lines,index:0};
+    wakeGuest('__ARGON_REQUEST__ '+token+'\r');
   }catch(error){
-    pendingBridgeRequests.delete(token);freeBridgeSlots.add(id);
+    clearTimeout(timer);pendingBridgeRequests.delete(token);freeBridgeSlots.add(id);
     port.postMessage({error:String(error)});port.close();
   }
 }
@@ -167,9 +199,55 @@ function scheduleLuCIRetry(){
     if(!luciReady){
       luciNavigationLanguage=language;
       byId('luci').src=new URL('__luci__/'+instance+'/cgi-bin/luci/',baseUrl).href;
+      armLuCIWatchdog();
     }
   },5000);
 }
+// The first CGI invocation can take minutes under emulation. Warm it through
+// the runtime channel before opening a navigation handled by a service worker.
+async function openLuCI(){
+  const requestedLanguage=language;
+  try{
+    const reply=await new Promise((resolve,reject)=>{
+      const channel=new MessageChannel();
+      channel.port1.onmessage=event=>{
+        channel.port1.close();
+        event.data?.error?reject(new Error(event.data.error)):resolve(event.data);
+      };
+      bridgeRequest({method:'GET',path:'/cgi-bin/luci/',headers:[],body:null,probe:true},channel.port2);
+    });
+    const html=new TextDecoder().decode(reply.body);
+    const login=reply.status===200||(reply.status===403&&html.includes('form-login')&&html.includes('luci_password'));
+    if(!login||requestedLanguage!==language){
+      setTimeout(openLuCI,5000);return;
+    }
+    warmLogin={...reply,language:requestedLanguage};
+    luciNavigationLanguage=language;
+    byId('luci').src=new URL('__luci__/'+instance+'/cgi-bin/luci/',baseUrl).href;
+    byId('luci').hidden=false;
+    armLuCIWatchdog();
+    setGuestState('connecting');
+  }catch(error){
+    console.error('LuCI readiness probe failed',error);
+    setTimeout(openLuCI,5000);
+  }
+}
+function armLuCIWatchdog(){
+  clearTimeout(luciWatchdog);
+  luciWatchdog=setTimeout(()=>{
+    if(!luciReady && !byId('luci').hidden)scheduleLuCIRetry();
+  },300000);
+}
+byId('luci').addEventListener('load',()=>{
+  if(luciReady||byId('luci').hidden)return;
+  try{
+    const body=byId('luci').contentDocument?.body;
+    if(body && /(?:404|not found|gateway timeout|not connected)/i.test(body.innerText||''))scheduleLuCIRetry();
+  }catch{}
+});
+setInterval(()=>{
+  if(pendingBridgeRequests.size)navigator.serviceWorker?.controller?.postMessage({type:'argondash-keepalive'});
+},15000);
 if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',event=>{
   if(event.data?.type==='argondash-request'&&event.ports[0])bridgeRequest(event.data,event.ports[0]);
 });
@@ -189,16 +267,17 @@ async function startDemo(){
     say('fetching');
     const series=releaseSelect.value;
     await setGuestSeries(series);
-    const [kernelResponse,rootfs,romResponse]=await Promise.all([
+    const [kernelResponse,rootfs,romResponse,migration]=await Promise.all([
       fetch(new URL(`assets/openwrt/${series}/kernel.bin`,baseUrl)),
-      readCompressedImage(new URL(`assets/openwrt/${series}/rootfs.ext4.gz`,baseUrl)),
-      fetch(new URL('assets/qemu/efi-virtio.rom',baseUrl))
+      readCompressedImage(new URL(`assets/openwrt/${series}/snapshot.ext4.gz`,baseUrl)),
+      fetch(new URL('assets/qemu/efi-virtio.rom',baseUrl)),
+      readCompressedImage(new URL(`assets/openwrt/${series}/state.mig.gz`,baseUrl))
     ]);
     if(!kernelResponse.ok)throw new Error(`Kernel download failed: ${kernelResponse.status}`);
     if(!romResponse.ok)throw new Error(`QEMU firmware download failed: ${romResponse.status}`);
     const [kernelBuffer,romBuffer]=await Promise.all([kernelResponse.arrayBuffer(),romResponse.arrayBuffer()]);
     const kernel=new Uint8Array(kernelBuffer),rom=new Uint8Array(romBuffer);
-    if(!kernel.byteLength||!rootfs.byteLength||!rom.byteLength)throw new Error('OpenWrt image is empty');
+    if(!kernel.byteLength||!rootfs.byteLength||!migration.byteLength||!rom.byteLength)throw new Error('OpenWrt image is empty');
     await import(new URL('assets/vendor/xterm/lib/xterm.js',baseUrl));
     await import(new URL('assets/vendor/xterm-pty/index.js',baseUrl));
     const Terminal=globalThis.Terminal;
@@ -206,6 +285,18 @@ async function startDemo(){
     terminal=new Terminal({convertEol:true,cursorBlink:true,fontSize:13,theme:{background:'#0b0d13',foreground:'#e7edf9'}});
     terminal.open(byId('terminal'));
     const {master,slave}=openpty();terminal.loadAddon(master);
+    const attrs=slave.ioctl('TCGETS');attrs.lflag &= ~8;slave.ioctl('TCSETS',attrs);
+    // The pinned xterm-pty slave exposes its readable byte queue. Feed it
+    // directly to avoid terminal echo and canonical-mode buffering.
+    wakeGuest=frame=>{
+      const bytes=new TextEncoder().encode(frame.replaceAll('\r','\n'));
+      slave.fromLdiscToUpperBuffer.push(...bytes);
+      slave._onReadable.fire();
+    };
+    master.onWrite(([bytes])=>{
+      const data=typeof bytes==='string'?new TextEncoder().encode(bytes):bytes;
+      displaySerial(data);consumeBridgeSerial(data);
+    });
     say('starting');
     const Module={
       noInitialRun:false,
@@ -218,12 +309,13 @@ async function startDemo(){
       onRuntimeInitialized:()=>console.info('QEMU runtime initialized',JSON.stringify({arguments:window.Module?.arguments})),
       onExit:code=>{console.error('QEMU exited',code);if(!luciReady)setGuestState('failed')},
       onAbort:reason=>{console.error('QEMU aborted',String(reason));setGuestState('failed')},
-      arguments:['-display','none','-monitor','none','-serial','file:/tmp/guest-serial.log','-m','256M','-smp','1','-accel','tcg,tb-size=128',
+      arguments:['-display','none','-monitor','none','-serial','stdio','-m','256M','-smp','1','-accel','tcg,tb-size=128',
         '-nic','none',
-        '-L','/pack','-machine','virt','-cpu','cortex-a57','-kernel','/pack/kernel.bin','-drive','if=virtio,format=raw,file=/pack/rootfs.ext4',
-        '-append','console=ttyAMA0,115200 earlycon=pl011,mmio,0x9000000 root=/dev/vda rootfstype=ext4 rootwait rw loglevel=4 no_console_suspend',
+        '-L','/pack','-machine','virt','-cpu','cortex-a57','-kernel','/pack/kernel.bin','-drive','if=virtio,format=raw,cache=unsafe,file=/pack/rootfs.ext4',
+        '-append','console=ttyAMA0,115200 earlycon=pl011,mmio,0x9000000 root=/dev/vda rootfstype=ext4 rootwait rw loglevel=7 nokaslr no_console_suspend argondash_snapshot=1',
+        '-incoming','file:/pack/state.mig',
         '-fsdev','local,id=wasm0,path=/.wasmenv,security_model=none','-device','virtio-9p-pci,fsdev=wasm0,mount_tag=wasm0'],
-      preRun:[mod=>{mod.FS.mkdir('/pack');mod.FS.mkdir('/.wasmenv');mod.FS.mkdir('/.wasmenv/argondash-bridge');mod.FS.writeFile('/pack/efi-virtio.rom',rom);mod.FS.writeFile('/pack/kernel.bin',kernel);mod.FS.writeFile('/pack/rootfs.ext4',rootfs);mod.FS.mkdir('/.wasmenv/argondash-bridge/slots');mod.FS.writeFile('/.wasmenv/argondash-bridge/status','');for(let i=0;i<32;i++){const slot=String(i).padStart(2,'0');for(const ext of ['meta','body','result','headers','response','error'])mod.FS.writeFile(`/.wasmenv/argondash-bridge/slots/${slot}.${ext}`,'')}}]
+      preRun:[mod=>{mod.FS.mkdir('/pack');mod.FS.mkdir('/.wasmenv');mod.FS.mkdir('/.wasmenv/argondash-bridge');mod.FS.writeFile('/pack/efi-virtio.rom',rom);mod.FS.writeFile('/pack/state.mig',migration);mod.FS.writeFile('/pack/kernel.bin',kernel);mod.FS.writeFile('/pack/rootfs.ext4',rootfs);mod.FS.mkdir('/.wasmenv/argondash-bridge/requests');mod.FS.mkdir('/.wasmenv/argondash-bridge/responses');mod.FS.writeFile('/.wasmenv/argondash-bridge/status','');}]
     };
     window.Module=Module;
     window.argondashModule=Module;
@@ -231,36 +323,23 @@ async function startDemo(){
     initQemu(Module).then(runtime=>{
       window.argondashModule=runtime;
       console.info('QEMU runtime ready');
+      const attrs=slave.ioctl('TCGETS');attrs.lflag &= ~8;slave.ioctl('TCSETS',attrs);
+      // Release the saved guest's serial gate after incoming migration.
+      let attempts=0;
+      const resumeTimer=setInterval(()=>{
+        if(serialBridgeReady||++attempts>60){clearInterval(resumeTimer);return;}
+        wakeGuest('\n');
+      },3000);
     }).catch(error=>{console.error('QEMU runtime rejected',error);setGuestState('failed')});
-    let serialOffset=0;
-    const serialTimer=setInterval(()=>{
-      try{
-        const fs=window.argondashModule?.FS;
-        if(!fs?.analyzePath('/tmp/guest-serial.log').exists)return;
-        const stream=fs.open('/tmp/guest-serial.log','r');
-        try{
-          const size=fs.stat('/tmp/guest-serial.log').size;
-          if(size>serialOffset){
-            const bytes=new Uint8Array(size-serialOffset);
-            const count=fs.read(stream,bytes,0,bytes.length,serialOffset);
-            displaySerial(bytes.subarray(0,count));
-            serialOffset+=count;
-            consumeBridgeSerial(bytes.subarray(0,count));
-          }
-        }finally{fs.close(stream)}
-      }catch(error){bridgeDiagnostics.error=String(error);console.error('Serial bridge failed',error);}
-    },1000);
     const bridgeWaitStarted=Date.now();
     const bridgeWaitTimer=setInterval(()=>{
       const fs=window.argondashModule?.FS;
       let ready=false;
-      try{ready=serialBridgeReady||fs?.readFile('/.wasmenv/argondash-bridge/status',{encoding:'utf8'}).trim()==='ready'}catch{}
+      ready=serialBridgeReady;
       if(ready){
         clearInterval(bridgeWaitTimer);
-        luciNavigationLanguage=language;
-        byId('luci').src=new URL('__luci__/'+instance+'/cgi-bin/luci/',baseUrl).href;
-        byId('luci').hidden=false;
         setGuestState('connecting');
+        openLuCI();
       }else if(Date.now()-bridgeWaitStarted>1200000){
         clearInterval(bridgeWaitTimer);
         console.error('OpenWrt bridge did not report ready within twenty minutes');

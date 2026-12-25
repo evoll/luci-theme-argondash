@@ -6,9 +6,9 @@ import { fileURLToPath } from 'node:url';
 
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE);
 const root = fileURLToPath(new URL('../../web/', import.meta.url));
-const origin = process.env.DEMO_ORIGIN || 'http://127.0.0.1:4173';
+const origin = process.env.DEMO_ORIGIN || 'http://127.0.0.1:4173/luci-theme-argondash/';
 const screenshots = process.env.SCREENSHOT_DIR || path.join(process.env.RUNNER_TEMP || '/tmp', 'argondash-e2e');
-const server = spawn('python3', ['-m', 'http.server', '4173', '--bind', '127.0.0.1', '--directory', root], { stdio: 'ignore' });
+const server = spawn('python3', [fileURLToPath(new URL('./serve-demo.py', import.meta.url))], { stdio: 'ignore' });
 let browser;
 
 async function waitForServer() {
@@ -23,7 +23,7 @@ async function waitForServer() {
 }
 
 async function wasmTableTargets(indices) {
-  const response = await fetch(new URL('/assets/qemu/qemu-system-aarch64.wasm', origin));
+  const response = await fetch(new URL('assets/qemu/qemu-system-aarch64.wasm', origin));
   if (!response.ok) throw new Error(`QEMU-Wasm download failed: ${response.status}`);
   const bytes = new Uint8Array(await response.arrayBuffer());
   const readLeb = state => {
@@ -181,7 +181,7 @@ try {
   await waitForServer();
   browser = await chromium.launch({ headless: true, executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--no-sandbox', '--disable-dev-shm-usage'] });
 
-  for (const release of ['23.05', '24.10', '25.12']) {
+  for (const release of ['24.10', '23.05', '25.12']) {
     const context = await browser.newContext({ serviceWorkers: 'allow' });
     const page = await context.newPage();
     const browserLog = [];
@@ -215,6 +215,7 @@ try {
       assert.equal(await page.locator('#release').isEnabled(), true);
       await page.locator('#release').selectOption(release);
       await page.locator('#language').selectOption('ru');
+      const bootStarted = Date.now();
       await page.locator('#start').click();
       await Promise.race([
         page.waitForFunction(
@@ -223,19 +224,20 @@ try {
             return /LuCI отвечает/.test(guest) || /Не удалось запустить/.test(guest);
           },
           null,
-          { timeout: 1_800_000 }
+          { timeout: 120_000 }
         ),
         fatalRuntimeError
       ]);
+      console.log(`OpenWrt ${release}: LuCI ready in ${((Date.now() - bootStarted) / 1000).toFixed(1)}s`);
       const state = await page.locator('#guest-state').textContent();
       assert.match(state || '', /LuCI отвечает/, `OpenWrt ${release} reported startup failure: ${state}`);
       const title = await page.locator('#guest-title').textContent();
       assert.equal(title, `OpenWrt ${release}`, `Wrong running guest for ${release}`);
 
       const frame = page.frameLocator('#runtime').frameLocator('#luci');
-      await frame.locator('input[name="luci_password"]').waitFor({ state: 'visible', timeout: 600_000 });
+      await frame.locator('input[name="luci_password"]').waitFor({ state: 'visible', timeout: 180_000 });
       const submit = frame.locator('input[type="submit"], button[type="submit"]').first();
-      await submit.waitFor({ state: 'visible', timeout: 600_000 });
+      await submit.waitFor({ state: 'visible', timeout: 180_000 });
       const label = element => element.value || element.textContent || '';
       const staticCheck = await page.locator('#runtime').evaluate(async element => {
         const win = element.contentWindow;
@@ -249,13 +251,22 @@ try {
       assert.match(russian, /войти|вход|авторизац/i, `LuCI did not render Russian login for ${release}: ${russian}`);
 
       await page.locator('#language').selectOption('en');
-      await page.waitForFunction(() => /LuCI is responding/.test(document.querySelector('#guest-state')?.textContent || ''), null, { timeout: 600_000 });
+      await page.waitForFunction(() => /LuCI is responding/.test(document.querySelector('#guest-state')?.textContent || ''), null, { timeout: 180_000 });
       await page.waitForFunction(() => {
         const button = document.querySelector('#runtime')?.contentDocument?.querySelector('#luci')?.contentDocument?.querySelector('input[type="submit"], button[type="submit"]');
         return /log in|login|sign in|authenticate/i.test(button?.value || button?.textContent || '');
-      }, null, { timeout: 600_000 });
+      }, null, { timeout: 180_000 });
       const english = await submit.evaluate(label);
       assert.notEqual(english, russian, `LuCI login did not change language for ${release}`);
+      const action = await frame.locator('form').first().getAttribute('action');
+      assert.ok(action?.startsWith('/luci-theme-argondash/__luci__/'), 'Login action must retain the Pages prefix');
+      assert.equal((action.match(/luci-theme-argondash/g) || []).length, 1, 'Login action must not duplicate the Pages prefix');
+      await submit.click();
+      await page.waitForFunction(() => {
+        const doc = document.querySelector('#runtime')?.contentDocument?.querySelector('#luci')?.contentDocument;
+        return /log out|logout|no password set|go to password configuration|status/i.test(doc?.body?.innerText || '') && !doc?.querySelector('input[name="luci_password"]');
+      }, null, { timeout: 180_000 });
+
       await page.locator('#console-toggle').click();
       await page.waitForFunction(() => document.querySelector('#runtime')?.contentDocument?.querySelector('#console-wrap')?.classList.contains('closed') === false);
       await page.locator('#console-toggle').click();
@@ -274,6 +285,12 @@ try {
         const module = runtime?.argondashModule;
         return JSON.stringify({
           bridgeDiagnostics:runtime?.argondashBridgeDiagnostics,
+          serial:runtime?.argondashSerialLog?.(),
+          bridgeFiles: (()=>{try{
+            const fs=module.FS,base='/.wasmenv/argondash-bridge';
+            return {status:fs.readFile(base+'/status',{encoding:'utf8'}),
+              requests:fs.readdir(base+'/requests'),responses:fs.readdir(base+'/responses')};
+          }catch(error){return String(error)}})(),
           crossOriginIsolated,
           serviceWorkerControlled: Boolean(navigator.serviceWorker?.controller),
           guestBridgeReady: (() => { try { return Boolean(document.querySelector('#guest-state')?.textContent?.match(/LuCI отвечает|LuCI is responding/)); } catch { return false; } })(),

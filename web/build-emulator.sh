@@ -199,7 +199,7 @@ build_release() {
   local guest_packages cached_manifest="$out_dir/openwrt/$series/manifest.json"
   if [[ -s "$out_dir/openwrt/$series/kernel.bin" && -s "$out_dir/openwrt/$series/rootfs.ext4.gz" && -s "$cached_manifest" ]] && \
      jq -e --arg series "$series" --arg release "$version" --arg theme "$theme_tag" --arg config "$config_tag" \
-       '.series == $series and .release == $release and .theme == $theme and .configurator == $config and .profile == "xiaomi_mi-router-ax3000t"' "$cached_manifest" >/dev/null; then
+       '.series == $series and .release == $release and .theme == $theme and .configurator == $config and .profile == "xiaomi_mi-router-ax3000t" and .bridgeProtocol == 2' "$cached_manifest" >/dev/null; then
     echo "Using cached OpenWrt $series guest image ($version, $theme_tag)"
     return 0
   fi
@@ -347,6 +347,11 @@ for entry in rc.iterdir():
     if entry.name not in keep and entry.is_symlink():
         entry.unlink()
 assert all((rc / name).is_symlink() for name in keep), "Missing required guest service"
+# Reserve the serial port for the snapshot gate and optional console.
+inittab = root / "etc/inittab"
+lines = inittab.read_text().splitlines(keepends=True)
+inittab.write_text("".join(line for line in lines if ":askconsole:" not in line and ":askfirst:" not in line))
+
 PYGUEST
   # The demo is a writable ext4 filesystem. Preserve ownership and symlinks.
   truncate -s 128M "$xwork/demo.ext4"
@@ -357,7 +362,7 @@ PYGUEST
   sudo rm -rf "$xbuilder" "$xwork"
   rm -f "$out_dir/openwrt/$series/luci-static.tar.gz"
   jq -n --arg series "$series" --arg release "$version" --arg theme "$theme_tag" --arg config "$config_tag" \
-    '{series:$series,release:$release,theme:$theme,configurator:$config,profile:"xiaomi_mi-router-ax3000t",kernelTarget:"armsr/armv8"}' > "$out_dir/openwrt/$series/manifest.json"
+    '{series:$series,release:$release,theme:$theme,configurator:$config,profile:"xiaomi_mi-router-ax3000t",kernelTarget:"armsr/armv8",bridgeProtocol:2}' > "$out_dir/openwrt/$series/manifest.json"
 }
 
 build_release 23.05 "$OPENWRT_2305"

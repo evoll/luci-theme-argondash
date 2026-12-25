@@ -10,6 +10,7 @@ import socket
 import subprocess
 import tempfile
 import time
+import uuid
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
@@ -67,12 +68,11 @@ def boot_release(release: str) -> None:
         rootfs = temp / "rootfs.ext4"
         bridge = temp / "wasm0"
         bridge_dir = bridge / "argondash-bridge"
-        slots = bridge_dir / "slots"
-        slots.mkdir(parents=True)
+        requests = bridge_dir / "requests"
+        responses = bridge_dir / "responses"
+        requests.mkdir(parents=True)
+        responses.mkdir()
         (bridge_dir / "status").touch()
-        for index in range(32):
-            for extension in ("meta", "body", "result", "headers", "response", "error"):
-                (slots / f"{index:02d}.{extension}").touch()
         with gzip.open(image_dir / "rootfs.ext4.gz", "rb") as source, rootfs.open("wb") as target:
             shutil.copyfileobj(source, target)
 
@@ -100,26 +100,30 @@ def boot_release(release: str) -> None:
                 while time.monotonic() < deadline and process.poll() is None:
                     text = log_path.read_text(encoding="utf-8", errors="replace")
                     if BOOT_MARKER in text and "__ARGON_BRIDGE_READY__" in text:
-                        token = "native-" + release.replace(".", "-")
-                        (slots / "00.meta").write_text(
-                            token + "\nGET\n/cgi-bin/luci/\nHost: 192.168.1.1\nAccept: text/html\n",
-                            encoding="utf-8",
-                        )
+                        token = str(uuid.uuid4())
+                        meta = (token + "\nGET\n/cgi-bin/luci/\nAccept: text/html\n").encode()
+                        encoded = base64.b64encode(meta).decode()
+                        lines = [encoded[i:i+512] for i in range(0, len(encoded), 512)]
+                        frame = "\n".join(["__ARGON_REQUEST__ " + token, *lines, "__ARGON_BODY__", "__ARGON_END__", ""])
+                        if process.stdin:
+                            process.stdin.write(frame.encode())
+                            process.stdin.flush()
                         probe_deadline = time.monotonic() + 120
-                        result = slots / "00.result"
-                        while time.monotonic() < probe_deadline and not result.read_text().startswith(token + " "):
+                        pattern = re.compile(r"__ARGON_BEGIN__ " + token + r" (\d+)\n__ARGON_HEADERS__\n([\s\S]*?)__ARGON_BODY__\n([\s\S]*?)__ARGON_END__ " + token)
+                        match = None
+                        while time.monotonic() < probe_deadline:
+                            match = pattern.search(log_path.read_text(errors="replace").replace("\r", ""))
+                            if match:
+                                break
                             time.sleep(0.1)
-                        fields = result.read_text().split()
-                        if len(fields) != 2 or fields[0] != token:
-                            raise RuntimeError(f"OpenWrt {release}: no 9P response: {log_path.read_text()[-8000:]}")
-                        status = fields[1]
-                        detail = (slots / "00.response").read_text(encoding="utf-8", errors="replace")
+                        if not match:
+                            raise RuntimeError(f"OpenWrt {release}: no serial response: {log_path.read_text()[-8000:]}")
+                        status = match[1]
+                        detail = base64.b64decode(match[3]).decode(errors="replace")
                         is_login_page = status == "403" and "form-login" in detail and "luci_password" in detail
                         if not status.startswith("2") and not is_login_page:
-                            raise RuntimeError(
-                                f"OpenWrt {release}: bridge returned HTTP {status}: {detail[:12000]}"
-                            )
-                        print(f"OpenWrt {release}: native QEMU mounted 9P and returned LuCI login HTTP {status}.")
+                            raise RuntimeError(f"OpenWrt {release}: bridge returned HTTP {status}: {detail[:12000]}")
+                        print(f"OpenWrt {release}: native QEMU returned LuCI login HTTP over serial {status}.")
                         return
                     time.sleep(1)
                 if process.stdin is not None and process.poll() is None:

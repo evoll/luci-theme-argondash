@@ -85,6 +85,13 @@ def main() -> None:
         fail("bundle manifest is missing package versions")
     for series, release in releases.items():
         directory = assets / "openwrt" / series
+        for name in ("state.mig.gz", "snapshot.ext4.gz"):
+            path = directory / name
+            if not path.is_file() or not path.stat().st_size:
+                fail(f"OpenWrt {series} is missing {name}")
+        with gzip.open(directory / "state.mig.gz", "rb") as state:
+            if state.read(4) != b"QEVM":
+                fail(f"OpenWrt {series} has an invalid QEMU migration stream")
         static_path = directory / "luci-static.tar.gz"
         if not static_path.is_file() or not static_path.stat().st_size:
             fail(f"OpenWrt {series} is missing the LuCI static archive")
