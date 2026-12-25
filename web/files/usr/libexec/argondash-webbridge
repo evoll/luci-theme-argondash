@@ -37,35 +37,39 @@ echo "__ARGON_BRIDGE_READY__"
 
 work=/tmp/argondash-webbridge
 mkdir -p "$work"
-echo "__ARGON_BRIDGE_LISTENING__"
+stty -echo < /dev/ttyAMA0 2>/dev/null || true
 while :; do
 	IFS= read -r message < /dev/ttyAMA0 || continue
-	echo "__ARGON_BRIDGE_SIGNAL__"
 	case "$message" in
 		__ARGON_REQUEST__\ *) name=${message#__ARGON_REQUEST__ } ;;
 		''|__ARGON_WAKE__) continue ;;
 		*) /bin/ash -c "$message" </dev/ttyAMA0 >/dev/ttyAMA0 2>&1; continue ;;
 	esac
 	case "$name" in *[!a-f0-9-]*|'') continue ;; esac
-	request="$requests/$name.meta"
-	slot="$requests/$name"
-	[ -s "$request" ] || { echo "argondash-webbridge: missing request $name"; continue; }
-	response="$responses/$name"
-	echo "__ARGON_BRIDGE_COPY__"
-	cp "$request" "$work/meta" || continue
+	: > "$work/meta.b64"
+	: > "$work/body.b64"
+	part=meta
+	while IFS= read -r line < /dev/ttyAMA0; do
+		case "$line" in
+			__ARGON_BODY__) part=body ;;
+			__ARGON_END__) break ;;
+			*) printf '%s\n' "$line" >> "$work/$part.b64" ;;
+		esac
+	done
+	base64 -d < "$work/meta.b64" > "$work/meta" || continue
+	base64 -d < "$work/body.b64" > "$work/request-body" || continue
 	{
 		IFS= read -r token || continue
 		IFS= read -r method || method=GET
 		IFS= read -r path || path=/
 	} < "$work/meta"
-	[ "$token" = "$name" ] || { rm -f "$request"; continue; }
-	found=1
+	[ "$token" = "$name" ] || continue
 	status=400
 	: > "$work/headers"
 	: > "$work/body"
 	case "$method:$path" in
 		GET:/*|HEAD:/*|POST:/*|PUT:/*|PATCH:/*|DELETE:/*|OPTIONS:/*)
-			set -- --silent --show-error --retry 10 --retry-all-errors --retry-delay 2 --connect-timeout 10 --max-time 600 --request "$method" \
+			set -- --silent --show-error --retry 5 --retry-all-errors --retry-delay 2 --connect-timeout 10 --max-time 300 --request "$method" \
 				--dump-header "$work/headers" --output "$work/body" \
 				--write-out '%{http_code}' --header 'Host: 192.168.1.1'
 			requested_lang=
@@ -86,28 +90,18 @@ while :; do
 				uci -q set "luci.main.lang=$requested_lang"
 				uci -q commit luci
 			fi
-			[ ! -s "$slot.body" ] || set -- "$@" --data-binary "@$slot.body"
-			echo "__ARGON_BRIDGE_HTTP__"
+			[ ! -s "$work/request-body" ] || set -- "$@" --data-binary "@$work/request-body"
 			status=$(curl "$@" "http://127.0.0.1$path" 2>"$work/error") || {
 				status=502
 				cat "$work/error" > "$work/body"
 			}
 			;;
 	esac
-	echo "__ARGON_BRIDGE_DONE__"
 	case "$status" in ''|*[!0-9]*) status=502 ;; esac
-	if cat "$work/headers" > "$response.headers" &&
-	   cat "$work/body" > "$response.body" &&
-	   printf '%s %s\n' "$token" "$status" > "$response.tmp" &&
-	   mv "$response.tmp" "$response.result"; then
-		:
-	else
-		printf '\n__ARGON_BEGIN__ %s %s\n' "$token" "$status"
-		echo "__ARGON_HEADERS__"
-		base64 < "$work/headers"
-		echo "__ARGON_BODY__"
-		base64 < "$work/body"
-		printf '\n__ARGON_END__ %s\n' "$token"
-	fi
-	rm -f "$request" "$slot.body"
+	printf '\n__ARGON_BEGIN__ %s %s\n' "$name" "$status"
+	echo "__ARGON_HEADERS__"
+	base64 < "$work/headers"
+	echo "__ARGON_BODY__"
+	base64 < "$work/body"
+	printf '\n__ARGON_END__ %s\n' "$name"
 done

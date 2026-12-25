@@ -82,7 +82,7 @@ async function registerBridge(){
   if(!crossOriginIsolated)throw new Error('Cross-origin isolation is not active');
 }
 
-const freeBridgeSlots=new Set(Array.from({length:4},(_,i)=>String(i).padStart(2,'0')));
+const freeBridgeSlots=new Set(Array.from({length:1},(_,i)=>String(i).padStart(2,'0')));
 const pendingBridgeRequests=new Map();
 let serialBridgeBuffer='';
 let serialLog='';
@@ -137,67 +137,39 @@ function consumeBridgeSerial(bytes){
   }
   if(!serialBridgeBuffer.includes('__ARGON_BEGIN__'))serialBridgeBuffer=serialBridgeBuffer.slice(-128);
 }
+function encode64(bytes){
+  let binary='';
+  for(let i=0;i<bytes.length;i+=8192)binary+=String.fromCharCode(...bytes.subarray(i,i+8192));
+  return btoa(binary);
+}
 function bridgeRequest(message,port){
   if(!message.probe && warmLogin && warmLogin.language===language &&
      message.method==='GET' && message.path==='/cgi-bin/luci/'){
     const body=warmLogin.body.slice(0);
-    const response={status:warmLogin.status,headers:warmLogin.headers,body};
-    warmLogin=null;
-    port.postMessage(response,[body]);
-    port.close();
-    // Complete navigation state exactly as for a response from the guest.
-    luciReady=true;clearTimeout(luciWatchdog);setGuestState('ready');
-    byId('boot-placeholder').hidden=true;
-    return;
+    port.postMessage({status:warmLogin.status,headers:warmLogin.headers,body},[body]);
+    port.close();warmLogin=null;luciReady=true;clearTimeout(luciWatchdog);
+    setGuestState('ready');byId('boot-placeholder').hidden=true;return;
   }
-  const fs=window.argondashModule?.FS;
-  if(!fs){port.postMessage({error:'Emulator filesystem is not ready'});port.close();return;}
   const id=freeBridgeSlots.values().next().value;
   if(id===undefined){setTimeout(()=>bridgeRequest(message,port),50);return;}
   freeBridgeSlots.delete(id);bridgeDiagnostics.requests++;
   const token=crypto.randomUUID();
-  const req=`/.wasmenv/argondash-bridge/requests/${token}`;
-  const res=`/.wasmenv/argondash-bridge/responses/${token}`;
-  const cleanup=()=>{
-    for(const file of [req+'.meta',req+'.tmp',req+'.body',res+'.result',res+'.headers',res+'.body']){
-      try{fs.unlink(file)}catch{}
-    }
-  };
-  try{
-    fs.writeFile(`${req}.body`,message.body?new Uint8Array(message.body):'');
-    const timer=setTimeout(()=>{
-      pendingBridgeRequests.delete(token);freeBridgeSlots.add(id);cleanup();
-      port.postMessage({error:'OpenWrt request timed out'});port.close();
-    },1800000);
-    pendingBridgeRequests.set(token,{id,port,message,timer,cleanup});
-    const headers=message.headers.filter(header=>!/^accept-language:/i.test(header));
-    headers.push(`X-ArgonDash-Language: ${language}`);
-    headers.push(language==='ru'?'Accept-Language: ru-RU,ru;q=0.9,en;q=0.7':'Accept-Language: en-US,en;q=0.9,ru;q=0.7');
-    fs.writeFile(`${req}.tmp`,[token,message.method,message.path,...headers].join('\n')+'\n');
-    fs.rename(`${req}.tmp`,`${req}.meta`);
-    wakeGuest(token);
-    let lastWake=Date.now();
-    const poll=()=>{
-      if(!pendingBridgeRequests.has(token))return;
-      // The UART can receive input before the guest opens its read descriptor.
-      // Retry the notification until the corresponding response is published.
-      if(Date.now()-lastWake>2000){wakeGuest(token);lastWake=Date.now();}
-      try{
-        if(!fs.analyzePath(`${res}.result`).exists){setTimeout(poll,500);return;}
-        const result=fs.readFile(`${res}.result`,{encoding:'utf8'}).trim().split(' ');
-        if(result[0]===token&&result[1]){
-          const responseHeaders=fs.readFile(`${res}.headers`,{encoding:'utf8'});
-          const responseBody=fs.readFile(`${res}.body`);
-          finishBridgeResponse(token,Number(result[1])||502,responseHeaders,responseBody);
-          cleanup();
-          return;
-        }
-      }catch(error){bridgeDiagnostics.error=String(error);}
-      setTimeout(poll,100);
-    };
-    poll();
-  }catch(error){
+  const headers=message.headers.filter(header=>!/^accept-language:/i.test(header));
+  headers.push(`X-ArgonDash-Language: ${language}`);
+  headers.push(language==='ru'?'Accept-Language: ru-RU,ru;q=0.9,en;q=0.7':'Accept-Language: en-US,en;q=0.9,ru;q=0.7');
+  const meta=[token,message.method,message.path,...headers].join('\n')+'\n';
+  const lines=value=>(value.match(/.{1,512}/g)||[]).join('\r');
+  const body=message.body?encode64(new Uint8Array(message.body)):'';
+  const timer=setTimeout(()=>{
     pendingBridgeRequests.delete(token);freeBridgeSlots.add(id);
+    port.postMessage({error:'OpenWrt request timed out'});port.close();
+  },300000);
+  pendingBridgeRequests.set(token,{id,port,message,timer});
+  try{
+    wakeGuest('__ARGON_REQUEST__ '+token+'\r'+lines(encode64(new TextEncoder().encode(meta)))+'\r__ARGON_BODY__\r'+
+      (body?lines(body)+'\r':'')+'__ARGON_END__\r');
+  }catch(error){
+    clearTimeout(timer);pendingBridgeRequests.delete(token);freeBridgeSlots.add(id);
     port.postMessage({error:String(error)});port.close();
   }
 }
@@ -294,7 +266,8 @@ async function startDemo(){
     terminal=new Terminal({convertEol:true,cursorBlink:true,fontSize:13,theme:{background:'#0b0d13',foreground:'#e7edf9'}});
     terminal.open(byId('terminal'));
     const {master,slave}=openpty();terminal.loadAddon(master);
-    wakeGuest=token=>master.ldisc.writeFromLower('__ARGON_REQUEST__ '+token+'\r');
+    const attrs=slave.ioctl('TCGETS');attrs.lflag &= ~8;slave.ioctl('TCSETS',attrs);
+    wakeGuest=frame=>master.ldisc.writeFromLower(frame);
     master.onWrite(([bytes])=>{
       const data=typeof bytes==='string'?new TextEncoder().encode(bytes):bytes;
       displaySerial(data);consumeBridgeSerial(data);

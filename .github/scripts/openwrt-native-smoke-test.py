@@ -101,29 +101,28 @@ def boot_release(release: str) -> None:
                     text = log_path.read_text(encoding="utf-8", errors="replace")
                     if BOOT_MARKER in text and "__ARGON_BRIDGE_READY__" in text:
                         token = str(uuid.uuid4())
-                        (requests / (token + ".body")).touch()
-                        (requests / (token + ".tmp")).write_text(
-                            token + "\nGET\n/cgi-bin/luci/\nHost: 192.168.1.1\nAccept: text/html\n",
-                            encoding="utf-8",
-                        )
-                        (requests / (token + ".tmp")).rename(requests / (token + ".meta"))
+                        meta = (token + "\nGET\n/cgi-bin/luci/\nAccept: text/html\n").encode()
+                        encoded = base64.b64encode(meta).decode()
+                        lines = [encoded[i:i+512] for i in range(0, len(encoded), 512)]
+                        frame = "\n".join(["__ARGON_REQUEST__ " + token, *lines, "__ARGON_BODY__", "__ARGON_END__", ""])
                         if process.stdin:
-                            process.stdin.write(f"__ARGON_REQUEST__ {token}\n".encode())
+                            process.stdin.write(frame.encode())
                             process.stdin.flush()
                         probe_deadline = time.monotonic() + 120
-                        result = responses / (token + ".result")
-                        while time.monotonic() < probe_deadline and not result.exists():
+                        pattern = re.compile(r"__ARGON_BEGIN__ " + token + r" (\d+)\n__ARGON_HEADERS__\n([\s\S]*?)__ARGON_BODY__\n([\s\S]*?)__ARGON_END__ " + token)
+                        match = None
+                        while time.monotonic() < probe_deadline:
+                            match = pattern.search(log_path.read_text(errors="replace").replace("\r", ""))
+                            if match:
+                                break
                             time.sleep(0.1)
-                        fields = result.read_text().split() if result.exists() else []
-                        if len(fields) != 2 or fields[0] != token:
-                            raise RuntimeError(f"OpenWrt {release}: no 9P response: {log_path.read_text()[-8000:]}")
-                        status = fields[1]
-                        detail = (responses / (token + ".body")).read_text(encoding="utf-8", errors="replace")
+                        if not match:
+                            raise RuntimeError(f"OpenWrt {release}: no serial response: {log_path.read_text()[-8000:]}")
+                        status = match[1]
+                        detail = base64.b64decode(match[3]).decode(errors="replace")
                         is_login_page = status == "403" and "form-login" in detail and "luci_password" in detail
                         if not status.startswith("2") and not is_login_page:
-                            raise RuntimeError(
-                                f"OpenWrt {release}: bridge returned HTTP {status}: {detail[:12000]}"
-                            )
+                            raise RuntimeError(f"OpenWrt {release}: bridge returned HTTP {status}: {detail[:12000]}")
                         print(f"OpenWrt {release}: native QEMU mounted 9P and returned LuCI login HTTP {status}.")
                         return
                     time.sleep(1)
