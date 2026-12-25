@@ -37,8 +37,10 @@ echo "__ARGON_BRIDGE_READY__"
 
 work=/tmp/argondash-webbridge
 mkdir -p "$work"
+echo "__ARGON_BRIDGE_LISTENING__"
 while :; do
 	IFS= read -r message < /dev/ttyAMA0 || continue
+	echo "__ARGON_BRIDGE_SIGNAL__"
 	case "$message" in
 		__ARGON_REQUEST__\ *) name=${message#__ARGON_REQUEST__ } ;;
 		''|__ARGON_WAKE__) continue ;;
@@ -49,6 +51,7 @@ while :; do
 	slot="$requests/$name"
 	[ -s "$request" ] || { echo "argondash-webbridge: missing request $name"; continue; }
 	response="$responses/$name"
+	echo "__ARGON_BRIDGE_COPY__"
 	cp "$request" "$work/meta" || continue
 	{
 		IFS= read -r token || continue
@@ -84,12 +87,14 @@ while :; do
 				uci -q commit luci
 			fi
 			[ ! -s "$slot.body" ] || set -- "$@" --data-binary "@$slot.body"
+			echo "__ARGON_BRIDGE_HTTP__"
 			status=$(curl "$@" "http://127.0.0.1$path" 2>"$work/error") || {
 				status=502
 				cat "$work/error" > "$work/body"
 			}
 			;;
 	esac
+	echo "__ARGON_BRIDGE_DONE__"
 	case "$status" in ''|*[!0-9]*) status=502 ;; esac
 	if cat "$work/headers" > "$response.headers" &&
 	   cat "$work/body" > "$response.body" &&

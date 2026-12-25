@@ -176,8 +176,12 @@ function bridgeRequest(message,port){
     fs.writeFile(`${req}.tmp`,[token,message.method,message.path,...headers].join('\n')+'\n');
     fs.rename(`${req}.tmp`,`${req}.meta`);
     wakeGuest(token);
+    let lastWake=Date.now();
     const poll=()=>{
       if(!pendingBridgeRequests.has(token))return;
+      // The UART can receive input before the guest opens its read descriptor.
+      // Retry the notification until the corresponding response is published.
+      if(Date.now()-lastWake>2000){wakeGuest(token);lastWake=Date.now();}
       try{
         if(!fs.analyzePath(`${res}.result`).exists){setTimeout(poll,500);return;}
         const result=fs.readFile(`${res}.result`,{encoding:'utf8'}).trim().split(' ');
