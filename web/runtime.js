@@ -132,10 +132,19 @@ function consumeBridgeSerial(bytes){
   let ack;
   while((ack=ackPattern.exec(serialBridgeBuffer))){
     if(serialTx?.token===ack[1] && serialTx.index===Number(ack[2])){
+      const token=ack[1];
       const next=serialTx.lines[serialTx.index++];
       bridgeDiagnostics.txIndex=serialTx.index;
       // PTY echo can synchronously re-enter the serial callback.
-      if(next!==undefined)setTimeout(()=>wakeGuest(next+'\r'),0);
+      if(next!==undefined)setTimeout(()=>{
+        wakeGuest(next+'\r');
+        if(next==='__ARGON_END__'){
+          const repeat=setInterval(()=>{
+            if(!pendingBridgeRequests.has(token)){clearInterval(repeat);return;}
+            wakeGuest('__ARGON_END__\r');
+          },2000);
+        }
+      },0);
       if(serialTx.index>=serialTx.lines.length)serialTx=null;
     }
   }
