@@ -151,25 +151,35 @@ function bridgeRequest(message,port){
   if(id===undefined){setTimeout(()=>bridgeRequest(message,port),50);return;}
   freeBridgeSlots.delete(id);bridgeDiagnostics.requests++;
   const token=crypto.randomUUID();
-  const req=`/.wasmenv/argondash-bridge/slots/${id}`;
+  const req=`/.wasmenv/argondash-bridge/requests/${token}`;
+  const res=`/.wasmenv/argondash-bridge/responses/${token}`;
+  const cleanup=()=>{
+    for(const file of [req+'.meta',req+'.tmp',req+'.body',res+'.result',res+'.headers',res+'.body']){
+      try{fs.unlink(file)}catch{}
+    }
+  };
   try{
-    for(const ext of ['meta','result','headers','response'])fs.writeFile(`${req}.${ext}`,'');
     fs.writeFile(`${req}.body`,message.body?new Uint8Array(message.body):'');
     const timer=setTimeout(()=>{
-      pendingBridgeRequests.delete(token);freeBridgeSlots.add(id);
+      pendingBridgeRequests.delete(token);freeBridgeSlots.add(id);cleanup();
       port.postMessage({error:'OpenWrt request timed out'});port.close();
     },1800000);
-    pendingBridgeRequests.set(token,{id,port,message,timer});
+    pendingBridgeRequests.set(token,{id,port,message,timer,cleanup});
     const headers=message.headers.filter(header=>!/^accept-language:/i.test(header));
     headers.push(`X-ArgonDash-Language: ${language}`);
     headers.push(language==='ru'?'Accept-Language: ru-RU,ru;q=0.9,en;q=0.7':'Accept-Language: en-US,en;q=0.9,ru;q=0.7');
-    fs.writeFile(`${req}.meta`,[token,message.method,message.path,...headers].join('\n')+'\n');
+    fs.writeFile(`${req}.tmp`,[token,message.method,message.path,...headers].join('\n')+'\n');
+    fs.rename(`${req}.tmp`,`${req}.meta`);
     const poll=()=>{
       if(!pendingBridgeRequests.has(token))return;
       try{
-        const result=fs.readFile(`${req}.result`,{encoding:'utf8'}).trim().split(' ');
+        if(!fs.analyzePath(`${res}.result`).exists){setTimeout(poll,500);return;}
+        const result=fs.readFile(`${res}.result`,{encoding:'utf8'}).trim().split(' ');
         if(result[0]===token&&result[1]){
-          finishBridgeResponse(token,Number(result[1])||502,fs.readFile(`${req}.headers`,{encoding:'utf8'}),fs.readFile(`${req}.response`));
+          const responseHeaders=fs.readFile(`${res}.headers`,{encoding:'utf8'});
+          const responseBody=fs.readFile(`${res}.body`);
+          finishBridgeResponse(token,Number(result[1])||502,responseHeaders,responseBody);
+          cleanup();
           return;
         }
       }catch(error){bridgeDiagnostics.error=String(error);}
@@ -290,7 +300,7 @@ async function startDemo(){
         '-L','/pack','-machine','virt','-cpu','cortex-a57','-kernel','/pack/kernel.bin','-drive','if=virtio,format=raw,file=/pack/rootfs.ext4',
         '-append','console=ttyAMA0,115200 earlycon=pl011,mmio,0x9000000 root=/dev/vda rootfstype=ext4 rootwait rw loglevel=4 no_console_suspend',
         '-fsdev','local,id=wasm0,path=/.wasmenv,security_model=none','-device','virtio-9p-pci,fsdev=wasm0,mount_tag=wasm0'],
-      preRun:[mod=>{mod.FS.mkdir('/pack');mod.FS.mkdir('/.wasmenv');mod.FS.mkdir('/.wasmenv/argondash-bridge');mod.FS.writeFile('/pack/efi-virtio.rom',rom);mod.FS.writeFile('/pack/kernel.bin',kernel);mod.FS.writeFile('/pack/rootfs.ext4',rootfs);mod.FS.mkdir('/.wasmenv/argondash-bridge/slots');mod.FS.writeFile('/.wasmenv/argondash-bridge/status','');for(let i=0;i<4;i++){const slot=String(i).padStart(2,'0');for(const ext of ['meta','body','result','headers','response','error'])mod.FS.writeFile(`/.wasmenv/argondash-bridge/slots/${slot}.${ext}`,'')}}]
+      preRun:[mod=>{mod.FS.mkdir('/pack');mod.FS.mkdir('/.wasmenv');mod.FS.mkdir('/.wasmenv/argondash-bridge');mod.FS.writeFile('/pack/efi-virtio.rom',rom);mod.FS.writeFile('/pack/kernel.bin',kernel);mod.FS.writeFile('/pack/rootfs.ext4',rootfs);mod.FS.mkdir('/.wasmenv/argondash-bridge/requests');mod.FS.mkdir('/.wasmenv/argondash-bridge/responses');mod.FS.writeFile('/.wasmenv/argondash-bridge/status','');}]
     };
     window.Module=Module;
     window.argondashModule=Module;

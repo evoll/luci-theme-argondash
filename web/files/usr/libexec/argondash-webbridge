@@ -22,7 +22,7 @@ while ! grep -qs " /mnt/wasm0 " /proc/mounts; do
 	fi
 done
 echo "argondash-webbridge: waiting for queue"
-while [ ! -d "$bridge/slots" ] || [ ! -f "$bridge/status" ]; do
+while [ ! -d "$requests" ] || [ ! -d "$responses" ] || [ ! -f "$bridge/status" ]; do
 	sleep 1
 done
 ip link set lo up 2>/dev/null || true
@@ -35,18 +35,19 @@ work=/tmp/argondash-webbridge
 mkdir -p "$work"
 while :; do
 	found=0
-	for request in "$bridge"/slots/*.meta; do
+	for request in "$requests"/*.meta; do
 		[ -s "$request" ] || continue
 		slot=${request%.meta}
 		name=${slot##*/}
+		case "$name" in *[!a-f0-9-]*|'') continue ;; esac
+		response="$responses/$name"
 		cp "$request" "$work/meta" || continue
 		{
 			IFS= read -r token || continue
 			IFS= read -r method || method=GET
 			IFS= read -r path || path=/
 		} < "$work/meta"
-		[ "$token" != "$(cat "$work/last-$name" 2>/dev/null)" ] || continue
-		printf '%s' "$token" > "$work/last-$name"
+		[ "$token" = "$name" ] || { rm -f "$request"; continue; }
 		found=1
 		status=400
 		: > "$work/headers"
@@ -82,9 +83,9 @@ while :; do
 				;;
 		esac
 		case "$status" in ''|*[!0-9]*) status=502 ;; esac
-		if cat "$work/headers" > "$slot.headers" &&
-		   cat "$work/body" > "$slot.response" &&
-		   printf '%s %s' "$token" "$status" > "$slot.result"; then
+		if cat "$work/headers" > "$response.headers" &&
+		   cat "$work/body" > "$response.body" &&
+		   printf '%s %s' "$token" "$status" > "$response.result"; then
 			:
 		else
 			printf '\n__ARGON_BEGIN__ %s %s\n' "$token" "$status"
@@ -94,6 +95,7 @@ while :; do
 			base64 < "$work/body"
 			printf '\n__ARGON_END__ %s\n' "$token"
 		fi
+		rm -f "$request" "$slot.body"
 	done
 	[ "$found" -eq 1 ] || sleep 1
 done

@@ -10,6 +10,7 @@ import socket
 import subprocess
 import tempfile
 import time
+import uuid
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
@@ -67,12 +68,11 @@ def boot_release(release: str) -> None:
         rootfs = temp / "rootfs.ext4"
         bridge = temp / "wasm0"
         bridge_dir = bridge / "argondash-bridge"
-        slots = bridge_dir / "slots"
-        slots.mkdir(parents=True)
+        requests = bridge_dir / "requests"
+        responses = bridge_dir / "responses"
+        requests.mkdir(parents=True)
+        responses.mkdir()
         (bridge_dir / "status").touch()
-        for index in range(32):
-            for extension in ("meta", "body", "result", "headers", "response", "error"):
-                (slots / f"{index:02d}.{extension}").touch()
         with gzip.open(image_dir / "rootfs.ext4.gz", "rb") as source, rootfs.open("wb") as target:
             shutil.copyfileobj(source, target)
 
@@ -100,20 +100,22 @@ def boot_release(release: str) -> None:
                 while time.monotonic() < deadline and process.poll() is None:
                     text = log_path.read_text(encoding="utf-8", errors="replace")
                     if BOOT_MARKER in text and "__ARGON_BRIDGE_READY__" in text:
-                        token = "native-" + release.replace(".", "-")
-                        (slots / "00.meta").write_text(
+                        token = str(uuid.uuid4())
+                        (requests / (token + ".body")).touch()
+                        (requests / (token + ".tmp")).write_text(
                             token + "\nGET\n/cgi-bin/luci/\nHost: 192.168.1.1\nAccept: text/html\n",
                             encoding="utf-8",
                         )
+                        (requests / (token + ".tmp")).rename(requests / (token + ".meta"))
                         probe_deadline = time.monotonic() + 120
-                        result = slots / "00.result"
-                        while time.monotonic() < probe_deadline and not result.read_text().startswith(token + " "):
+                        result = responses / (token + ".result")
+                        while time.monotonic() < probe_deadline and not result.exists():
                             time.sleep(0.1)
-                        fields = result.read_text().split()
+                        fields = result.read_text().split() if result.exists() else []
                         if len(fields) != 2 or fields[0] != token:
                             raise RuntimeError(f"OpenWrt {release}: no 9P response: {log_path.read_text()[-8000:]}")
                         status = fields[1]
-                        detail = (slots / "00.response").read_text(encoding="utf-8", errors="replace")
+                        detail = (responses / (token + ".body")).read_text(encoding="utf-8", errors="replace")
                         is_login_page = status == "403" and "form-login" in detail and "luci_password" in detail
                         if not status.startswith("2") and not is_login_page:
                             raise RuntimeError(
