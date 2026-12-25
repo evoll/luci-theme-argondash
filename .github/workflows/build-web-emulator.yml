@@ -91,7 +91,7 @@ jobs:
           fi
           mkdir -p "$RUNNER_TEMP/argon-native-qemu"
           cd "$RUNNER_TEMP/argon-native-qemu"
-          "$source_dir/configure" --target-list=aarch64-softmmu --without-default-features --enable-system --enable-virtfs --disable-werror --disable-docs
+          "$source_dir/configure" --target-list=aarch64-softmmu --without-default-features --enable-system --enable-virtfs --with-coroutine=ucontext --disable-werror --disable-docs
           ninja -j4 qemu-system-aarch64
       - name: Prepare pre-booted OpenWrt guest snapshots
         run: |
