@@ -28,6 +28,7 @@ while :; do
   dd if="$dev" of="$work/header" bs=4096 count=1 iflag=direct 2>/dev/null || exit 1
   IFS=' ' read -r magic name metalen bodylen < "$work/header"
   if [ "$magic" != REQ ]; then sleep 0.1; continue; fi
+  echo "__ARGON_MAILBOX_REQUEST__"
   case "$name" in *[!a-f0-9-]*|'') exit 1 ;; esac
   case "$metalen:$bodylen" in *[!0-9:]*) exit 1 ;; esac
   [ "$metalen" -le 65536 ] && [ "$bodylen" -le 1048576 ] || exit 1
@@ -91,5 +92,6 @@ while :; do
   dd if="$work/headers" of="$dev" bs=4096 seek=512 oflag=direct conv=notrunc,sync 2>/dev/null || exit 1
   dd if="$work/body" of="$dev" bs=4096 seek=768 oflag=direct conv=notrunc,sync 2>/dev/null || exit 1
   printf 'DONE %s %s %s %s\n' "$name" "$status" "$headerlen" "$bodylen" > "$work/header"
+  echo "__ARGON_MAILBOX_RESPONSE__"
   dd if="$work/header" of="$dev" bs=4096 count=1 oflag=direct conv=notrunc,sync 2>/dev/null || exit 1
 done

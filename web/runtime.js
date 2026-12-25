@@ -171,6 +171,7 @@ function consumeBridgeSerial(bytes){
     if(line.includes('argondash-webbridge: 9P mounted') && serialBootStage<2){
       serialBootStage=2;setGuestState('connecting');
     }
+    if(line.startsWith('__ARGON_MAILBOX_')){window.argondashMailboxStage=line;continue;}
     if(line==='__ARGON_BRIDGE_READY__'){serialBridgeReady=true;continue;}
     // During a request the guest may echo transmitted base64 before its ACK.
     if(pendingBridgeRequests.size || line.startsWith('__ARGON_'))continue;
@@ -197,6 +198,7 @@ function encode64(bytes){
   for(let i=0;i<bytes.length;i+=8192)binary+=String.fromCharCode(...bytes.subarray(i,i+8192));
   return btoa(binary);
 }
+window.argondashMailboxDebug={stage:'idle'};
 const mailboxQueue=[];
 let mailboxBusy=false;
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
@@ -230,6 +232,7 @@ async function runMailbox(message,port){
     const header=new Uint8Array(4096);
     header.set(serialEncoder.encode('REQ '+token+' '+meta.length+' '+body.length+'\n'));
     mailboxIO(0,header);
+    window.argondashMailboxDebug={stage:'request-written',token,header:new TextDecoder().decode(mailboxIO(0,128))};
     bridgeDiagnostics.requests++;
     const deadline=Date.now()+300000;
     while(Date.now()<deadline){
@@ -237,6 +240,7 @@ async function runMailbox(message,port){
       const line=new TextDecoder().decode(mailboxIO(0,256)).split('\n',1)[0];
       const match=/^DONE ([a-f0-9-]+) (\d+) (\d+) (\d+)$/.exec(line);
       if(!match||match[1]!==token)continue;
+      window.argondashMailboxDebug={stage:'response',token};
       const status=Number(match[2]),hl=Number(match[3]),bl=Number(match[4]);
       if(hl>1048576||bl>16777216)throw new Error('Invalid mailbox response size');
       const responseHeaders=new TextDecoder().decode(mailboxIO(2097152,hl));
