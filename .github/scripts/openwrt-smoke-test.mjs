@@ -267,6 +267,16 @@ try {
         return /log out|logout|no password set|go to password configuration|status/i.test(doc?.body?.innerText || '') && !doc?.querySelector('input[name="luci_password"]');
       }, null, { timeout: 180_000 });
 
+      const dashboard = await page.locator('#runtime').evaluate(async element => {
+        const win = element.contentWindow;
+        const instance = new URL(win.location.href).searchParams.get('instance');
+        const response = await win.fetch(new URL('__luci__/'+instance+'/luci-static/resources/view/dashboard/index.js', win.location.href));
+        return { status: response.status, source: response.headers.get('X-ArgonDash-Static'), length: (await response.text()).length };
+      });
+      assert.equal(dashboard.status, 200, 'LuCI dashboard module must be available');
+      assert.equal(dashboard.source, '1', 'Dashboard module must be served from the guest archive');
+      assert.ok(dashboard.length > 100, 'Dashboard module must contain JavaScript');
+
       await page.locator('#console-toggle').click();
       await page.waitForFunction(() => document.querySelector('#runtime')?.contentDocument?.querySelector('#console-wrap')?.classList.contains('closed') === false);
       await page.locator('#console-toggle').click();

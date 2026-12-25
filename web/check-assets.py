@@ -103,6 +103,8 @@ def main() -> None:
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
         if manifest.get("series") != series or manifest.get("release") != release:
             fail(f"OpenWrt {series} manifest does not match web/versions.env")
+        if manifest.get("dashboard") is not True:
+            fail(f"OpenWrt {series} manifest does not confirm luci-mod-dashboard")
         if manifest.get("profile") != "xiaomi_mi-router-ax3000t":
             fail(f"OpenWrt {series} is missing the Xiaomi AX3000T profile")
         for package in ("theme", "configurator"):
@@ -116,6 +118,7 @@ def main() -> None:
         package_markers = tuple(
             package_prefix + name.encode("ascii") + b"\n"
             for name in (
+                "luci-mod-dashboard",
                 "luci-theme-argondash",
                 "luci-app-argondash-config",
                 "luci-i18n-argondash-ru",

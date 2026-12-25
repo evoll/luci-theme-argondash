@@ -1,0 +1,104 @@
+name: AX3000T hardware model checks
+on:
+  workflow_dispatch:
+  push:
+    branches: ['fix/ax3000t-*']
+    paths:
+      - '.github/workflows/ax3000t-hardware-check.yml'
+      - 'web/runtime.js'
+      - 'tests/serial-framing.mjs'
+permissions:
+  contents: read
+jobs:
+  serial:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node --check web/runtime.js && node tests/serial-framing.mjs
+  hardware:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        version: ['23.05.6', '24.10.8', '25.12.7']
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: stavultras/router-emulator
+          ref: 03375c24c3e892a76b3df7e6677df31b9949f82c
+          persist-credentials: false
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential git ninja-build meson pkg-config python3 python3-venv libglib2.0-dev libpixman-1-dev libslirp-dev libfdt-dev zlib1g-dev mtd-utils u-boot-tools device-tree-compiler wget
+      - name: Build native hardware model
+        run: JOBS=2 bash ./build.sh
+      - name: Prepare official OpenWrt firmware
+        run: |
+          bash tools/prepare-nand.sh --parts 'BL2:0x100000,Nvram:0x40000,Bdata:0x40000,Factory:0x200000,FIP:0x200000,crash:0x40000,crash_log:0x40000,ubi:0x7000000,KF:0x40000,reserved:-' \
+            xiaomi_mi-router-ax3000t '${{ matrix.version }}' "$PWD/nand-test"
+      - name: Boot and check LuCI through the emulated LAN
+        run: |
+          mkdir -p work
+          python3 - <<'PYTHON'
+          import os, select, signal, socket, subprocess, time, urllib.error, urllib.request
+          from pathlib import Path
+          sockpath = str(Path("work/serial.sock").resolve())
+          with open("work/boot.log", "wb") as log, open("work/launcher.log", "wb") as launcher:
+              proc = subprocess.Popen(
+                  ["bash", "./emulator.sh", "-P", "xiaomi-mi-router-ax3000t",
+                   "-n", str(Path("nand-test").resolve()), "-w", "none", "-l", "user",
+                   "-o", "lan-forwards=18080:80", "-S", sockpath, "-L", "none"],
+                  stdout=launcher, stderr=subprocess.STDOUT, start_new_session=True)
+              serial = None
+              tail = b""
+              try:
+                  deadline = time.monotonic() + 420
+                  while time.monotonic() < deadline and proc.poll() is None:
+                      if serial is None:
+                          try:
+                              serial = socket.socket(socket.AF_UNIX)
+                              serial.connect(sockpath)
+                          except OSError:
+                              serial.close()
+                              serial = None
+                      if serial and select.select([serial], [], [], 1)[0]:
+                          data = serial.recv(65536)
+                          if data:
+                              log.write(data)
+                              log.flush()
+                              tail = (tail + data)[-4096:]
+                          else:
+                              serial.close()
+                              serial = None
+                      try:
+                          with urllib.request.urlopen("http://127.0.0.1:18080/luci-static/resources/luci.js", timeout=3) as response:
+                              body = response.read()
+                              if response.status == 200 and body:
+                                  print("LuCI JavaScript served through emulated LAN:", len(body), "bytes")
+                                  break
+                      except (OSError, urllib.error.URLError):
+                          pass
+                      time.sleep(2)
+                  else:
+                      raise SystemExit("LuCI did not respond; inspect boot.log and launcher.log")
+              finally:
+                  if serial:
+                      serial.close()
+                  try:
+                      os.killpg(proc.pid, signal.SIGTERM)
+                  except ProcessLookupError:
+                      pass
+                  proc.wait(timeout=15)
+          PYTHON
+      - name: Save boot log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ax3000t-${{ matrix.version }}-log
+          path: work/*.log
+          if-no-files-found: warn
