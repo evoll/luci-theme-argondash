@@ -89,7 +89,6 @@ let serialBridgeBuffer='';
 let serialLog='';
 window.argondashSerialLog=()=>serialLog;
 let serialBridgeReady=false;
-let fileBridgeReady=false;
 let serialBootStage=0;
 const serialDecoder=new TextDecoder();
 const bridgeDiagnostics=window.argondashBridgeDiagnostics={requests:0,responses:0,last:null,error:null};
@@ -101,7 +100,6 @@ function finishBridgeResponse(token,status,headers,body){
   pendingBridgeRequests.delete(token);
   freeBridgeSlots.add(pending.id);
   clearTimeout(pending.timer);
-  clearTimeout(pending.fileTimer);
   try{
     if(!pending.message.probe && pending.message.path.startsWith('/cgi-bin/luci')){
       const loginHtml=status===403?new TextDecoder().decode(body):'';
@@ -173,28 +171,6 @@ function consumeBridgeSerial(bytes){
     if(line.includes('argondash-webbridge: 9P mounted') && serialBootStage<2){
       serialBootStage=2;setGuestState('connecting');
     }
-    if(line==='__ARGON_FILE_READY__'){fileBridgeReady=true;continue;}
-    const fileFailed=/^__ARGON_FILE_FAILED__ ([a-f0-9-]+)$/.exec(line);
-    if(fileFailed){retryWithoutFileBridge(fileFailed[1],'Guest could not read shared request');continue;}
-    const fileDone=/^__ARGON_FILE_DONE__ ([a-f0-9-]+) (\d+)$/.exec(line);
-    if(fileDone){
-      const token=fileDone[1], fs=window.argondashModule?.FS;
-      bridgeDiagnostics.transport='9p';
-      try{
-        const base='/.wasmenv/argondash-bridge';
-        const headers=new TextDecoder().decode(fs.readFile(base+'/responses/'+token+'.headers'));
-        const body=fs.readFile(base+'/responses/'+token+'.body');
-        finishBridgeResponse(token,Number(fileDone[2]),headers,body);
-      }catch(error){
-        bridgeDiagnostics.error=String(error);
-        finishBridgeResponse(token,502,'',serialEncoder.encode('Invalid guest file response'));
-      }finally{
-        for(const suffix of ['requests/'+token+'.meta','requests/'+token+'.body','responses/'+token+'.headers','responses/'+token+'.body']){
-          try{fs?.unlink('/.wasmenv/argondash-bridge/'+suffix)}catch{}
-        }
-      }
-      continue;
-    }
     if(line==='__ARGON_BRIDGE_READY__'){serialBridgeReady=true;continue;}
     // During a request the guest may echo transmitted base64 before its ACK.
     if(pendingBridgeRequests.size || line.startsWith('__ARGON_'))continue;
@@ -221,25 +197,61 @@ function encode64(bytes){
   for(let i=0;i<bytes.length;i+=8192)binary+=String.fromCharCode(...bytes.subarray(i,i+8192));
   return btoa(binary);
 }
-function retryWithoutFileBridge(token,reason){
-  const pending=pendingBridgeRequests.get(token);
-  if(!pending)return;
-  fileBridgeReady=false;
-  bridgeDiagnostics.fileError=reason;
-  clearTimeout(pending.timer);
-  clearTimeout(pending.fileTimer);
-  pendingBridgeRequests.delete(token);
-  freeBridgeSlots.add(pending.id);
+const mailboxQueue=[];
+let mailboxBusy=false;
+const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+function mailboxIO(offset,bytesOrLength){
   const fs=window.argondashModule?.FS;
-  for(const suffix of ['requests/'+token+'.meta','requests/'+token+'.body','responses/'+token+'.headers','responses/'+token+'.body']){
-    try{fs?.unlink('/.wasmenv/argondash-bridge/'+suffix)}catch{}
-  }
-  if(['GET','HEAD'].includes(pending.message.method)||reason==='Guest could not read shared request'){
-    bridgeRequest(pending.message,pending.port);
-  }else{
-    pending.port.postMessage({error:'Request outcome is unknown. Reload the page before retrying.'});
-    pending.port.close();
-  }
+  if(!fs)throw new Error('QEMU filesystem unavailable');
+  const stream=fs.open('/pack/mailbox.raw','r+');
+  try{
+    if(typeof bytesOrLength==='number'){
+      const data=new Uint8Array(bytesOrLength);
+      const n=fs.read(stream,data,0,data.length,offset);
+      if(n!==data.length)throw new Error('Short mailbox read');
+      return data;
+    }
+    const n=fs.write(stream,bytesOrLength,0,bytesOrLength.length,offset);
+    if(n!==bytesOrLength.length)throw new Error('Short mailbox write');
+  }finally{fs.close(stream);}
+}
+async function runMailbox(message,port){
+  const token=crypto.randomUUID();
+  try{
+    const headers=message.headers.filter(h=>!/^accept-language:/i.test(h));
+    headers.push('X-ArgonDash-Language: '+language);
+    headers.push(language==='ru'?'Accept-Language: ru-RU,ru;q=0.9,en;q=0.7':'Accept-Language: en-US,en;q=0.9,ru;q=0.7');
+    const meta=serialEncoder.encode([token,message.method,message.path,...headers].join('\n')+'\n');
+    const body=message.body?new Uint8Array(message.body):new Uint8Array();
+    if(meta.length>65536||body.length>1048576)throw new Error('Request exceeds mailbox limit');
+    mailboxIO(0,new Uint8Array(4096));
+    mailboxIO(4096,meta);
+    if(body.length)mailboxIO(131072,body);
+    const header=new Uint8Array(4096);
+    header.set(serialEncoder.encode('REQ '+token+' '+meta.length+' '+body.length+'\n'));
+    mailboxIO(0,header);
+    bridgeDiagnostics.requests++;
+    const deadline=Date.now()+300000;
+    while(Date.now()<deadline){
+      await pause(25);
+      const line=new TextDecoder().decode(mailboxIO(0,256)).split('\n',1)[0];
+      const match=/^DONE ([a-f0-9-]+) (\d+) (\d+) (\d+)$/.exec(line);
+      if(!match||match[1]!==token)continue;
+      const status=Number(match[2]),hl=Number(match[3]),bl=Number(match[4]);
+      if(hl>1048576||bl>16777216)throw new Error('Invalid mailbox response size');
+      const responseHeaders=new TextDecoder().decode(mailboxIO(2097152,hl));
+      const responseBody=mailboxIO(3145728,bl);
+      bridgeDiagnostics.responses++;
+      bridgeDiagnostics.last={status,headerLength:hl,bodyLength:bl};
+      if(!message.probe && message.path.startsWith('/cgi-bin/luci') && status===200){
+        luciReady=true;clearTimeout(luciWatchdog);setGuestState('ready');byId('boot-placeholder').hidden=true;
+      }
+      port.postMessage({status,headers:responseHeaders,body:responseBody.buffer},[responseBody.buffer]);
+      return;
+    }
+    throw new Error('OpenWrt mailbox timed out; request outcome is unknown');
+  }catch(error){bridgeDiagnostics.error=String(error);port.postMessage({error:String(error)});}
+  finally{port.close();}
 }
 function bridgeRequest(message,port){
   if(!message.probe && warmLogin && warmLogin.language===language &&
@@ -249,45 +261,13 @@ function bridgeRequest(message,port){
     port.close();warmLogin=null;luciReady=true;clearTimeout(luciWatchdog);
     setGuestState('ready');byId('boot-placeholder').hidden=true;return;
   }
-  const id=freeBridgeSlots.values().next().value;
-  if(id===undefined){setTimeout(()=>bridgeRequest(message,port),50);return;}
-  freeBridgeSlots.delete(id);bridgeDiagnostics.requests++;
-  const token=crypto.randomUUID();
-  const headers=message.headers.filter(header=>!/^accept-language:/i.test(header));
-  headers.push(`X-ArgonDash-Language: ${language}`);
-  headers.push(language==='ru'?'Accept-Language: ru-RU,ru;q=0.9,en;q=0.7':'Accept-Language: en-US,en;q=0.9,ru;q=0.7');
-  const meta=[token,message.method,message.path,...headers].join('\n')+'\n';
-  const chunks=value=>value.match(/.{1,512}/g)||[];
-  const body=message.body?encode64(new Uint8Array(message.body)):'';
-  const lines=[...chunks(encode64(new TextEncoder().encode(meta))),'__ARGON_BODY__',...chunks(body),'__ARGON_END__'];
-  const timer=setTimeout(()=>{
-    pendingBridgeRequests.delete(token);freeBridgeSlots.add(id);serialTx=null;
-    port.postMessage({error:'OpenWrt request timed out'});port.close();
-  },300000);
-  pendingBridgeRequests.set(token,{id,port,message,timer});
-  try{
-    const fs=window.argondashModule?.FS;
-    if(fileBridgeReady && fs){
-      const base='/.wasmenv/argondash-bridge/requests/'+token;
-      try{
-        fs.writeFile(base+'.meta',meta);
-        if(message.body)fs.writeFile(base+'.body',new Uint8Array(message.body));
-        wakeGuest('__ARGON_FILE_REQUEST__ '+token+'\r');
-        pendingBridgeRequests.get(token).fileTimer=setTimeout(()=>retryWithoutFileBridge(token,'9P response timed out'),15000);
-        return;
-      }catch(error){
-        bridgeDiagnostics.fileError=String(error);
-        fileBridgeReady=false;
-        for(const suffix of ['.meta','.body'])try{fs.unlink(base+suffix)}catch{}
-      }
-    }
-    bridgeDiagnostics.transport='serial';
-    serialTx={token,lines,index:0};
-    wakeGuest('__ARGON_REQUEST__ '+token+'\r');
-  }catch(error){
-    clearTimeout(timer);pendingBridgeRequests.delete(token);freeBridgeSlots.add(id);
-    port.postMessage({error:String(error)});port.close();
-  }
+  mailboxQueue.push({message,port});
+  if(mailboxBusy)return;
+  mailboxBusy=true;
+  (async()=>{
+    try{while(mailboxQueue.length){const next=mailboxQueue.shift();await runMailbox(next.message,next.port);}}
+    finally{mailboxBusy=false;}
+  })();
 }
 function scheduleLuCIRetry(){
   if(luciReady||luciRetryTimer||byId('luci').hidden)return;
@@ -392,7 +372,7 @@ async function startDemo(){
     };
     // Do not let console input corrupt an in-flight HTTP frame.
     terminal.onData(input=>{
-      if(!serialBridgeReady || pendingBridgeRequests.size || serialFrame)return;
+      if(!serialBridgeReady || mailboxBusy)return;
       wakeGuest(input);
       if(input==='\r')terminal.write('\r\n');
       else if(input==='\x7f')terminal.write('\b \b');
@@ -416,8 +396,8 @@ async function startDemo(){
         '-L','/pack','-machine','virt','-cpu','cortex-a57','-kernel','/pack/kernel.bin','-drive','if=virtio,format=raw,cache=unsafe,file=/pack/rootfs.ext4',
         '-append','console=ttyAMA0,115200 earlycon=pl011,mmio,0x9000000 root=/dev/vda rootfstype=ext4 rootwait rw loglevel=7 nokaslr no_console_suspend argondash_snapshot=1',
         '-incoming','file:/pack/state.mig',
-        '-fsdev','local,id=wasm0,path=/.wasmenv,security_model=none','-device','virtio-9p-pci,fsdev=wasm0,mount_tag=wasm0'],
-      preRun:[mod=>{mod.FS.mkdir('/pack');mod.FS.mkdir('/.wasmenv');mod.FS.mkdir('/.wasmenv/argondash-bridge');mod.FS.writeFile('/pack/efi-virtio.rom',rom);mod.FS.writeFile('/pack/state.mig',migration);mod.FS.writeFile('/pack/kernel.bin',kernel);mod.FS.writeFile('/pack/rootfs.ext4',rootfs);mod.FS.mkdir('/.wasmenv/argondash-bridge/requests');mod.FS.mkdir('/.wasmenv/argondash-bridge/responses');mod.FS.writeFile('/.wasmenv/argondash-bridge/status','');}]
+        '-drive','if=virtio,format=raw,cache=unsafe,file=/pack/mailbox.raw'],
+      preRun:[mod=>{mod.FS.mkdir('/pack');mod.FS.writeFile('/pack/mailbox.raw',new Uint8Array(24*1024*1024));mod.FS.writeFile('/pack/efi-virtio.rom',rom);mod.FS.writeFile('/pack/state.mig',migration);mod.FS.writeFile('/pack/kernel.bin',kernel);mod.FS.writeFile('/pack/rootfs.ext4',rootfs);}]
     };
     window.Module=Module;
     window.argondashModule=Module;

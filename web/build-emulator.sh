@@ -204,7 +204,7 @@ build_release() {
     return 0
   fi
   rm -rf "$out_dir/openwrt/$series"
-  guest_packages="coreutils-base64 curl luci luci-mod-dashboard luci-i18n-base-ru luci-theme-argondash luci-app-argondash-config luci-i18n-argondash-ru luci-i18n-argondash-config-ru kmod-9pnet kmod-fs-9p"
+  guest_packages="coreutils-base64 coreutils-dd curl luci luci-mod-dashboard luci-i18n-base-ru luci-theme-argondash luci-app-argondash-config luci-i18n-argondash-ru luci-i18n-argondash-config-ru kmod-9pnet kmod-fs-9p"
   if [[ "$series" != '23.05' ]]; then
     guest_packages+=' kmod-9pvirtio'
   fi
@@ -313,7 +313,7 @@ build_release() {
     [[ -f "$pkg" ]] || { echo "Missing ArgonDash package: $pkg" >&2; return 1; }
     cp "$pkg" "$xbuilder/packages/"
   done
-  local xpackages="coreutils-base64 curl luci luci-mod-dashboard luci-i18n-base-ru luci-theme-argondash luci-app-argondash-config luci-i18n-argondash-ru luci-i18n-argondash-config-ru -kmod-mt7915e -kmod-mt7981-firmware -mt7981-wo-firmware"
+  local xpackages="coreutils-base64 coreutils-dd curl luci luci-mod-dashboard luci-i18n-base-ru luci-theme-argondash luci-app-argondash-config luci-i18n-argondash-ru luci-i18n-argondash-config-ru -kmod-mt7915e -kmod-mt7981-firmware -mt7981-wo-firmware"
   PATH="/usr/local/bin:/usr/bin:/bin:$PATH" make -C "$xbuilder" image PROFILE=xiaomi_mi-router-ax3000t \
     PACKAGES="$xpackages" FILES="$guest_files"
   local sysupgrade

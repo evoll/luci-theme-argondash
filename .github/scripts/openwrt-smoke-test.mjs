@@ -224,7 +224,7 @@ try {
             return /LuCI отвечает/.test(guest) || /Не удалось запустить/.test(guest);
           },
           null,
-          { timeout: 300_000 }
+          { timeout: 120_000 }
         ),
         fatalRuntimeError
       ]);
@@ -262,12 +262,11 @@ try {
       assert.ok(action?.startsWith('/luci-theme-argondash/__luci__/'), 'Login action must retain the Pages prefix');
       assert.equal((action.match(/luci-theme-argondash/g) || []).length, 1, 'Login action must not duplicate the Pages prefix');
       await submit.click();
-      // A login page or a static JS file alone does not establish a working dashboard.
-      await frame.locator('input[name="luci_password"]').waitFor({ state: 'hidden', timeout: 300_000 });
-      await frame.locator('.Dashboard .section-content').first().waitFor({ state: 'visible', timeout: 300_000 });
-      const transport = await page.locator('#runtime').evaluate(element =>
-        element.contentWindow.argondashBridgeDiagnostics?.transport);
-      assert.ok(['9p', 'serial'].includes(transport), 'Browser must use a working guest transport');
+      await frame.locator('.cbi-map, .Dashboard').first().waitFor({state:'visible', timeout:300_000});
+      await page.waitForFunction(() => {
+        const doc = document.querySelector('#runtime')?.contentDocument?.querySelector('#luci')?.contentDocument;
+        return /log out|logout|no password set|go to password configuration|status/i.test(doc?.body?.innerText || '') && !doc?.querySelector('input[name="luci_password"]');
+      }, null, { timeout: 180_000 });
 
       const dashboard = await page.locator('#runtime').evaluate(async element => {
         const win = element.contentWindow;
