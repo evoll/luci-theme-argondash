@@ -147,7 +147,7 @@ async function proxyRequest(request,clientId,url){
         'const open=XMLHttpRequest.prototype.open;XMLHttpRequest.prototype.open=function(m,u,...a){return open.call(this,m,map(u),...a)};'+
         'const fetchOriginal=window.fetch;window.fetch=function(u,...a){return fetchOriginal.call(this,u instanceof Request?new Request(map(u.url),u):map(u),...a)};'+
         '})();<\/script>';
-      rewritten=rewritten.replace(/<head(?:\\s[^>]*)?>/i,match=>match+bootstrap);
+      rewritten=rewritten.replace(/<head(?:\s[^>]*)?>/i,match=>match+bootstrap);
     }
     responseBody=new TextEncoder().encode(rewritten);
   }
