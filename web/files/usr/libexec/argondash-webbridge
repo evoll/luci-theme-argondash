@@ -7,6 +7,7 @@ echo 'argondash-webbridge: starting 9P bridge'
 # This keeps startup independent of host filesystem reads and guest timers.
 work=/tmp/argondash-webbridge
 mkdir -p "$work"
+cr=$(printf '\r')
 stty -echo < /dev/ttyAMA0 2>/dev/null || true
 ip link set lo up 2>/dev/null || true
 ip addr add 127.0.0.1/8 dev lo 2>/dev/null || true
@@ -23,7 +24,7 @@ echo "__ARGON_BRIDGE_READY__"
 while :; do
 	IFS= read -r message < /dev/ttyAMA0 || continue
 	case "$message" in
-		__ARGON_REQUEST__\ *) name=${message#__ARGON_REQUEST__ } ;;
+		__ARGON_REQUEST__\ *) name=${message##* } ;;
 		''|__ARGON_WAKE__) continue ;;
 		*) /bin/ash -c "$message" </dev/ttyAMA0 >/dev/ttyAMA0 2>&1; continue ;;
 	esac
@@ -47,11 +48,16 @@ while :; do
 	base64 -d < "$work/body.b64" > "$work/request-body" || continue
 	echo "__ARGON_FRAME_DECODED__"
 	{
-		IFS= read -r token || continue
+		IFS= read -r token || { echo "__ARGON_META_READ_FAILED__"; continue; }
 		IFS= read -r method || method=GET
 		IFS= read -r path || path=/
 	} < "$work/meta"
-	[ "$token" = "$name" ] || continue
+	if [ "$token" != "$name" ]; then
+		printf '__ARGON_TOKEN_MISMATCH__ %s %s\n' "${#token}" "${#name}"
+		continue
+	fi
+	echo "__ARGON_TOKEN_OK__"
+	printf '__ARGON_REQUEST_METHOD__ %s\n' "$method"
 	status=400
 	: > "$work/headers"
 	: > "$work/body"
