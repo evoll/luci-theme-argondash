@@ -15,6 +15,7 @@ function displaySerial(bytes){
 let luciReady=false;
 let luciNavigationLanguage=null;
 let luciRetryTimer;
+let luciWatchdog;
 function tr(key){return key;}
 function setGuestState(key){
   parent.postMessage({type:'argondash-runtime-state',key},location.origin);
@@ -101,7 +102,7 @@ function finishBridgeResponse(token,status,headers,body){
       if(status===200||isLoginPage){
         if(luciNavigationLanguage!==language){luciReady=true;sendGuestLanguage();}
         else{
-          luciReady=true;clearTimeout(luciRetryTimer);setGuestState('ready');
+          luciReady=true;clearTimeout(luciRetryTimer);clearTimeout(luciWatchdog);setGuestState('ready');
           byId('boot-placeholder').hidden=true;
         }
       }else if(status>=500)scheduleLuCIRetry();
@@ -174,9 +175,26 @@ function scheduleLuCIRetry(){
     if(!luciReady){
       luciNavigationLanguage=language;
       byId('luci').src=new URL('__luci__/'+instance+'/cgi-bin/luci/',baseUrl).href;
+      armLuCIWatchdog();
     }
   },5000);
 }
+function armLuCIWatchdog(){
+  clearTimeout(luciWatchdog);
+  luciWatchdog=setTimeout(()=>{
+    if(!luciReady && !byId('luci').hidden)scheduleLuCIRetry();
+  },300000);
+}
+byId('luci').addEventListener('load',()=>{
+  if(luciReady||byId('luci').hidden)return;
+  try{
+    const body=byId('luci').contentDocument?.body;
+    if(body && /(?:404|not found|gateway timeout|not connected)/i.test(body.innerText||''))scheduleLuCIRetry();
+  }catch{}
+});
+setInterval(()=>{
+  if(pendingBridgeRequests.size)navigator.serviceWorker?.controller?.postMessage({type:'argondash-keepalive'});
+},15000);
 if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',event=>{
   if(event.data?.type==='argondash-request'&&event.ports[0])bridgeRequest(event.data,event.ports[0]);
 });
@@ -267,6 +285,7 @@ async function startDemo(){
         luciNavigationLanguage=language;
         byId('luci').src=new URL('__luci__/'+instance+'/cgi-bin/luci/',baseUrl).href;
         byId('luci').hidden=false;
+        armLuCIWatchdog();
         setGuestState('connecting');
       }else if(Date.now()-bridgeWaitStarted>1200000){
         clearInterval(bridgeWaitTimer);
