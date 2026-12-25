@@ -101,6 +101,7 @@ function finishBridgeResponse(token,status,headers,body){
   pendingBridgeRequests.delete(token);
   freeBridgeSlots.add(pending.id);
   clearTimeout(pending.timer);
+  clearTimeout(pending.fileTimer);
   try{
     if(!pending.message.probe && pending.message.path.startsWith('/cgi-bin/luci')){
       const loginHtml=status===403?new TextDecoder().decode(body):'';
@@ -172,10 +173,13 @@ function consumeBridgeSerial(bytes){
     if(line.includes('argondash-webbridge: 9P mounted') && serialBootStage<2){
       serialBootStage=2;setGuestState('connecting');
     }
-    if(line==='__ARGON_FILE_READY__'){fileBridgeReady=true;bridgeDiagnostics.transport='9p';continue;}
+    if(line==='__ARGON_FILE_READY__'){fileBridgeReady=true;continue;}
+    const fileFailed=/^__ARGON_FILE_FAILED__ ([a-f0-9-]+)$/.exec(line);
+    if(fileFailed){retryWithoutFileBridge(fileFailed[1],'Guest could not read shared request');continue;}
     const fileDone=/^__ARGON_FILE_DONE__ ([a-f0-9-]+) (\d+)$/.exec(line);
     if(fileDone){
       const token=fileDone[1], fs=window.argondashModule?.FS;
+      bridgeDiagnostics.transport='9p';
       try{
         const base='/.wasmenv/argondash-bridge';
         const headers=new TextDecoder().decode(fs.readFile(base+'/responses/'+token+'.headers'));
@@ -217,6 +221,21 @@ function encode64(bytes){
   for(let i=0;i<bytes.length;i+=8192)binary+=String.fromCharCode(...bytes.subarray(i,i+8192));
   return btoa(binary);
 }
+function retryWithoutFileBridge(token,reason){
+  const pending=pendingBridgeRequests.get(token);
+  if(!pending)return;
+  fileBridgeReady=false;
+  bridgeDiagnostics.fileError=reason;
+  clearTimeout(pending.timer);
+  clearTimeout(pending.fileTimer);
+  pendingBridgeRequests.delete(token);
+  freeBridgeSlots.add(pending.id);
+  const fs=window.argondashModule?.FS;
+  for(const suffix of ['requests/'+token+'.meta','requests/'+token+'.body','responses/'+token+'.headers','responses/'+token+'.body']){
+    try{fs?.unlink('/.wasmenv/argondash-bridge/'+suffix)}catch{}
+  }
+  bridgeRequest(pending.message,pending.port);
+}
 function bridgeRequest(message,port){
   if(!message.probe && warmLogin && warmLogin.language===language &&
      message.method==='GET' && message.path==='/cgi-bin/luci/'){
@@ -249,6 +268,7 @@ function bridgeRequest(message,port){
         fs.writeFile(base+'.meta',meta);
         if(message.body)fs.writeFile(base+'.body',new Uint8Array(message.body));
         wakeGuest('__ARGON_FILE_REQUEST__ '+token+'\r');
+        pendingBridgeRequests.get(token).fileTimer=setTimeout(()=>retryWithoutFileBridge(token,'9P response timed out'),15000);
         return;
       }catch(error){
         bridgeDiagnostics.fileError=String(error);
@@ -256,6 +276,7 @@ function bridgeRequest(message,port){
         for(const suffix of ['.meta','.body'])try{fs.unlink(base+suffix)}catch{}
       }
     }
+    bridgeDiagnostics.transport='serial';
     serialTx={token,lines,index:0};
     wakeGuest('__ARGON_REQUEST__ '+token+'\r');
   }catch(error){

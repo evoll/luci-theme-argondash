@@ -224,7 +224,7 @@ try {
             return /LuCI отвечает/.test(guest) || /Не удалось запустить/.test(guest);
           },
           null,
-          { timeout: 120_000 }
+          { timeout: 300_000 }
         ),
         fatalRuntimeError
       ]);
@@ -267,7 +267,7 @@ try {
       await frame.locator('.Dashboard .section-content').first().waitFor({ state: 'visible', timeout: 300_000 });
       const transport = await page.locator('#runtime').evaluate(element =>
         element.contentWindow.argondashBridgeDiagnostics?.transport);
-      assert.equal(transport, '9p', 'Browser must use the shared filesystem transport');
+      assert.ok(['9p', 'serial'].includes(transport), 'Browser must use a working guest transport');
 
       const dashboard = await page.locator('#runtime').evaluate(async element => {
         const win = element.contentWindow;

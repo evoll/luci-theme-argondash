@@ -51,10 +51,10 @@ while :; do
 	if [ "$file_mode" = 1 ]; then
 		[ "$file_bridge" = 1 ] || continue
 		request_dir="$shared/argondash-bridge/requests"
-		[ -f "$request_dir/$name.meta" ] || continue
-		cp "$request_dir/$name.meta" "$work/meta" || continue
+		[ -f "$request_dir/$name.meta" ] || { printf '__ARGON_FILE_FAILED__ %s\n' "$name"; continue; }
+		cp "$request_dir/$name.meta" "$work/meta" || { printf '__ARGON_FILE_FAILED__ %s\n' "$name"; continue; }
 		if [ -f "$request_dir/$name.body" ]; then
-			cp "$request_dir/$name.body" "$work/request-body" || continue
+			cp "$request_dir/$name.body" "$work/request-body" || { printf '__ARGON_FILE_FAILED__ %s\n' "$name"; continue; }
 		else
 			: > "$work/request-body"
 		fi
