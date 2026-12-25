@@ -136,25 +136,22 @@ function consumeBridgeSerial(bytes){
       const next=serialTx.lines[serialTx.index++];
       bridgeDiagnostics.txIndex=serialTx.index;
       // PTY echo can synchronously re-enter the serial callback.
-      if(next!==undefined)setTimeout(()=>{
-        wakeGuest(next+'\r');
-        if(next==='__ARGON_END__'){
-          const repeat=setInterval(()=>{
-            if(!pendingBridgeRequests.has(token)){clearInterval(repeat);return;}
-            wakeGuest('__ARGON_END__\r');
-          },2000);
-        }
-      },0);
+      if(next!==undefined)setTimeout(()=>wakeGuest(next+'\r'),0);
       if(serialTx.index>=serialTx.lines.length)serialTx=null;
     }
   }
   const pattern=/__ARGON_BEGIN__ ([a-z0-9-]+) (\d+)\n__ARGON_HEADERS__\n([\s\S]*?)__ARGON_BODY__\n([\s\S]*?)__ARGON_END__ \1(?:\n|$)/;
   let match;
-  const decode=value=>Uint8Array.from(atob(value.replace(/\s/g,'')),char=>char.charCodeAt(0));
+  const decode=value=>Uint8Array.from(atob(value.replace(/__ARGON_END__\s*/g,'').replace(/\s/g,'')),char=>char.charCodeAt(0));
   while((match=pattern.exec(serialBridgeBuffer))){
     serialBridgeBuffer=serialBridgeBuffer.slice(match.index+match[0].length);
     try{finishBridgeResponse(match[1],Number(match[2])||502,new TextDecoder().decode(decode(match[3])),decode(match[4]));}
-    catch(error){bridgeDiagnostics.error=String(error);console.error('Serial response failed',error);}
+    catch(error){
+      bridgeDiagnostics.error=String(error);
+      bridgeDiagnostics.decodeLengths=[match[3].length,match[4].length];
+      bridgeDiagnostics.invalidCharacters=[...new Set((match[3]+match[4]).replace(/[A-Za-z0-9+/=\s]/g,''))].slice(0,40).join('');
+      console.error('Serial response failed',error);
+    }
   }
   if(!serialBridgeBuffer.includes('__ARGON_BEGIN__'))serialBridgeBuffer=serialBridgeBuffer.slice(-128);
 }
