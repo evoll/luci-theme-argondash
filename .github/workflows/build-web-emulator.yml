@@ -87,6 +87,8 @@ jobs:
         with:
           path: web/assets/openwrt
           key: ${{ runner.os }}-openwrt-guests-${{ hashFiles('web/versions.env', 'web/files/**', 'web/build-emulator.sh') }}-${{ steps.argondash-release.outputs.tag }}
+      - name: Test LuCI URL rewriting
+        run: node .github/scripts/test-luci-rewrite.cjs
       - name: Validate generated emulator bundle
         run: python3 web/check-assets.py web/assets
       - name: Install Chromium for guest smoke tests
