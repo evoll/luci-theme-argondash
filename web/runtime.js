@@ -286,7 +286,13 @@ async function startDemo(){
     terminal.open(byId('terminal'));
     const {master,slave}=openpty();terminal.loadAddon(master);
     const attrs=slave.ioctl('TCGETS');attrs.lflag &= ~8;slave.ioctl('TCSETS',attrs);
-    wakeGuest=frame=>master.ldisc.writeFromLower(frame);
+    // The pinned xterm-pty slave exposes its readable byte queue. Feed it
+    // directly to avoid terminal echo and canonical-mode buffering.
+    wakeGuest=frame=>{
+      const bytes=new TextEncoder().encode(frame.replaceAll('\r','\n'));
+      slave.fromLdiscToUpperBuffer.push(...bytes);
+      slave._onReadable.fire();
+    };
     master.onWrite(([bytes])=>{
       const data=typeof bytes==='string'?new TextEncoder().encode(bytes):bytes;
       displaySerial(data);consumeBridgeSerial(data);
@@ -322,7 +328,7 @@ async function startDemo(){
       let attempts=0;
       const resumeTimer=setInterval(()=>{
         if(serialBridgeReady||++attempts>60){clearInterval(resumeTimer);return;}
-        master.ldisc.writeFromLower('\r');
+        wakeGuest('\n');
       },3000);
     }).catch(error=>{console.error('QEMU runtime rejected',error);setGuestState('failed')});
     const bridgeWaitStarted=Date.now();
