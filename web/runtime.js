@@ -133,8 +133,10 @@ function consumeBridgeSerial(bytes){
   while((ack=ackPattern.exec(serialBridgeBuffer))){
     if(serialTx?.token===ack[1] && serialTx.index===Number(ack[2])){
       const next=serialTx.lines[serialTx.index++];
-      if(next!==undefined)wakeGuest(next+'\r');
-      if(serialTx.index>serialTx.lines.length)serialTx=null;
+      bridgeDiagnostics.txIndex=serialTx.index;
+      // PTY echo can synchronously re-enter the serial callback.
+      if(next!==undefined)setTimeout(()=>wakeGuest(next+'\r'),0);
+      if(serialTx.index>=serialTx.lines.length)serialTx=null;
     }
   }
   const pattern=/__ARGON_BEGIN__ ([a-z0-9-]+) (\d+)\n__ARGON_HEADERS__\n([\s\S]*?)__ARGON_BODY__\n([\s\S]*?)__ARGON_END__ \1(?:\n|$)/;
@@ -309,6 +311,7 @@ async function startDemo(){
     initQemu(Module).then(runtime=>{
       window.argondashModule=runtime;
       console.info('QEMU runtime ready');
+      const attrs=slave.ioctl('TCGETS');attrs.lflag &= ~8;slave.ioctl('TCSETS',attrs);
       // Release the saved guest's serial gate after incoming migration.
       let attempts=0;
       const resumeTimer=setInterval(()=>{
