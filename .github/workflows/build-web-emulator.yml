@@ -82,6 +82,7 @@ jobs:
             web/assets/vendor
           key: ${{ runner.os }}-qemu-wasm-arm64-demo-flags-v50
       - name: Build matching native QEMU for portable guest snapshots
+        if: hashFiles('web/assets/openwrt/24.10/state.mig.gz', 'web/assets/openwrt/23.05/state.mig.gz', 'web/assets/openwrt/25.12/state.mig.gz') == '' || steps.openwrt-cache.outputs.cache-hit != 'true'
         run: |
           source web/versions.env
           source_dir="$RUNNER_TEMP/argondash-wasm-build/qemu-wasm"

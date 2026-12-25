@@ -318,7 +318,7 @@ async function startDemo(){
       let attempts=0;
       const resumeTimer=setInterval(()=>{
         if(serialBridgeReady||++attempts>60){clearInterval(resumeTimer);return;}
-        terminal.input('\n',true);
+        master.ldisc.writeFromLower('\r');
       },3000);
     }).catch(error=>{console.error('QEMU runtime rejected',error);setGuestState('failed')});
     const bridgeWaitStarted=Date.now();
