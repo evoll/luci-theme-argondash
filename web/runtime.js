@@ -266,16 +266,17 @@ async function startDemo(){
     say('fetching');
     const series=releaseSelect.value;
     await setGuestSeries(series);
-    const [kernelResponse,rootfs,romResponse]=await Promise.all([
+    const [kernelResponse,rootfs,romResponse,migration]=await Promise.all([
       fetch(new URL(`assets/openwrt/${series}/kernel.bin`,baseUrl)),
-      readCompressedImage(new URL(`assets/openwrt/${series}/rootfs.ext4.gz`,baseUrl)),
-      fetch(new URL('assets/qemu/efi-virtio.rom',baseUrl))
+      readCompressedImage(new URL(`assets/openwrt/${series}/snapshot.ext4.gz`,baseUrl)),
+      fetch(new URL('assets/qemu/efi-virtio.rom',baseUrl)),
+      readCompressedImage(new URL(`assets/openwrt/${series}/state.mig.gz`,baseUrl))
     ]);
     if(!kernelResponse.ok)throw new Error(`Kernel download failed: ${kernelResponse.status}`);
     if(!romResponse.ok)throw new Error(`QEMU firmware download failed: ${romResponse.status}`);
     const [kernelBuffer,romBuffer]=await Promise.all([kernelResponse.arrayBuffer(),romResponse.arrayBuffer()]);
     const kernel=new Uint8Array(kernelBuffer),rom=new Uint8Array(romBuffer);
-    if(!kernel.byteLength||!rootfs.byteLength||!rom.byteLength)throw new Error('OpenWrt image is empty');
+    if(!kernel.byteLength||!rootfs.byteLength||!migration.byteLength||!rom.byteLength)throw new Error('OpenWrt image is empty');
     await import(new URL('assets/vendor/xterm/lib/xterm.js',baseUrl));
     await import(new URL('assets/vendor/xterm-pty/index.js',baseUrl));
     const Terminal=globalThis.Terminal;
@@ -283,6 +284,10 @@ async function startDemo(){
     terminal=new Terminal({convertEol:true,cursorBlink:true,fontSize:13,theme:{background:'#0b0d13',foreground:'#e7edf9'}});
     terminal.open(byId('terminal'));
     const {master,slave}=openpty();terminal.loadAddon(master);
+    master.onWrite(([bytes])=>{
+      const data=typeof bytes==='string'?new TextEncoder().encode(bytes):bytes;
+      displaySerial(data);consumeBridgeSerial(data);
+    });
     say('starting');
     const Module={
       noInitialRun:false,
@@ -295,12 +300,13 @@ async function startDemo(){
       onRuntimeInitialized:()=>console.info('QEMU runtime initialized',JSON.stringify({arguments:window.Module?.arguments})),
       onExit:code=>{console.error('QEMU exited',code);if(!luciReady)setGuestState('failed')},
       onAbort:reason=>{console.error('QEMU aborted',String(reason));setGuestState('failed')},
-      arguments:['-display','none','-monitor','none','-serial','file:/tmp/guest-serial.log','-m','256M','-smp','1','-accel','tcg,tb-size=128',
+      arguments:['-display','none','-monitor','none','-serial','stdio','-m','256M','-smp','1','-accel','tcg,tb-size=128',
         '-nic','none',
-        '-L','/pack','-machine','virt','-cpu','cortex-a57','-kernel','/pack/kernel.bin','-drive','if=virtio,format=raw,file=/pack/rootfs.ext4',
-        '-append','console=ttyAMA0,115200 earlycon=pl011,mmio,0x9000000 root=/dev/vda rootfstype=ext4 rootwait rw loglevel=7 nokaslr no_console_suspend',
+        '-L','/pack','-machine','virt','-cpu','cortex-a57','-kernel','/pack/kernel.bin','-drive','if=virtio,format=raw,cache=unsafe,file=/pack/rootfs.ext4',
+        '-append','console=ttyAMA0,115200 earlycon=pl011,mmio,0x9000000 root=/dev/vda rootfstype=ext4 rootwait rw loglevel=7 nokaslr no_console_suspend argondash_snapshot=1',
+        '-incoming','file:/pack/state.mig',
         '-fsdev','local,id=wasm0,path=/.wasmenv,security_model=none','-device','virtio-9p-pci,fsdev=wasm0,mount_tag=wasm0'],
-      preRun:[mod=>{mod.FS.mkdir('/pack');mod.FS.mkdir('/.wasmenv');mod.FS.mkdir('/.wasmenv/argondash-bridge');mod.FS.writeFile('/pack/efi-virtio.rom',rom);mod.FS.writeFile('/pack/kernel.bin',kernel);mod.FS.writeFile('/pack/rootfs.ext4',rootfs);mod.FS.mkdir('/.wasmenv/argondash-bridge/requests');mod.FS.mkdir('/.wasmenv/argondash-bridge/responses');mod.FS.writeFile('/.wasmenv/argondash-bridge/status','');}]
+      preRun:[mod=>{mod.FS.mkdir('/pack');mod.FS.mkdir('/.wasmenv');mod.FS.mkdir('/.wasmenv/argondash-bridge');mod.FS.writeFile('/pack/efi-virtio.rom',rom);mod.FS.writeFile('/pack/state.mig',migration);mod.FS.writeFile('/pack/kernel.bin',kernel);mod.FS.writeFile('/pack/rootfs.ext4',rootfs);mod.FS.mkdir('/.wasmenv/argondash-bridge/requests');mod.FS.mkdir('/.wasmenv/argondash-bridge/responses');mod.FS.writeFile('/.wasmenv/argondash-bridge/status','');}]
     };
     window.Module=Module;
     window.argondashModule=Module;
@@ -308,25 +314,13 @@ async function startDemo(){
     initQemu(Module).then(runtime=>{
       window.argondashModule=runtime;
       console.info('QEMU runtime ready');
+      // Release the saved guest's serial gate after incoming migration.
+      let attempts=0;
+      const resumeTimer=setInterval(()=>{
+        if(serialBridgeReady||++attempts>60){clearInterval(resumeTimer);return;}
+        terminal.input('\n',true);
+      },3000);
     }).catch(error=>{console.error('QEMU runtime rejected',error);setGuestState('failed')});
-    let serialOffset=0;
-    const serialTimer=setInterval(()=>{
-      try{
-        const fs=window.argondashModule?.FS;
-        if(!fs?.analyzePath('/tmp/guest-serial.log').exists)return;
-        const stream=fs.open('/tmp/guest-serial.log','r');
-        try{
-          const size=fs.stat('/tmp/guest-serial.log').size;
-          if(size>serialOffset){
-            const bytes=new Uint8Array(size-serialOffset);
-            const count=fs.read(stream,bytes,0,bytes.length,serialOffset);
-            displaySerial(bytes.subarray(0,count));
-            serialOffset+=count;
-            consumeBridgeSerial(bytes.subarray(0,count));
-          }
-        }finally{fs.close(stream)}
-      }catch(error){bridgeDiagnostics.error=String(error);console.error('Serial bridge failed',error);}
-    },1000);
     const bridgeWaitStarted=Date.now();
     const bridgeWaitTimer=setInterval(()=>{
       const fs=window.argondashModule?.FS;

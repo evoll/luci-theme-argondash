@@ -3,6 +3,14 @@
 exec > /dev/console 2>&1
 echo 'argondash-webbridge: starting 9P bridge'
 
+# A build-time VM snapshot is taken before mounting the host filesystem.
+# The browser releases this gate over the emulated serial port after restore.
+if grep -q 'argondash_snapshot=1' /proc/cmdline; then
+	echo '__ARGON_SNAPSHOT_POINT__'
+	IFS= read -r resume < /dev/ttyAMA0 || exit 1
+fi
+(/usr/libexec/login.sh < /dev/ttyAMA0 > /dev/ttyAMA0 2>&1) &
+
 bridge=/mnt/wasm0/argondash-bridge
 requests="$bridge/requests"
 responses="$bridge/responses"
@@ -85,7 +93,8 @@ while :; do
 		case "$status" in ''|*[!0-9]*) status=502 ;; esac
 		if cat "$work/headers" > "$response.headers" &&
 		   cat "$work/body" > "$response.body" &&
-		   printf '%s %s' "$token" "$status" > "$response.result"; then
+		   printf '%s %s\n' "$token" "$status" > "$response.tmp" &&
+		   mv "$response.tmp" "$response.result"; then
 			:
 		else
 			printf '\n__ARGON_BEGIN__ %s %s\n' "$token" "$status"

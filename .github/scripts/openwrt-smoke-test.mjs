@@ -215,6 +215,7 @@ try {
       assert.equal(await page.locator('#release').isEnabled(), true);
       await page.locator('#release').selectOption(release);
       await page.locator('#language').selectOption('ru');
+      const bootStarted = Date.now();
       await page.locator('#start').click();
       await Promise.race([
         page.waitForFunction(
@@ -223,10 +224,11 @@ try {
             return /LuCI отвечает/.test(guest) || /Не удалось запустить/.test(guest);
           },
           null,
-          { timeout: 1_800_000 }
+          { timeout: 180_000 }
         ),
         fatalRuntimeError
       ]);
+      console.log(`OpenWrt ${release}: LuCI ready in ${((Date.now() - bootStarted) / 1000).toFixed(1)}s`);
       const state = await page.locator('#guest-state').textContent();
       assert.match(state || '', /LuCI отвечает/, `OpenWrt ${release} reported startup failure: ${state}`);
       const title = await page.locator('#guest-title').textContent();

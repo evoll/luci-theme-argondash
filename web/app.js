@@ -6,7 +6,7 @@ const translations = {
 
 const byId=id=>document.getElementById(id);
 const release=byId('release'),languageSelect=byId('language');
-let language='en',stateKey='booting',runtime=null,consoleOpen=false,starting=false;
+let language='en',stateKey='booting',runtime=null,consoleOpen=false,starting=false,bootAttempts=0;
 const tr=key=>translations[language][key]||key;
 function renderState(){
   byId('guest-state').textContent=tr(stateKey);
@@ -50,8 +50,9 @@ async function ensureBridge(){
   }
   throw new Error('Bridge service worker did not activate');
 }
-async function startDemo(){
+async function startDemo(retry=false){
   if(starting||runtime)return;
+  if(!retry)bootAttempts=1;
   starting=true;byId('start').disabled=true;release.disabled=true;
   byId('state').textContent=tr('registering');
   try{
@@ -81,13 +82,20 @@ function stopDemo(){
   renderState();
 }
 window.addEventListener('message',event=>{
-  if(event.origin!==location.origin||event.source!==runtime?.contentWindow||event.data?.type!=='argondash-runtime-state')return;
+  if(event.origin!==location.origin||event.source!==runtime?.contentWindow)return;
+  if(event.data?.type==='argondash-runtime-stalled'){
+    runtime.remove();runtime=null;
+    if(bootAttempts<3){bootAttempts++;startDemo(true);}
+    else{stateKey='failed';renderState();release.disabled=false;byId('start').disabled=false;}
+    return;
+  }
+  if(event.data?.type!=='argondash-runtime-state')return;
   if(['loading','registering','fetching','starting','services','connecting','ready','failed'].includes(event.data.key)){
     stateKey=event.data.key;renderState();
   }
 });
 languageSelect.addEventListener('change',()=>setLanguage(languageSelect.value));
-byId('start').addEventListener('click',startDemo);
+byId('start').addEventListener('click',()=>startDemo());
 byId('stop').addEventListener('click',stopDemo);
 byId('console-toggle').addEventListener('click',()=>{
   consoleOpen=!consoleOpen;renderState();
