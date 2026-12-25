@@ -175,7 +175,7 @@ function bridgeRequest(message,port){
     headers.push(language==='ru'?'Accept-Language: ru-RU,ru;q=0.9,en;q=0.7':'Accept-Language: en-US,en;q=0.9,ru;q=0.7');
     fs.writeFile(`${req}.tmp`,[token,message.method,message.path,...headers].join('\n')+'\n');
     fs.rename(`${req}.tmp`,`${req}.meta`);
-    wakeGuest();
+    wakeGuest(token);
     const poll=()=>{
       if(!pendingBridgeRequests.has(token))return;
       try{
@@ -290,7 +290,7 @@ async function startDemo(){
     terminal=new Terminal({convertEol:true,cursorBlink:true,fontSize:13,theme:{background:'#0b0d13',foreground:'#e7edf9'}});
     terminal.open(byId('terminal'));
     const {master,slave}=openpty();terminal.loadAddon(master);
-    wakeGuest=()=>master.ldisc.writeFromLower('__ARGON_WAKE__\r');
+    wakeGuest=token=>master.ldisc.writeFromLower('__ARGON_REQUEST__ '+token+'\r');
     master.onWrite(([bytes])=>{
       const data=typeof bytes==='string'?new TextEncoder().encode(bytes):bytes;
       displaySerial(data);consumeBridgeSerial(data);

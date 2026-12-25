@@ -108,7 +108,7 @@ def boot_release(release: str) -> None:
                         )
                         (requests / (token + ".tmp")).rename(requests / (token + ".meta"))
                         if process.stdin:
-                            process.stdin.write(b"__ARGON_WAKE__\n")
+                            process.stdin.write(f"__ARGON_REQUEST__ {token}\n".encode())
                             process.stdin.flush()
                         probe_deadline = time.monotonic() + 120
                         result = responses / (token + ".result")
