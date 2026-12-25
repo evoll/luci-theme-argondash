@@ -117,43 +117,73 @@ function finishBridgeResponse(token,status,headers,body){
   }catch(error){bridgeDiagnostics.error=String(error);pending.port.postMessage({error:String(error)});}
   pending.port.close();
 }
+// The serial port carries both guest console output and framed HTTP messages.
+// Parse complete lines incrementally so large responses never reach xterm.
+let serialFrame=null;
+const serialEncoder=new TextEncoder();
 function consumeBridgeSerial(bytes){
-  const decoded=serialDecoder.decode(bytes,{stream:true}).replaceAll('\r','');
-  serialLog=(serialLog+decoded).slice(-20000);
-  serialBridgeBuffer+=decoded;
-  if(serialBootStage<1 && serialBridgeBuffer.includes('Please press Enter to activate this console.')){
-    serialBootStage=1;setGuestState('services');
-  }
-  if(serialBootStage<2 && serialBridgeBuffer.includes('argondash-webbridge: 9P mounted')){
-    serialBootStage=2;setGuestState('connecting');
-  }
-  if(serialBridgeBuffer.includes('__ARGON_BRIDGE_READY__'))serialBridgeReady=true;
-  const ackPattern=/__ARGON_ACK__ ([a-f0-9-]+) (\d+)\n/g;
-  let ack;
-  while((ack=ackPattern.exec(serialBridgeBuffer))){
-    if(serialTx?.token===ack[1] && serialTx.index===Number(ack[2])){
-      const token=ack[1];
-      const next=serialTx.lines[serialTx.index++];
-      bridgeDiagnostics.txIndex=serialTx.index;
-      // PTY echo can synchronously re-enter the serial callback.
-      if(next!==undefined)setTimeout(()=>wakeGuest(next+'\r'),0);
-      if(serialTx.index>=serialTx.lines.length)serialTx=null;
+  serialBridgeBuffer+=serialDecoder.decode(bytes,{stream:true}).replaceAll('\r','');
+  let newline,visible='';
+  while((newline=serialBridgeBuffer.indexOf('\n'))!==-1){
+    const line=serialBridgeBuffer.slice(0,newline);
+    serialBridgeBuffer=serialBridgeBuffer.slice(newline+1);
+    const ack=/^__ARGON_ACK__ ([a-f0-9-]+) (\d+)$/.exec(line);
+    if(ack){
+      if(serialTx?.token===ack[1] && serialTx.index===Number(ack[2])){
+        const next=serialTx.lines[serialTx.index++];
+        bridgeDiagnostics.txIndex=serialTx.index;
+        if(next!==undefined)setTimeout(()=>wakeGuest(next+'\r'),0);
+        if(serialTx.index>=serialTx.lines.length)serialTx=null;
+      }
+      continue;
     }
-  }
-  const pattern=/__ARGON_BEGIN__ ([a-z0-9-]+) (\d+)\n__ARGON_HEADERS__\n([\s\S]*?)__ARGON_BODY__\n([\s\S]*?)__ARGON_END__ \1(?:\n|$)/;
-  let match;
-  const decode=value=>Uint8Array.from(atob(value.replace(/__ARGON_END__\s*/g,'').replace(/\s/g,'')),char=>char.charCodeAt(0));
-  while((match=pattern.exec(serialBridgeBuffer))){
-    serialBridgeBuffer=serialBridgeBuffer.slice(match.index+match[0].length);
-    try{finishBridgeResponse(match[1],Number(match[2])||502,new TextDecoder().decode(decode(match[3])),decode(match[4]));}
-    catch(error){
-      bridgeDiagnostics.error=String(error);
-      bridgeDiagnostics.decodeLengths=[match[3].length,match[4].length];
-      bridgeDiagnostics.invalidCharacters=[...new Set((match[3]+match[4]).replace(/[A-Za-z0-9+/=\s]/g,''))].slice(0,40).join('');
-      console.error('Serial response failed',error);
+    const begin=/^__ARGON_BEGIN__ ([a-z0-9-]+) (\d+)$/.exec(line);
+    if(begin){
+      serialFrame={token:begin[1],status:Number(begin[2]),section:'',headers:[],body:[],size:0,overflow:false};
+      continue;
     }
+    if(serialFrame){
+      if(line==='__ARGON_HEADERS__'){serialFrame.section='headers';continue;}
+      if(line==='__ARGON_BODY__'){serialFrame.section='body';continue;}
+      const end=/^__ARGON_END__ ([a-z0-9-]+)$/.exec(line);
+      if(end && end[1]===serialFrame.token){
+        const frame=serialFrame;serialFrame=null;
+        const decode=parts=>Uint8Array.from(atob(parts.join('')),c=>c.charCodeAt(0));
+        try{
+          if(frame.overflow)throw new Error('Guest response exceeds bridge limit');
+          finishBridgeResponse(frame.token,frame.status,new TextDecoder().decode(decode(frame.headers)),decode(frame.body));
+        }catch(error){
+          bridgeDiagnostics.error=String(error);
+          finishBridgeResponse(frame.token,502,'',serialEncoder.encode('Invalid guest response'));
+        }
+        continue;
+      }
+      if(serialFrame.section && line){
+        serialFrame.size+=line.length;
+        if(serialFrame.size>64*1024*1024)serialFrame.overflow=true;
+        if(!serialFrame.overflow)serialFrame[serialFrame.section].push(line);
+      }
+      continue;
+    }
+    if(line.includes('Please press Enter to activate this console.') && serialBootStage<1){
+      serialBootStage=1;setGuestState('services');
+    }
+    if(line.includes('argondash-webbridge: 9P mounted') && serialBootStage<2){
+      serialBootStage=2;setGuestState('connecting');
+    }
+    if(line==='__ARGON_BRIDGE_READY__'){serialBridgeReady=true;continue;}
+    // During a request the guest may echo transmitted base64 before its ACK.
+    if(pendingBridgeRequests.size || line.startsWith('__ARGON_'))continue;
+    visible+=line+'\r\n';
   }
-  if(!serialBridgeBuffer.includes('__ARGON_BEGIN__'))serialBridgeBuffer=serialBridgeBuffer.slice(-128);
+  if(serialBridgeBuffer.length>8192){
+    // Never retain an unbounded line if the guest emits malformed output.
+    serialBridgeBuffer='';
+  }
+  if(visible){
+    serialLog=(serialLog+visible).slice(-20000);
+    displaySerial(serialEncoder.encode(visible));
+  }
 }
 function encode64(bytes){
   let binary='';
@@ -284,7 +314,7 @@ async function startDemo(){
     if(!Terminal||typeof globalThis.openpty!=='function')throw new Error('Terminal dependencies did not load');
     terminal=new Terminal({convertEol:true,cursorBlink:true,fontSize:13,theme:{background:'#0b0d13',foreground:'#e7edf9'}});
     terminal.open(byId('terminal'));
-    const {master,slave}=openpty();terminal.loadAddon(master);
+    const {master,slave}=openpty();
     const attrs=slave.ioctl('TCGETS');attrs.lflag &= ~8;slave.ioctl('TCSETS',attrs);
     // The pinned xterm-pty slave exposes its readable byte queue. Feed it
     // directly to avoid terminal echo and canonical-mode buffering.
@@ -293,9 +323,17 @@ async function startDemo(){
       slave.fromLdiscToUpperBuffer.push(...bytes);
       slave._onReadable.fire();
     };
+    // Do not let console input corrupt an in-flight HTTP frame.
+    terminal.onData(input=>{
+      if(!serialBridgeReady || pendingBridgeRequests.size || serialFrame)return;
+      wakeGuest(input);
+      if(input==='\r')terminal.write('\r\n');
+      else if(input==='\x7f')terminal.write('\b \b');
+      else if(!input.startsWith('\x1b'))terminal.write(input);
+    });
     master.onWrite(([bytes])=>{
       const data=typeof bytes==='string'?new TextEncoder().encode(bytes):bytes;
-      displaySerial(data);consumeBridgeSerial(data);
+      consumeBridgeSerial(data);
     });
     say('starting');
     const Module={
@@ -352,3 +390,4 @@ async function startDemo(){
 }
 
 startDemo();
+

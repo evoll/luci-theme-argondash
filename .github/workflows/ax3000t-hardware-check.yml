@@ -1,0 +1,56 @@
+name: AX3000T hardware model checks
+on:
+  workflow_dispatch:
+  push:
+    branches: ['fix/ax3000t-*']
+    paths:
+      - '.github/workflows/ax3000t-hardware-check.yml'
+      - 'web/runtime.js'
+      - 'tests/serial-framing.mjs'
+permissions:
+  contents: read
+jobs:
+  serial:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node --check web/runtime.js && node tests/serial-framing.mjs
+  hardware:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        version: ['23.05.6', '24.10.8', '25.12.7']
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: stavultras/router-emulator
+          ref: 03375c24c3e892a76b3df7e6677df31b9949f82c
+          persist-credentials: false
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential git ninja-build meson pkg-config python3 python3-venv libglib2.0-dev libpixman-1-dev libslirp-dev libfdt-dev zlib1g-dev mtd-utils u-boot-tools device-tree-compiler wget
+      - name: Build native hardware model
+        run: JOBS=2 bash ./build.sh
+      - name: Prepare official OpenWrt firmware
+        run: |
+          bash tools/prepare-nand.sh --parts 'BL2:0x100000,Nvram:0x40000,Bdata:0x40000,Factory:0x200000,FIP:0x200000,crash:0x40000,crash_log:0x40000,ubi:0x7000000,KF:0x40000,reserved:-' \
+            xiaomi_mi-router-ax3000t '${{ matrix.version }}' "$PWD/nand-test"
+      - name: Boot and check LuCI
+        run: |
+          mkdir -p work
+          python3 tests/quick.py --limit 720 -P xiaomi-mi-router-ax3000t -n "$PWD/nand-test" --log "$PWD/work/boot.log" \
+            'Linux version@300' 'Please press Enter to activate this console@360' '>' 'root@' \
+            ">wget -qO /tmp/argon-luci.js http://127.0.0.1/luci-static/resources/luci.js && test -s /tmp/argon-luci.js && printf '\\n%s%s\\n' ARGON_LUCI_ OK" 'ARGON_LUCI_OK@120'
+      - name: Save boot log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ax3000t-${{ matrix.version }}-log
+          path: work/boot.log
+          if-no-files-found: warn
