@@ -14,6 +14,7 @@ function displaySerial(bytes){
 }
 let luciReady=false;
 let luciNavigationLanguage=null;
+let warmLogin=null;
 let luciRetryTimer;
 let luciWatchdog;
 function tr(key){return key;}
@@ -96,7 +97,7 @@ function finishBridgeResponse(token,status,headers,body){
   freeBridgeSlots.add(pending.id);
   clearTimeout(pending.timer);
   try{
-    if(pending.message.path.startsWith('/cgi-bin/luci')){
+    if(!pending.message.probe && pending.message.path.startsWith('/cgi-bin/luci')){
       const loginHtml=status===403?new TextDecoder().decode(body):'';
       const isLoginPage=status===403&&loginHtml.includes('form-login')&&loginHtml.includes('luci_password');
       if(status===200||isLoginPage){
@@ -132,6 +133,18 @@ function consumeBridgeSerial(bytes){
   if(!serialBridgeBuffer.includes('__ARGON_BEGIN__'))serialBridgeBuffer=serialBridgeBuffer.slice(-128);
 }
 function bridgeRequest(message,port){
+  if(!message.probe && warmLogin && warmLogin.language===language &&
+     message.method==='GET' && message.path==='/cgi-bin/luci/'){
+    const body=warmLogin.body.slice(0);
+    const response={status:warmLogin.status,headers:warmLogin.headers,body};
+    warmLogin=null;
+    port.postMessage(response,[body]);
+    port.close();
+    // Complete navigation state exactly as for a response from the guest.
+    luciReady=true;clearTimeout(luciWatchdog);setGuestState('ready');
+    byId('boot-placeholder').hidden=true;
+    return;
+  }
   const fs=window.argondashModule?.FS;
   if(!fs){port.postMessage({error:'Emulator filesystem is not ready'});port.close();return;}
   const id=freeBridgeSlots.values().next().value;
@@ -178,6 +191,35 @@ function scheduleLuCIRetry(){
       armLuCIWatchdog();
     }
   },5000);
+}
+// The first CGI invocation can take minutes under emulation. Warm it through
+// the runtime channel before opening a navigation handled by a service worker.
+async function openLuCI(){
+  const requestedLanguage=language;
+  try{
+    const reply=await new Promise((resolve,reject)=>{
+      const channel=new MessageChannel();
+      channel.port1.onmessage=event=>{
+        channel.port1.close();
+        event.data?.error?reject(new Error(event.data.error)):resolve(event.data);
+      };
+      bridgeRequest({method:'GET',path:'/cgi-bin/luci/',headers:[],body:null,probe:true},channel.port2);
+    });
+    const html=new TextDecoder().decode(reply.body);
+    const login=reply.status===200||(reply.status===403&&html.includes('form-login')&&html.includes('luci_password'));
+    if(!login||requestedLanguage!==language){
+      setTimeout(openLuCI,5000);return;
+    }
+    warmLogin={...reply,language:requestedLanguage};
+    luciNavigationLanguage=language;
+    byId('luci').src=new URL('__luci__/'+instance+'/cgi-bin/luci/',baseUrl).href;
+    byId('luci').hidden=false;
+    armLuCIWatchdog();
+    setGuestState('connecting');
+  }catch(error){
+    console.error('LuCI readiness probe failed',error);
+    setTimeout(openLuCI,5000);
+  }
 }
 function armLuCIWatchdog(){
   clearTimeout(luciWatchdog);
@@ -282,11 +324,8 @@ async function startDemo(){
       try{ready=serialBridgeReady||fs?.readFile('/.wasmenv/argondash-bridge/status',{encoding:'utf8'}).trim()==='ready'}catch{}
       if(ready){
         clearInterval(bridgeWaitTimer);
-        luciNavigationLanguage=language;
-        byId('luci').src=new URL('__luci__/'+instance+'/cgi-bin/luci/',baseUrl).href;
-        byId('luci').hidden=false;
-        armLuCIWatchdog();
         setGuestState('connecting');
+        openLuCI();
       }else if(Date.now()-bridgeWaitStarted>1200000){
         clearInterval(bridgeWaitTimer);
         console.error('OpenWrt bridge did not report ready within twenty minutes');
