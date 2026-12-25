@@ -21,6 +21,8 @@ config = (native / 'hw/arm/Kconfig').read_text()
 match = re.search(r'(?ms)^config MTK_FILOGIC\n.*?(?=^config |\Z)', config)
 if not match:
     raise SystemExit('Upstream Filogic Kconfig entry missing')
+build = wasm / 'hw/arm/filogic/meson.build'
+build.write_text(build.read_text().replace('arm_common_ss', 'arm_ss'))
 target = wasm / 'hw/arm/Kconfig'
 target.write_text(target.read_text() + '\n' + match.group().replace('select SERIAL_MM', 'select SERIAL'))
 meson = wasm / 'hw/arm/meson.build'
