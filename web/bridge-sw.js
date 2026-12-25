@@ -5,7 +5,7 @@ const prefix=new URL('__luci__/',self.registration.scope).pathname;
 
 self.addEventListener('message',event=>{
   if(event.data?.type==='argondash-ping'){
-    event.ports[0]?.postMessage({version:'runtime-v3'});return;
+    event.ports[0]?.postMessage({version:'runtime-v4'});return;
   }
   if(event.data?.type==='argondash-series'&&event.source?.id){
     const series=event.data.series;
@@ -29,6 +29,25 @@ self.addEventListener('install',event=>event.waitUntil(self.skipWaiting()));
 self.addEventListener('activate',event=>event.waitUntil(self.clients.claim()));
 self.addEventListener('fetch',event=>{
   const url=new URL(event.request.url);
+  // LuCI also constructs absolute URLs at runtime, including in its static
+  // JavaScript. Route those requests back to the guest that issued them.
+  if(url.origin===self.location.origin && /^\/(?:ubus(?:\/|$)|cgi-bin\/luci(?:\/|$)|luci-static\/)/.test(url.pathname)){
+    event.respondWith((async()=>{
+      const client=event.clientId?await self.clients.get(event.clientId).catch(()=>null):null;
+      const source=client?.url||event.request.referrer;
+      let match;
+      try{match=new URL(source).pathname.slice(prefix.length).match(/^([0-9a-f-]{36})\//);
+        if(!new URL(source).pathname.startsWith(prefix))match=null;
+      }catch{}
+      if(!match)return fetch(event.request);
+      const target=new URL(prefix+match[1]+url.pathname+url.search,self.location.origin);
+      return proxyRequest(event.request,event.clientId,target).catch(error=>{
+        console.error('LuCI absolute URL bridge failed',error);
+        return new Response('LuCI bridge unavailable',{status:503});
+      });
+    })());
+    return;
+  }
   if(url.origin!==self.location.origin||!url.pathname.startsWith(self.registration.scope.replace(self.location.origin,'')))return;
   if(url.pathname.startsWith(prefix)){
     event.respondWith(proxyRequest(event.request,event.clientId,url).catch(error=>{
