@@ -3,41 +3,21 @@
 exec > /dev/console 2>&1
 echo 'argondash-webbridge: starting 9P bridge'
 
-# A build-time VM snapshot is taken before mounting the host filesystem.
-# The browser releases this gate over the emulated serial port after restore.
-if grep -q 'argondash_snapshot=1' /proc/cmdline; then
-	echo '__ARGON_SNAPSHOT_POINT__'
-	IFS= read -r resume < /dev/ttyAMA0 || exit 1
-fi
-
-bridge=/mnt/wasm0/argondash-bridge
-requests="$bridge/requests"
-responses="$bridge/responses"
-cr=$(printf '\r')
-mkdir -p /mnt/wasm0
-modprobe 9pnet_virtio 2>/dev/null || true
-attempt=0
-while ! grep -qs " /mnt/wasm0 " /proc/mounts; do
-	if mount -t 9p -o trans=virtio,version=9p2000.L,cache=none wasm0 /mnt/wasm0; then
-		echo "argondash-webbridge: 9P mounted"
-		break
-	else
-		status=$?
-		attempt=$((attempt + 1))
-			[ "$attempt" -le 3 ] && echo "argondash-webbridge: 9P mount failed (status $status)" >&2
-		sleep 1
-	fi
-done
-echo "argondash-webbridge: waiting for queue"
-ip link set lo up 2>/dev/null || true
-ip addr add 127.0.0.1/8 dev lo 2>/dev/null || true
-/etc/init.d/uhttpd start
-printf 'ready\n' > "$bridge/status"
-echo "__ARGON_BRIDGE_READY__"
-
+# Prepare the serial HTTP bridge before the build-time snapshot.
+# This keeps startup independent of host filesystem reads and guest timers.
 work=/tmp/argondash-webbridge
 mkdir -p "$work"
 stty -echo < /dev/ttyAMA0 2>/dev/null || true
+ip link set lo up 2>/dev/null || true
+ip addr add 127.0.0.1/8 dev lo 2>/dev/null || true
+/etc/init.d/uhttpd start
+if grep -q 'argondash_snapshot=1' /proc/cmdline; then
+	# Populate the guest's filesystem cache with the LuCI login page.
+	curl -s --max-time 60 -o /dev/null http://127.0.0.1/cgi-bin/luci/ || true
+	echo '__ARGON_SNAPSHOT_POINT__'
+	IFS= read -r resume < /dev/ttyAMA0 || exit 1
+fi
+echo "__ARGON_BRIDGE_READY__"
 while :; do
 	IFS= read -r message < /dev/ttyAMA0 || continue
 	case "$message" in

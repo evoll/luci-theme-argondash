@@ -309,7 +309,7 @@ async function startDemo(){
     const bridgeWaitTimer=setInterval(()=>{
       const fs=window.argondashModule?.FS;
       let ready=false;
-      try{ready=serialBridgeReady||fs?.readFile('/.wasmenv/argondash-bridge/status',{encoding:'utf8'}).trim()==='ready'}catch{}
+      ready=serialBridgeReady;
       if(ready){
         clearInterval(bridgeWaitTimer);
         setGuestState('connecting');

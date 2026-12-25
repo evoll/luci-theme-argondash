@@ -123,7 +123,7 @@ def boot_release(release: str) -> None:
                         is_login_page = status == "403" and "form-login" in detail and "luci_password" in detail
                         if not status.startswith("2") and not is_login_page:
                             raise RuntimeError(f"OpenWrt {release}: bridge returned HTTP {status}: {detail[:12000]}")
-                        print(f"OpenWrt {release}: native QEMU mounted 9P and returned LuCI login HTTP {status}.")
+                        print(f"OpenWrt {release}: native QEMU returned LuCI login HTTP over serial {status}.")
                         return
                     time.sleep(1)
                 if process.stdin is not None and process.poll() is None:
