@@ -131,7 +131,24 @@ def boot_release(release: str) -> None:
                         rpc = json.loads(body)
                         if status != 200 or rpc.get("id") != "init" or "result" not in rpc:
                             raise RuntimeError(f"OpenWrt {release}: ubus HTTP {status}: {body[:1000]!r}")
-                        print(f"OpenWrt {release}: LuCI login and ubus RPC responded.")
+                        login = {"jsonrpc": "2.0", "id": 1, "method": "call", "params": [
+                            "00000000000000000000000000000000", "session", "login",
+                            {"username": "root", "password": ""}]}
+                        status, body = request("POST", "/ubus", json.dumps(login).encode())
+                        result = json.loads(body)
+                        sid = result.get("result", [None, {}])[1].get("ubus_rpc_session")
+                        if status != 200 or not sid:
+                            raise RuntimeError(f"OpenWrt {release}: RPC login HTTP {status}: {body[:1000]!r}")
+                        batch = [{"jsonrpc": "2.0", "id": i, "method": "call", "params": [sid, obj, method, args]}
+                                 for i, (obj, method, args) in enumerate((
+                                     ("uci", "get", {"config": "luci"}),
+                                     ("luci", "getFeatures", {})), 1)]
+                        status, body = request("POST", "/ubus", json.dumps(batch).encode())
+                        replies = json.loads(body)
+                        if status != 200 or not isinstance(replies, list) or any(
+                                item.get("result", [None])[0] != 0 for item in replies):
+                            raise RuntimeError(f"OpenWrt {release}: RPC batch HTTP {status}: {body[:1000]!r}")
+                        print(f"OpenWrt {release}: LuCI login and authenticated ubus batch responded.")
                         return
                     time.sleep(1)
                 if process.stdin is not None and process.poll() is None:
