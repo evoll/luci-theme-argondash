@@ -130,7 +130,7 @@ function consumeBridgeSerial(bytes){
   while((newline=serialBridgeBuffer.indexOf('\n'))!==-1){
     const line=serialBridgeBuffer.slice(0,newline);
     serialBridgeBuffer=serialBridgeBuffer.slice(newline+1);
-    if(/^__ARGON_(?:FRAME_RECEIVED|FRAME_DECODED|TOKEN_OK|HTTP_START|HTTP_DONE|META_READ_FAILED)__$/.test(line)){
+    if(/^__ARGON_(?:FRAME_RECEIVED|FRAME_DECODED|TOKEN_OK|HTTP_START|HTTP_DONE|META_READ_FAILED|UBUS_START)__$/.test(line)){
       bridgeDiagnostics.guestStage=line;bridgeDiagnostics.stageTime=Date.now();
     }
     const ack=/^__ARGON_ACK__ ([a-f0-9-]+) (\d+)$/.exec(line);
