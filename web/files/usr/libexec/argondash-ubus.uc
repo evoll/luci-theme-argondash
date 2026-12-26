@@ -4,14 +4,14 @@ const fs = require('fs');
 const ubus = require('ubus');
 const conn = ubus.connect();
 function reply(req) {
-  let id = req.id ?? null;
+  let id = req ? req.id : null;
   function error(code, message) {
     return { jsonrpc: '2.0', id, error: { code, message } };
   }
   if (!conn || !req || req.jsonrpc !== '2.0' || req.method !== 'call' ||
       type(req.params) !== 'array' || length(req.params) !== 4)
     return error(-32600, 'Invalid Request');
-  let [sid, object, method, args] = req.params;
+  let sid = req.params[0], object = req.params[1], method = req.params[2], args = req.params[3];
   if (type(sid) !== 'string' || type(object) !== 'string' ||
       type(method) !== 'string' || type(args) !== 'object')
     return error(-32602, 'Invalid params');
@@ -19,7 +19,7 @@ function reply(req) {
     let login = object === 'session' && method === 'login';
     if (!login) {
       let access = conn.call('session', 'access', {
-        ubus_rpc_session: sid, scope: 'ubus', object, function: method
+        ubus_rpc_session: sid, scope: 'ubus', object: object, 'function': method
       });
       if (!access || !access.access)
         return { jsonrpc: '2.0', id, result: [6] };
