@@ -130,6 +130,9 @@ function consumeBridgeSerial(bytes){
   while((newline=serialBridgeBuffer.indexOf('\n'))!==-1){
     const line=serialBridgeBuffer.slice(0,newline);
     serialBridgeBuffer=serialBridgeBuffer.slice(newline+1);
+    if(/^__ARGON_(?:FRAME_RECEIVED|FRAME_DECODED|TOKEN_OK|HTTP_START|HTTP_DONE|META_READ_FAILED)__$/.test(line)){
+      bridgeDiagnostics.guestStage=line;bridgeDiagnostics.stageTime=Date.now();
+    }
     const ack=/^__ARGON_ACK__ ([a-f0-9-]+) (\d+)$/.exec(line);
     if(ack){
       if(serialTx?.token===ack[1] && serialTx.index===Number(ack[2])){
@@ -138,7 +141,7 @@ function consumeBridgeSerial(bytes){
         const payload=serialTx.lines[index];
         serialTx.last='__ARGON_CHUNK__ '+index+' '+payload.length+' '+payload+'\r';
         serialTx.index++;
-        bridgeDiagnostics.txIndex=serialTx.index;
+        bridgeDiagnostics.txIndex=serialTx.index;bridgeDiagnostics.txTotal=serialTx.lines.length;
         const tx=serialTx;
         setTimeout(()=>{if(serialTx===tx)wakeGuest(tx.last);},0);
       }
@@ -215,6 +218,7 @@ function bridgeRequest(message,port){
   const id=freeBridgeSlots.values().next().value;
   if(id===undefined){bridgeQueue.push({message,port});return;}
   freeBridgeSlots.delete(id);bridgeDiagnostics.requests++;
+  bridgeDiagnostics.lastRequest={method:message.method,path:message.path.split('?')[0],time:Date.now()};
   const token=crypto.randomUUID();
   const headers=message.headers.filter(header=>!/^accept-language:/i.test(header));
   headers.push(`X-ArgonDash-Language: ${language}`);
@@ -229,6 +233,7 @@ function bridgeRequest(message,port){
   },300000);
   pendingBridgeRequests.set(token,{id,port,message,timer});
   try{
+    bridgeDiagnostics.guestStage='sending';
     serialTx={token,lines,index:0,last:'__ARGON_REQUEST__ '+token+'\r'};
     wakeGuest(serialTx.last);
   }catch(error){
