@@ -29,6 +29,16 @@ function reply(req) {
         return { jsonrpc: '2.0', id, result: [6] };
       args.ubus_rpc_session = sid;
     }
+    // The dashboard enumerates this public, immutable widget directory.
+    // Use the native builder's listing after checking the ubus session ACL.
+    if (object === 'file' && method === 'list' &&
+        args.path === '/www/luci-static/resources/view/dashboard/include') {
+      let cached = fs.readfile('/tmp/argondash-webbridge/dashboard-includes.json');
+      if (cached) {
+        try { return { jsonrpc: '2.0', id, result: [0, json(cached)] }; }
+        catch (e) {}
+      }
+    }
     // Feature discovery shells out to package managers and wireless tools.
     // The snapshot builder records this guest's result before emulation.
     if (object === 'luci' && method === 'getFeatures') {

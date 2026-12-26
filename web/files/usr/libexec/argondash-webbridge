@@ -20,6 +20,12 @@ cp /etc/config/luci "$work/luci-en"
 active_lang=en
 /etc/init.d/uhttpd start
 if grep -q 'argondash_snapshot=1' /proc/cmdline; then
+	# Capture the public dashboard widget directory before CPU emulation.
+	# LuCI's file.list plugin otherwise performs expensive filesystem work.
+	widget_dir=/www/luci-static/resources/view/dashboard/include
+	if [ -d "$widget_dir" ]; then
+		ubus call file list "{\"path\":\"$widget_dir\"}" > "$work/dashboard-includes.json" 2>/dev/null || rm -f "$work/dashboard-includes.json"
+	fi
 	# Feature discovery invokes package managers and hardware probes. Run it
 	# once on the native snapshot builder, before browser CPU emulation.
 	ubus call luci getFeatures > "$work/features.json" 2>/dev/null || rm -f "$work/features.json"
