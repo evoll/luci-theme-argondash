@@ -100,30 +100,38 @@ def boot_release(release: str) -> None:
                 while time.monotonic() < deadline and process.poll() is None:
                     text = log_path.read_text(encoding="utf-8", errors="replace")
                     if BOOT_MARKER in text and "__ARGON_BRIDGE_READY__" in text:
-                        token = str(uuid.uuid4())
-                        meta = (token + "\nGET\n/cgi-bin/luci/\nAccept: text/html\n").encode()
-                        encoded = base64.b64encode(meta).decode()
-                        lines = [encoded[i:i+512] for i in range(0, len(encoded), 512)]
-                        frame = "\n".join(["__ARGON_REQUEST__ " + token, *lines, "__ARGON_BODY__", "__ARGON_END__", ""])
-                        if process.stdin:
+                        def request(method: str, path: str, body: bytes = b"") -> tuple[int, bytes]:
+                            token = str(uuid.uuid4())
+                            headers = "Content-Type: application/json" if body else "Accept: text/html"
+                            meta = f"{token}\n{method}\n{path}\n{headers}\n".encode()
+                            def chunks(data: bytes) -> list[str]:
+                                encoded = base64.b64encode(data).decode()
+                                return [encoded[i:i+512] for i in range(0, len(encoded), 512)]
+                            frame = "\n".join(["__ARGON_REQUEST__ " + token, *chunks(meta),
+                                               "__ARGON_BODY__", *chunks(body), "__ARGON_END__", ""])
+                            assert process.stdin is not None
                             process.stdin.write(frame.encode())
                             process.stdin.flush()
-                        probe_deadline = time.monotonic() + 120
-                        pattern = re.compile(r"__ARGON_BEGIN__ " + token + r" (\d+)\n__ARGON_HEADERS__\n([\s\S]*?)__ARGON_BODY__\n([\s\S]*?)__ARGON_END__ " + token)
-                        match = None
-                        while time.monotonic() < probe_deadline:
-                            match = pattern.search(log_path.read_text(errors="replace").replace("\r", ""))
-                            if match:
-                                break
-                            time.sleep(0.1)
-                        if not match:
-                            raise RuntimeError(f"OpenWrt {release}: no serial response: {log_path.read_text()[-8000:]}")
-                        status = match[1]
-                        detail = base64.b64decode(match[3]).decode(errors="replace")
-                        is_login_page = status == "403" and "form-login" in detail and "luci_password" in detail
-                        if not status.startswith("2") and not is_login_page:
-                            raise RuntimeError(f"OpenWrt {release}: bridge returned HTTP {status}: {detail[:12000]}")
-                        print(f"OpenWrt {release}: native QEMU returned LuCI login HTTP over serial {status}.")
+                            pattern = re.compile(r"__ARGON_BEGIN__ " + token + r" (\d+)\n__ARGON_HEADERS__\n([\s\S]*?)__ARGON_BODY__\n([\s\S]*?)__ARGON_END__ " + token)
+                            until = time.monotonic() + 120
+                            while time.monotonic() < until:
+                                match = pattern.search(log_path.read_text(errors="replace").replace("\r", ""))
+                                if match:
+                                    return int(match[1]), gzip.decompress(base64.b64decode(match[3]))
+                                time.sleep(0.1)
+                            raise RuntimeError(f"OpenWrt {release}: no response to {method} {path}: {log_path.read_text()[-8000:]}")
+
+                        status, body = request("GET", "/cgi-bin/luci/")
+                        detail = body.decode(errors="replace")
+                        is_login_page = status == 403 and "form-login" in detail and "luci_password" in detail
+                        if not 200 <= status < 300 and not is_login_page:
+                            raise RuntimeError(f"OpenWrt {release}: login HTTP {status}: {detail[:12000]}")
+                        import json
+                        status, body = request("POST", "/ubus/", b'{"jsonrpc":"2.0","id":"init","method":"list"}')
+                        rpc = json.loads(body)
+                        if status != 200 or rpc.get("id") != "init" or "result" not in rpc:
+                            raise RuntimeError(f"OpenWrt {release}: ubus HTTP {status}: {body[:1000]!r}")
+                        print(f"OpenWrt {release}: LuCI login and ubus RPC responded.")
                         return
                     time.sleep(1)
                 if process.stdin is not None and process.poll() is None:

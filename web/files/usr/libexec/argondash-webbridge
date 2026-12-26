@@ -70,7 +70,7 @@ while :; do
 	: > "$work/body"
 	case "$method:$path" in
 		GET:/*|HEAD:/*|POST:/*|PUT:/*|PATCH:/*|DELETE:/*|OPTIONS:/*)
-			set -- --silent --show-error --retry 5 --retry-all-errors --retry-delay 2 --connect-timeout 10 --max-time 300 --request "$method" \
+			set -- --silent --show-error --connect-timeout 10 --max-time 120 --request "$method" \
 				--dump-header "$work/headers" --output "$work/body" \
 				--write-out '%{http_code}' --header 'Host: 192.168.1.1'
 			requested_lang=
@@ -93,6 +93,11 @@ while :; do
 				done < "$work/luci-$requested_lang" > /etc/config/luci
 				active_lang=$requested_lang
 			fi
+			# LuCI uses /ubus/ as its default URL. The uhttpd endpoint is /ubus.
+			case "$path" in
+				/ubus/) path=/ubus ;;
+				/ubus/\?*) path="/ubus?${path#*/ubus/?}" ;;
+			esac
 			set -- "$@" --header "@$work/request-headers"
 			[ ! -s "$work/request-body" ] || set -- "$@" --data-binary "@$work/request-body"
 			echo "__ARGON_HTTP_START__"
@@ -110,6 +115,6 @@ while :; do
 	echo "__ARGON_HEADERS__"
 	base64 < "$work/headers"
 	echo "__ARGON_BODY__"
-	base64 < "$work/body"
+	gzip -1 -c "$work/body" | base64
 	printf '\n__ARGON_END__ %s\n' "$name"
 done
