@@ -111,12 +111,23 @@ while :; do
 			set -- "$@" --header "@$work/request-headers"
 			[ ! -s "$work/request-body" ] || set -- "$@" --data-binary "@$work/request-body"
 			case "$path" in /ubus/) path=/ubus ;; /ubus/\?*) path="/ubus?${path#*/ubus/?}" ;; esac
+			if [ "$method" = POST ] && [ "$path" = /ubus ]; then
+				printf 'Content-Type: application/json\r\n\r\n' > "$work/headers"
+				if ucode /usr/libexec/argondash-ubus.uc > "$work/body" 2>"$work/error"; then
+					status=200
+				else
+					status=502
+					cat "$work/error" > "$work/body"
+				fi
+				echo "__ARGON_HTTP_DONE__"
+			else
 			echo "__ARGON_HTTP_START__"
 			if curl "$@" "http://127.0.0.1$path" > "$work/status" 2>"$work/error"; then
 				IFS= read -r status < "$work/status" || true
 			else
 				status=502
 				cat "$work/error" > "$work/body"
+			fi
 			fi
 			;;
 	esac
