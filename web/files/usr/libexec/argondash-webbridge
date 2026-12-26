@@ -85,7 +85,7 @@ while :; do
 	: > "$work/body"
 	case "$method:$path" in
 		GET:/*|HEAD:/*|POST:/*|PUT:/*|PATCH:/*|DELETE:/*|OPTIONS:/*)
-			set -- --silent --show-error --connect-timeout 10 --max-time 300 --request "$method" \
+			set -- --silent --show-error --connect-timeout 5 --max-time 60 --header 'Expect:' --request "$method" \
 				--dump-header "$work/headers" --output "$work/body" \
 				--write-out '%{http_code}' --header 'Host: 192.168.1.1'
 			requested_lang=
@@ -110,6 +110,7 @@ while :; do
 			fi
 			set -- "$@" --header "@$work/request-headers"
 			[ ! -s "$work/request-body" ] || set -- "$@" --data-binary "@$work/request-body"
+			case "$path" in /ubus/) path=/ubus ;; /ubus/\?*) path="/ubus?${path#*/ubus/?}" ;; esac
 			echo "__ARGON_HTTP_START__"
 			if curl "$@" "http://127.0.0.1$path" > "$work/status" 2>"$work/error"; then
 				IFS= read -r status < "$work/status" || true
