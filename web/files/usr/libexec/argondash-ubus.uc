@@ -1,0 +1,42 @@
+// JSON-RPC endpoint for the isolated demo guest. Keep session ACL checks in rpcd.
+'use strict';
+const fs = require('fs');
+const ubus = require('ubus');
+const conn = ubus.connect();
+function reply(req) {
+  let id = req.id ?? null;
+  function error(code, message) {
+    return { jsonrpc: '2.0', id, error: { code, message } };
+  }
+  if (!conn || !req || req.jsonrpc !== '2.0' || req.method !== 'call' ||
+      type(req.params) !== 'array' || length(req.params) !== 4)
+    return error(-32600, 'Invalid Request');
+  let [sid, object, method, args] = req.params;
+  if (type(sid) !== 'string' || type(object) !== 'string' ||
+      type(method) !== 'string' || type(args) !== 'object')
+    return error(-32602, 'Invalid params');
+  try {
+    let login = object === 'session' && method === 'login';
+    if (!login) {
+      let access = conn.call('session', 'access', {
+        ubus_rpc_session: sid, scope: 'ubus', object, function: method
+      });
+      if (!access || !access.access)
+        return { jsonrpc: '2.0', id, result: [6] };
+      args.ubus_rpc_session = sid;
+    }
+    let result = conn.call(object, method, args);
+    if (result === null)
+      return { jsonrpc: '2.0', id, result: [4] };
+    return { jsonrpc: '2.0', id, result: [0, result] };
+  } catch (e) {
+    return error(-32603, 'Internal error');
+  }
+}
+try {
+  let request = json(fs.readfile('/tmp/argondash-webbridge/request-body'));
+  let response = type(request) === 'array' ? map(request, reply) : reply(request);
+  print(sprintf('%J', response));
+} catch (e) {
+  print('{"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}');
+}
