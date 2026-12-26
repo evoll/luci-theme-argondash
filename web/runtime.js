@@ -92,7 +92,7 @@ let serialBridgeReady=false;
 let serialBootStage=0;
 const serialDecoder=new TextDecoder();
 const bridgeDiagnostics=window.argondashBridgeDiagnostics={requests:0,responses:0,last:null,error:null};
-function finishBridgeResponse(token,status,headers,body){
+async function finishBridgeResponse(token,status,headers,body){
   const pending=pendingBridgeRequests.get(token);
   if(!pending)return;
   bridgeDiagnostics.responses++;
@@ -101,6 +101,7 @@ function finishBridgeResponse(token,status,headers,body){
   freeBridgeSlots.add(pending.id);
   clearTimeout(pending.timer);
   try{
+    body=new Uint8Array(await new Response(new Blob([body]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
     if(!pending.message.probe && pending.message.path.startsWith('/cgi-bin/luci')){
       const loginHtml=status===403?new TextDecoder().decode(body):'';
       const isLoginPage=status===403&&loginHtml.includes('form-login')&&loginHtml.includes('luci_password');

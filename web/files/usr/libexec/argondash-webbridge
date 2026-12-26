@@ -20,6 +20,15 @@ cp /etc/config/luci "$work/luci-en"
 active_lang=en
 /etc/init.d/uhttpd start
 if grep -q 'argondash_snapshot=1' /proc/cmdline; then
+	# Capture the public dashboard widget directory before CPU emulation.
+	# LuCI's file.list plugin otherwise performs expensive filesystem work.
+	widget_dir=/www/luci-static/resources/view/dashboard/include
+	if [ -d "$widget_dir" ]; then
+		ubus call file list "{\"path\":\"$widget_dir\"}" > "$work/dashboard-includes.json" 2>/dev/null || rm -f "$work/dashboard-includes.json"
+	fi
+	# Feature discovery invokes package managers and hardware probes. Run it
+	# once on the native snapshot builder, before browser CPU emulation.
+	ubus call luci getFeatures > "$work/features.json" 2>/dev/null || rm -f "$work/features.json"
 	# Populate the guest's filesystem cache with the LuCI login page.
 	# Warm executable and library pages before migration.
 	find /usr /lib /bin /sbin /etc -type f -exec cat {} + > /dev/null 2>&1 || true
@@ -70,7 +79,7 @@ while :; do
 	: > "$work/body"
 	case "$method:$path" in
 		GET:/*|HEAD:/*|POST:/*|PUT:/*|PATCH:/*|DELETE:/*|OPTIONS:/*)
-			set -- --silent --show-error --retry 5 --retry-all-errors --retry-delay 2 --connect-timeout 10 --max-time 300 --request "$method" \
+			set -- --silent --show-error --connect-timeout 10 --max-time 120 --request "$method" \
 				--dump-header "$work/headers" --output "$work/body" \
 				--write-out '%{http_code}' --header 'Host: 192.168.1.1'
 			requested_lang=
@@ -93,14 +102,33 @@ while :; do
 				done < "$work/luci-$requested_lang" > /etc/config/luci
 				active_lang=$requested_lang
 			fi
+			# LuCI uses /ubus/ as its default URL. The uhttpd endpoint is /ubus.
+			case "$path" in
+				/ubus/) path=/ubus ;;
+				/ubus/\?*) path="/ubus?${path#*/ubus/?}" ;;
+			esac
 			set -- "$@" --header "@$work/request-headers"
 			[ ! -s "$work/request-body" ] || set -- "$@" --data-binary "@$work/request-body"
+			# Handle LuCI RPC directly through ubus, keeping rpcd session ACLs.
+			ubus_path=${path%%\?*}
+			case "$ubus_path" in /ubus|/ubus/*|/cgi-bin/luci/admin/ubus|/cgi-bin/luci/admin/ubus/*) is_ubus=1 ;; *) is_ubus=0 ;; esac
+			if [ "$method" = POST ] && [ "$is_ubus" = 1 ]; then
+				printf 'Content-Type: application/json\r\n\r\n' > "$work/headers"
+				echo "__ARGON_HTTP_START__"
+				if ucode /usr/libexec/argondash-ubus.uc "$work/request-body" > "$work/body" 2> "$work/error"; then
+					status=200
+				else
+					status=502
+					cat "$work/error" > "$work/body"
+				fi
+			else
 			echo "__ARGON_HTTP_START__"
 			if curl "$@" "http://127.0.0.1$path" > "$work/status" 2>"$work/error"; then
 				IFS= read -r status < "$work/status" || true
 			else
 				status=502
 				cat "$work/error" > "$work/body"
+			fi
 			fi
 			;;
 	esac
@@ -110,6 +138,6 @@ while :; do
 	echo "__ARGON_HEADERS__"
 	base64 < "$work/headers"
 	echo "__ARGON_BODY__"
-	base64 < "$work/body"
+	gzip -1 -c "$work/body" | base64
 	printf '\n__ARGON_END__ %s\n' "$name"
 done
