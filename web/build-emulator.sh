@@ -199,7 +199,7 @@ build_release() {
   local guest_packages cached_manifest="$out_dir/openwrt/$series/manifest.json"
   if [[ -s "$out_dir/openwrt/$series/kernel.bin" && -s "$out_dir/openwrt/$series/rootfs.ext4.gz" && -s "$cached_manifest" ]] && \
      jq -e --arg series "$series" --arg release "$version" --arg theme "$theme_tag" --arg config "$config_tag" \
-       '.series == $series and .release == $release and .theme == $theme and .configurator == $config and .profile == "xiaomi_mi-router-ax3000t" and .bridgeProtocol == 4 and .dashboard == true' "$cached_manifest" >/dev/null; then
+       '.series == $series and .release == $release and .theme == $theme and .configurator == $config and .profile == "xiaomi_mi-router-ax3000t" and .bridgeProtocol == 5 and .dashboard == true' "$cached_manifest" >/dev/null; then
     echo "Using cached OpenWrt $series guest image ($version, $theme_tag)"
     return 0
   fi
@@ -370,7 +370,7 @@ PYGUEST
   sudo rm -rf "$xbuilder" "$xwork"
   rm -f "$out_dir/openwrt/$series/luci-static.tar.gz"
   jq -n --arg series "$series" --arg release "$version" --arg theme "$theme_tag" --arg config "$config_tag" \
-    '{series:$series,release:$release,theme:$theme,configurator:$config,profile:"xiaomi_mi-router-ax3000t",kernelTarget:"armsr/armv8",bridgeProtocol:4,dashboard:true}' > "$out_dir/openwrt/$series/manifest.json"
+    '{series:$series,release:$release,theme:$theme,configurator:$config,profile:"xiaomi_mi-router-ax3000t",kernelTarget:"armsr/armv8",bridgeProtocol:5,dashboard:true}' > "$out_dir/openwrt/$series/manifest.json"
 }
 
 build_release 23.05 "$OPENWRT_2305"
