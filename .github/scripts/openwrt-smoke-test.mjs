@@ -262,6 +262,7 @@ try {
       assert.ok(action?.startsWith('/luci-theme-argondash/__luci__/'), 'Login action must retain the Pages prefix');
       assert.equal((action.match(/luci-theme-argondash/g) || []).length, 1, 'Login action must not duplicate the Pages prefix');
       await submit.click();
+      await frame.locator('.cbi-map, .Dashboard').first().waitFor({state:'visible', timeout:300_000});
       await page.waitForFunction(() => {
         const doc = document.querySelector('#runtime')?.contentDocument?.querySelector('#luci')?.contentDocument;
         return /log out|logout|no password set|go to password configuration|status/i.test(doc?.body?.innerText || '') && !doc?.querySelector('input[name="luci_password"]');

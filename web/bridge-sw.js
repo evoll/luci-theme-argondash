@@ -251,6 +251,7 @@ function rewriteLuciText(text,root){
   const escaped=root.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
   const unprefixed=new RegExp('(?<!'+escaped+')/(cgi-bin|luci-static)/','g');
   return text
+    .replaceAll("timeout: ival * 1000 - 5","timeout: Math.max(300000, ival * 1000 - 5)")
     .replaceAll('http://192.168.1.1',root)
     .replaceAll('https://192.168.1.1',root)
     .replace(/\b(href|action)=(["'])(\/(?!\/)[^"']*)\2/g,(match,attr,quote,path)=>{

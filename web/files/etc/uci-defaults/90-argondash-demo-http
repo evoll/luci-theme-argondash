@@ -1,5 +1,8 @@
 #!/bin/sh
 # The browser bridge connects to local HTTP. Avoid generating a TLS key at boot.
+uci -q set uhttpd.main.ubus_prefix='/ubus'
+# The browser guest is isolated and has no external network interface.
+uci -q set uhttpd.main.no_ubusauth='1'
 uci -q delete uhttpd.main.listen_https
 uci -q set uhttpd.main.redirect_https='0'
 uci -q set uhttpd.main.rfc1918_filter='0'

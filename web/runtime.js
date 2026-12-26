@@ -83,6 +83,7 @@ async function registerBridge(){
   if(!crossOriginIsolated)throw new Error('Cross-origin isolation is not active');
 }
 
+const bridgeQueue=[];
 const freeBridgeSlots=new Set(Array.from({length:1},(_,i)=>String(i).padStart(2,'0')));
 const pendingBridgeRequests=new Map();
 let serialBridgeBuffer='';
@@ -92,17 +93,19 @@ let serialBridgeReady=false;
 let serialBootStage=0;
 const serialDecoder=new TextDecoder();
 const bridgeDiagnostics=window.argondashBridgeDiagnostics={requests:0,responses:0,last:null,error:null};
-function finishBridgeResponse(token,status,headers,body){
+async function finishBridgeResponse(token,status,headers,body){
   const pending=pendingBridgeRequests.get(token);
   if(!pending)return;
   bridgeDiagnostics.responses++;
   bridgeDiagnostics.last={token,status,matched:true,headerLength:headers.length,bodyLength:body.length};
   pendingBridgeRequests.delete(token);
   freeBridgeSlots.add(pending.id);
+  if(bridgeQueue.length){const next=bridgeQueue.shift();queueMicrotask(()=>bridgeRequest(next.message,next.port));}
   clearTimeout(pending.timer);
   try{
+    const decoded=await new Response(new Blob([body]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
     if(!pending.message.probe && pending.message.path.startsWith('/cgi-bin/luci')){
-      const loginHtml=status===403?new TextDecoder().decode(body):'';
+      const loginHtml=status===403?new TextDecoder().decode(decoded):'';
       const isLoginPage=status===403&&loginHtml.includes('form-login')&&loginHtml.includes('luci_password');
       if(status===200||isLoginPage){
         if(luciNavigationLanguage!==language){luciReady=true;sendGuestLanguage();}
@@ -112,7 +115,7 @@ function finishBridgeResponse(token,status,headers,body){
         }
       }else if(status>=500)scheduleLuCIRetry();
     }
-    const payload=body.buffer.slice(body.byteOffset,body.byteOffset+body.byteLength);
+    const payload=decoded;
     pending.port.postMessage({status,headers,body:payload},[payload]);
   }catch(error){bridgeDiagnostics.error=String(error);pending.port.postMessage({error:String(error)});}
   pending.port.close();
@@ -127,13 +130,20 @@ function consumeBridgeSerial(bytes){
   while((newline=serialBridgeBuffer.indexOf('\n'))!==-1){
     const line=serialBridgeBuffer.slice(0,newline);
     serialBridgeBuffer=serialBridgeBuffer.slice(newline+1);
+    if(/^__ARGON_(?:FRAME_RECEIVED|FRAME_DECODED|TOKEN_OK|HTTP_START|HTTP_DONE|META_READ_FAILED|UBUS_START)__$/.test(line)){
+      bridgeDiagnostics.guestStage=line;bridgeDiagnostics.stageTime=Date.now();
+    }
     const ack=/^__ARGON_ACK__ ([a-f0-9-]+) (\d+)$/.exec(line);
     if(ack){
       if(serialTx?.token===ack[1] && serialTx.index===Number(ack[2])){
-        const next=serialTx.lines[serialTx.index++];
-        bridgeDiagnostics.txIndex=serialTx.index;
-        if(next!==undefined)setTimeout(()=>wakeGuest(next+'\r'),0);
-        if(serialTx.index>=serialTx.lines.length)serialTx=null;
+        const index=serialTx.index;
+        if(index>=serialTx.lines.length){serialTx=null;continue;}
+        const payload=serialTx.lines[index];
+        serialTx.last='__ARGON_CHUNK__ '+index+' '+payload.length+' '+payload+'\r';
+        serialTx.index++;
+        bridgeDiagnostics.txIndex=serialTx.index;bridgeDiagnostics.txTotal=serialTx.lines.length;
+        const tx=serialTx;
+        setTimeout(()=>{if(serialTx===tx)wakeGuest(tx.last);},0);
       }
       continue;
     }
@@ -206,29 +216,33 @@ function bridgeRequest(message,port){
     setGuestState('ready');byId('boot-placeholder').hidden=true;return;
   }
   const id=freeBridgeSlots.values().next().value;
-  if(id===undefined){setTimeout(()=>bridgeRequest(message,port),50);return;}
+  if(id===undefined){bridgeQueue.push({message,port});return;}
   freeBridgeSlots.delete(id);bridgeDiagnostics.requests++;
+  bridgeDiagnostics.lastRequest={method:message.method,path:message.path.split('?')[0],time:Date.now()};
   const token=crypto.randomUUID();
   const headers=message.headers.filter(header=>!/^accept-language:/i.test(header));
   headers.push(`X-ArgonDash-Language: ${language}`);
   headers.push(language==='ru'?'Accept-Language: ru-RU,ru;q=0.9,en;q=0.7':'Accept-Language: en-US,en;q=0.9,ru;q=0.7');
   const meta=[token,message.method,message.path,...headers].join('\n')+'\n';
-  const chunks=value=>value.match(/.{1,512}/g)||[];
+  const chunks=value=>value.match(/.{1,128}/g)||[];
   const body=message.body?encode64(new Uint8Array(message.body)):'';
   const lines=[...chunks(encode64(new TextEncoder().encode(meta))),'__ARGON_BODY__',...chunks(body),'__ARGON_END__'];
   const timer=setTimeout(()=>{
-    pendingBridgeRequests.delete(token);freeBridgeSlots.add(id);serialTx=null;
+    pendingBridgeRequests.delete(token);freeBridgeSlots.add(id);if(bridgeQueue.length){const next=bridgeQueue.shift();queueMicrotask(()=>bridgeRequest(next.message,next.port));}serialTx=null;
     port.postMessage({error:'OpenWrt request timed out'});port.close();
   },300000);
   pendingBridgeRequests.set(token,{id,port,message,timer});
   try{
-    serialTx={token,lines,index:0};
-    wakeGuest('__ARGON_REQUEST__ '+token+'\r');
+    bridgeDiagnostics.guestStage='sending';
+    serialTx={token,lines,index:0,last:'__ARGON_REQUEST__ '+token+'\r'};
+    wakeGuest(serialTx.last);
   }catch(error){
-    clearTimeout(timer);pendingBridgeRequests.delete(token);freeBridgeSlots.add(id);
+    clearTimeout(timer);pendingBridgeRequests.delete(token);freeBridgeSlots.add(id);if(bridgeQueue.length){const next=bridgeQueue.shift();queueMicrotask(()=>bridgeRequest(next.message,next.port));}
     port.postMessage({error:String(error)});port.close();
   }
 }
+// Retransmit the last frame until the guest acknowledges its sequence.
+setInterval(()=>{if(serialTx){try{wakeGuest(serialTx.last);}catch(error){bridgeDiagnostics.error=String(error);}}},2000);
 function scheduleLuCIRetry(){
   if(luciReady||luciRetryTimer||byId('luci').hidden)return;
   luciRetryTimer=setTimeout(()=>{

@@ -24,6 +24,14 @@ if grep -q 'argondash_snapshot=1' /proc/cmdline; then
 	# Warm executable and library pages before migration.
 	find /usr /lib /bin /sbin /etc -type f -exec cat {} + > /dev/null 2>&1 || true
 	curl -s --max-time 60 -o /dev/null http://127.0.0.1/cgi-bin/luci/ || true
+	# Verify the RPC transport before saving a portable snapshot.
+	printf '%s' '{"jsonrpc":"2.0","id":1,"method":"call","params":["00000000000000000000000000000000","session","access",{}]}' > "$work/request-body"
+	if ! timeout 30 ucode /usr/libexec/argondash-ubus.uc > "$work/preflight" 2> "$work/preflight-error" ||
+	   [ "$(jsonfilter -i "$work/preflight" -e '@.jsonrpc')" != 2.0 ]; then
+		echo 'argondash-webbridge: RPC preflight failed'
+		cat "$work/preflight-error"
+		while :; do sleep 60; done
+	fi
 	echo '__ARGON_SNAPSHOT_POINT__'
 	IFS= read -r resume < /dev/ttyAMA0 || exit 1
 fi
@@ -32,7 +40,7 @@ while :; do
 	IFS= read -r message < /dev/ttyAMA0 || continue
 	case "$message" in
 		__ARGON_REQUEST__\ *) name=${message##* } ;;
-		''|__ARGON_WAKE__) continue ;;
+		''|__ARGON_WAKE__|__ARGON_CHUNK__*) continue ;;
 		*) /bin/ash -c "$message" </dev/ttyAMA0 >/dev/ttyAMA0 2>&1; continue ;;
 	esac
 	case "$name" in *[!a-f0-9-]*|'') continue ;; esac
@@ -43,9 +51,24 @@ while :; do
 	printf '__ARGON_ACK__ %s %s\n' "$name" "$index"
 	while IFS= read -r line < /dev/ttyAMA0; do
 		case "$line" in
+			"__ARGON_REQUEST__ $name") printf '__ARGON_ACK__ %s %s\n' "$name" "$index"; continue ;;
+			"__ARGON_CHUNK__ "*) ;;
+			*) continue ;;
+		esac
+		rest=${line#__ARGON_CHUNK__ }
+		sequence=${rest%% *}
+		rest=${rest#* }
+		length=${rest%% *}
+		payload=${rest#* }
+		case "$sequence:$length" in *[!0-9:]*) continue ;; esac
+		if [ "$sequence" != "$index" ] || [ "${#payload}" != "$length" ]; then
+			printf '__ARGON_ACK__ %s %s\n' "$name" "$index"
+			continue
+		fi
+		case "$payload" in
 			__ARGON_BODY__) part=body ;;
-			__ARGON_END__) break ;;
-			*) printf '%s\n' "$line" >> "$work/$part.b64" ;;
+			__ARGON_END__) index=$((index + 1)); printf '__ARGON_ACK__ %s %s\n' "$name" "$index"; break ;;
+			*) printf '%s\n' "$payload" >> "$work/$part.b64" ;;
 		esac
 		index=$((index + 1))
 		printf '__ARGON_ACK__ %s %s\n' "$name" "$index"
@@ -70,7 +93,7 @@ while :; do
 	: > "$work/body"
 	case "$method:$path" in
 		GET:/*|HEAD:/*|POST:/*|PUT:/*|PATCH:/*|DELETE:/*|OPTIONS:/*)
-			set -- --silent --show-error --retry 5 --retry-all-errors --retry-delay 2 --connect-timeout 10 --max-time 300 --request "$method" \
+			set -- --silent --show-error --connect-timeout 5 --max-time 60 --header 'Expect:' --request "$method" \
 				--dump-header "$work/headers" --output "$work/body" \
 				--write-out '%{http_code}' --header 'Host: 192.168.1.1'
 			requested_lang=
@@ -95,12 +118,25 @@ while :; do
 			fi
 			set -- "$@" --header "@$work/request-headers"
 			[ ! -s "$work/request-body" ] || set -- "$@" --data-binary "@$work/request-body"
+			case "$path" in /ubus/) path=/ubus ;; /ubus/\?*) path="/ubus?${path#*/ubus/?}" ;; esac
+			if [ "$method" = POST ] && [ "${path%%\?*}" = /ubus ]; then
+				printf 'Content-Type: application/json\r\n\r\n' > "$work/headers"
+				echo "__ARGON_UBUS_START__"
+				if timeout 30 ucode /usr/libexec/argondash-ubus.uc > "$work/body" 2>"$work/error"; then
+					status=200
+				else
+					status=502
+					cat "$work/error" > "$work/body"
+				fi
+				echo "__ARGON_HTTP_DONE__"
+			else
 			echo "__ARGON_HTTP_START__"
 			if curl "$@" "http://127.0.0.1$path" > "$work/status" 2>"$work/error"; then
 				IFS= read -r status < "$work/status" || true
 			else
 				status=502
 				cat "$work/error" > "$work/body"
+			fi
 			fi
 			;;
 	esac
@@ -110,6 +146,6 @@ while :; do
 	echo "__ARGON_HEADERS__"
 	base64 < "$work/headers"
 	echo "__ARGON_BODY__"
-	base64 < "$work/body"
+	gzip -1 -c "$work/body" | base64
 	printf '\n__ARGON_END__ %s\n' "$name"
 done

@@ -199,12 +199,12 @@ build_release() {
   local guest_packages cached_manifest="$out_dir/openwrt/$series/manifest.json"
   if [[ -s "$out_dir/openwrt/$series/kernel.bin" && -s "$out_dir/openwrt/$series/rootfs.ext4.gz" && -s "$cached_manifest" ]] && \
      jq -e --arg series "$series" --arg release "$version" --arg theme "$theme_tag" --arg config "$config_tag" \
-       '.series == $series and .release == $release and .theme == $theme and .configurator == $config and .profile == "xiaomi_mi-router-ax3000t" and .bridgeProtocol == 2 and .dashboard == true' "$cached_manifest" >/dev/null; then
+       '.series == $series and .release == $release and .theme == $theme and .configurator == $config and .profile == "xiaomi_mi-router-ax3000t" and .bridgeProtocol == 6 and .dashboard == true' "$cached_manifest" >/dev/null; then
     echo "Using cached OpenWrt $series guest image ($version, $theme_tag)"
     return 0
   fi
   rm -rf "$out_dir/openwrt/$series"
-  guest_packages="coreutils-base64 curl luci luci-mod-dashboard luci-i18n-base-ru luci-theme-argondash luci-app-argondash-config luci-i18n-argondash-ru luci-i18n-argondash-config-ru kmod-9pnet kmod-fs-9p"
+  guest_packages="coreutils-base64 coreutils-timeout curl ucode ucode-mod-ubus ucode-mod-fs uhttpd-mod-ubus luci luci-mod-dashboard luci-i18n-base-ru luci-theme-argondash luci-app-argondash-config luci-i18n-argondash-ru luci-i18n-argondash-config-ru kmod-9pnet kmod-fs-9p"
   if [[ "$series" != '23.05' ]]; then
     guest_packages+=' kmod-9pvirtio'
   fi
@@ -313,7 +313,7 @@ build_release() {
     [[ -f "$pkg" ]] || { echo "Missing ArgonDash package: $pkg" >&2; return 1; }
     cp "$pkg" "$xbuilder/packages/"
   done
-  local xpackages="coreutils-base64 curl luci luci-mod-dashboard luci-i18n-base-ru luci-theme-argondash luci-app-argondash-config luci-i18n-argondash-ru luci-i18n-argondash-config-ru -kmod-mt7915e -kmod-mt7981-firmware -mt7981-wo-firmware"
+  local xpackages="coreutils-base64 coreutils-timeout curl ucode ucode-mod-ubus ucode-mod-fs uhttpd-mod-ubus luci luci-mod-dashboard luci-i18n-base-ru luci-theme-argondash luci-app-argondash-config luci-i18n-argondash-ru luci-i18n-argondash-config-ru -kmod-mt7915e -kmod-mt7981-firmware -mt7981-wo-firmware"
   PATH="/usr/local/bin:/usr/bin:/bin:$PATH" make -C "$xbuilder" image PROFILE=xiaomi_mi-router-ax3000t \
     PACKAGES="$xpackages" FILES="$guest_files"
   local sysupgrade
@@ -370,7 +370,7 @@ PYGUEST
   sudo rm -rf "$xbuilder" "$xwork"
   rm -f "$out_dir/openwrt/$series/luci-static.tar.gz"
   jq -n --arg series "$series" --arg release "$version" --arg theme "$theme_tag" --arg config "$config_tag" \
-    '{series:$series,release:$release,theme:$theme,configurator:$config,profile:"xiaomi_mi-router-ax3000t",kernelTarget:"armsr/armv8",bridgeProtocol:2,dashboard:true}' > "$out_dir/openwrt/$series/manifest.json"
+    '{series:$series,release:$release,theme:$theme,configurator:$config,profile:"xiaomi_mi-router-ax3000t",kernelTarget:"armsr/armv8",bridgeProtocol:6,dashboard:true}' > "$out_dir/openwrt/$series/manifest.json"
 }
 
 build_release 23.05 "$OPENWRT_2305"
