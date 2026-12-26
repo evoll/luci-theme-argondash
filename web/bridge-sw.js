@@ -305,7 +305,11 @@ async function staticResponse(series,path,method,root){
   const type=types[extension]||'application/octet-stream';
   let data=entry.data;
   if(/javascript|text\/css|text\/html|application\/json/.test(type)){
-    data=new TextEncoder().encode(rewriteLuciText(new TextDecoder().decode(data),root));
+    let text=rewriteLuciText(new TextDecoder().decode(data),root);
+    // Browser emulation serializes guest requests; LuCI's 20s RPC default
+    // can expire while a legitimate batch is still being processed.
+    if(name==='resources/rpc.js')text=text.replaceAll('L.env.rpctimeout??20','L.env.rpctimeout??180');
+    data=new TextEncoder().encode(text);
   }
   return withIsolationHeaders(new Response(method==='HEAD'?null:data,{headers:{'Content-Type':type,'X-ArgonDash-Static':'1','Cache-Control':'no-cache'}}));
 }

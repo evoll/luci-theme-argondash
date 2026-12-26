@@ -267,6 +267,9 @@ try {
         return /log out|logout|no password set|go to password configuration|status/i.test(doc?.body?.innerText || '') && !doc?.querySelector('input[name="luci_password"]');
       }, null, { timeout: 180_000 });
 
+      await page.frameLocator('#runtime').frameLocator('#luci').locator('.Dashboard').first()
+        .waitFor({ state: 'visible', timeout: 300_000 });
+
       const dashboard = await page.locator('#runtime').evaluate(async element => {
         const win = element.contentWindow;
         const instance = new URL(win.location.href).searchParams.get('instance');
