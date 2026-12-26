@@ -20,6 +20,9 @@ cp /etc/config/luci "$work/luci-en"
 active_lang=en
 /etc/init.d/uhttpd start
 if grep -q 'argondash_snapshot=1' /proc/cmdline; then
+	# Feature discovery invokes package managers and hardware probes. Run it
+	# once on the native snapshot builder, before browser CPU emulation.
+	ubus call luci getFeatures > "$work/features.json" 2>/dev/null || rm -f "$work/features.json"
 	# Populate the guest's filesystem cache with the LuCI login page.
 	# Warm executable and library pages before migration.
 	find /usr /lib /bin /sbin /etc -type f -exec cat {} + > /dev/null 2>&1 || true

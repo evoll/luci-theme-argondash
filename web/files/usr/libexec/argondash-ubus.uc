@@ -29,6 +29,15 @@ function reply(req) {
         return { jsonrpc: '2.0', id, result: [6] };
       args.ubus_rpc_session = sid;
     }
+    // Feature discovery shells out to package managers and wireless tools.
+    // The snapshot builder records this guest's result before emulation.
+    if (object === 'luci' && method === 'getFeatures') {
+      let cached = fs.readfile('/tmp/argondash-webbridge/features.json');
+      if (cached) {
+        try { return { jsonrpc: '2.0', id, result: [0, json(cached)] }; }
+        catch (e) {}
+      }
+    }
     let result = conn.call(object, method, args);
     if (result === null)
       return { jsonrpc: '2.0', id, result: [4] };
