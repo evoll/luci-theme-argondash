@@ -102,11 +102,11 @@ while :; do
 			[ ! -s "$work/request-body" ] || set -- "$@" --data-binary "@$work/request-body"
 			# Handle LuCI RPC directly through ubus, keeping rpcd session ACLs.
 			ubus_path=${path%%\?*}
-			case "$ubus_path" in /ubus|/ubus/*) is_ubus=1 ;; *) is_ubus=0 ;; esac
+			case "$ubus_path" in /ubus|/ubus/*|/cgi-bin/luci/admin/ubus|/cgi-bin/luci/admin/ubus/*) is_ubus=1 ;; *) is_ubus=0 ;; esac
 			if [ "$method" = POST ] && [ "$is_ubus" = 1 ]; then
 				printf 'Content-Type: application/json\r\n\r\n' > "$work/headers"
 				echo "__ARGON_HTTP_START__"
-				if timeout 120 ucode /usr/libexec/argondash-ubus.uc "$work/request-body" > "$work/body" 2> "$work/error"; then
+				if ucode /usr/libexec/argondash-ubus.uc "$work/request-body" > "$work/body" 2> "$work/error"; then
 					status=200
 				else
 					status=502
