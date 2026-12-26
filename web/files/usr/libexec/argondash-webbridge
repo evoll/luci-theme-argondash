@@ -24,6 +24,14 @@ if grep -q 'argondash_snapshot=1' /proc/cmdline; then
 	# Warm executable and library pages before migration.
 	find /usr /lib /bin /sbin /etc -type f -exec cat {} + > /dev/null 2>&1 || true
 	curl -s --max-time 60 -o /dev/null http://127.0.0.1/cgi-bin/luci/ || true
+	# Verify the RPC transport before saving a portable snapshot.
+	printf '%s' '{"jsonrpc":"2.0","id":1,"method":"call","params":["00000000000000000000000000000000","session","access",{}]}' > "$work/request-body"
+	if ! timeout 30 ucode /usr/libexec/argondash-ubus.uc > "$work/preflight" 2> "$work/preflight-error" ||
+	   [ "$(jsonfilter -i "$work/preflight" -e '@.jsonrpc')" != 2.0 ]; then
+		echo 'argondash-webbridge: RPC preflight failed'
+		cat "$work/preflight-error"
+		while :; do sleep 60; done
+	fi
 	echo '__ARGON_SNAPSHOT_POINT__'
 	IFS= read -r resume < /dev/ttyAMA0 || exit 1
 fi
@@ -113,7 +121,8 @@ while :; do
 			case "$path" in /ubus/) path=/ubus ;; /ubus/\?*) path="/ubus?${path#*/ubus/?}" ;; esac
 			if [ "$method" = POST ] && [ "${path%%\?*}" = /ubus ]; then
 				printf 'Content-Type: application/json\r\n\r\n' > "$work/headers"
-				if ucode /usr/libexec/argondash-ubus.uc > "$work/body" 2>"$work/error"; then
+				echo "__ARGON_UBUS_START__"
+				if timeout 30 ucode /usr/libexec/argondash-ubus.uc > "$work/body" 2>"$work/error"; then
 					status=200
 				else
 					status=502
